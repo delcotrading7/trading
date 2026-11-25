@@ -1898,6 +1898,27 @@ body::before{
 .fondeo-risk-section .stat-divider{margin:clamp(7px,1.2vh,14px) 0}
 .fondeo-risk-section .risk-key{margin:2px 0 clamp(6px,1.1vh,12px);padding:clamp(6px,1vh,11px) 10px}
 .fondeo-risk-section .acct-wd-line{margin-bottom:clamp(4px,.8vh,8px)}
+/* Real: la columna izquierda (PNLS + Gestión de riesgo + SL del mes anterior y actual)
+   crece hacia abajo sin scroll propio; se desliza la página entera. El calendario y la
+   columna derecha conservan el alto de antes: el de la pantalla (100vh − barra superior
+   58px − márgenes de .fondeo-body 22px + 40px). La zona Estadísticas empieza debajo de la
+   columna más larga. Práctica no cambia. */
+#pane-fondeo .fondeo-layout{height:auto}
+#pane-fondeo .fondeo-body{flex:none;overflow:visible;align-items:flex-start}
+#pane-fondeo .fondeo-cal-side{height:calc(100vh - 120px)}
+#pane-fondeo .repaso-alerts-side{align-self:flex-start;height:calc(100vh - 120px)}
+#pane-fondeo .fondeo-stats-main{max-height:none;overflow:visible;align-self:flex-start}
+#pane-fondeo .fondeo-main-card{min-height:0}
+.f-slm-wrap{display:contents}
+#fSlMonthCards .slm-card{flex-shrink:0;min-height:0}
+#fSlMonthCards .slm-card .ns-list{max-height:none}   /* el tope de 4 filas lo pone slLimitMonthRows() */
+@media (max-width:640px){
+  /* Celular, apilado: calendario, PNLS + riesgo, SL mes anterior, SL mes actual, Repaso SL · No estadísticos */
+  #pane-fondeo .fondeo-body{align-items:stretch}
+  #pane-fondeo .fondeo-cal-side,#pane-fondeo .repaso-alerts-side{height:auto}
+  #pane-fondeo .fondeo-stats-main{align-self:auto}
+  .repaso-ns-mobile{order:3}
+}
 .fondeo-risk-section .acct-wd-title{font-size:11px;letter-spacing:.3px}
 .acct-wd-line .acct-stage-sub b{color:var(--t1)}
 /* Datos clave del panel de riesgo: SL que quedan, RR, TP que faltan */
@@ -2614,10 +2635,8 @@ body::before{
               </div>
               <div class="acct-risk-card fondeo-risk-section" id="statRiskCard" style="display:none"></div>
             </div>
-            <div class="stat-card stats-card" id="statFondeoCard">
-              <div class="stat-card-title">Statistics</div>
-              <div class="stat-empty">Sin datos</div>
-            </div>
+            <!-- Tarjetas "SL de [mes anterior]" y "SL de [mes actual]" (las arma renderSlAlerts) -->
+            <div class="f-slm-wrap" id="fSlMonthCards"></div>
           </div>
 
           <!-- Calendario de rendimiento -->
@@ -2655,7 +2674,7 @@ body::before{
             <div class="cal-grid" id="calGridF"></div>
           </div>
           <div class="repaso-alerts-side" id="fRepasoAlerts"></div>
-          <!-- Celular: la tarjeta "Repaso SL · No estadísticos" va debajo del calendario -->
+          <!-- Celular: la tarjeta "Repaso SL · No estadísticos" va al final (después de las tarjetas de SL del mes) -->
           <div class="repaso-ns-mobile" id="fRepasoNsMobile"></div>
 
         </div>
@@ -7850,7 +7869,6 @@ function confirmCloseAccount(btn) {
   const upd = _cloneAccount(acc);
   Object.assign(upd, { status: 'closed', endDate: date, closeReason: reason });
   return _acctRun(btn, async () => {
-    FS.statMode = null;
     await _saveAccountAndCheckRisk(upd, '✓ Cuenta cerrada');
   });
 }
@@ -7954,14 +7972,35 @@ function renderSlAlerts() {
   }
   // El aviso "Mensual" ya no se muestra acá: lo reemplaza la tarjeta del mes
   // anterior resaltada ("Terminaste [mes]. Revisá los Stop Loss que tuviste.").
-  const ns = slNoStatCardHTML() + slMonthCardHTML(-1) + slMonthCardHTML(0);
+  // Columna derecha: solo "Repaso SL · No estadísticos" (y el aviso Semanal).
+  // Las tarjetas del mes anterior y del actual van en la columna izquierda,
+  // debajo de PNLS + Gestión de riesgo (una sola copia, también en celular).
+  const ns = slNoStatCardHTML();
   const mob = document.getElementById('fRepasoNsMobile');
-  const scrolls = slSaveListScroll([el, mob]);
+  const months = document.getElementById('fSlMonthCards');
+  const roots = [el, mob, months];
+  const scrolls = slSaveListScroll(roots);
   el.innerHTML = html + ns;
-  if (mob) mob.innerHTML = ns;   // en celular se muestra esta copia, debajo del calendario
-  slRestoreListScroll([el, mob], scrolls);
+  if (mob) mob.innerHTML = ns;   // en celular se muestra esta copia, al final
+  if (months) { months.innerHTML = slMonthCardHTML(-1) + slMonthCardHTML(0); slLimitMonthRows(months); }
+  slRestoreListScroll(roots, scrolls);
   renderSlReview();          // si la pantalla Repaso SL está abierta, se actualiza
 }
+// Tarjetas de SL del mes: hasta 4 filas visibles; si hay más, scroll solo dentro de la tarjeta.
+// Se mide con las filas reales porque las que tienen línea de razones son más altas.
+const SL_MONTH_MAX_ROWS = 4;
+function slLimitMonthRows(root) {
+  root.querySelectorAll('.slm-card .ns-list').forEach(list => {
+    const items = list.querySelectorAll('.ns-item');
+    list.style.maxHeight = '';
+    if (items.length <= SL_MONTH_MAX_ROWS) return;
+    const last = items[SL_MONTH_MAX_ROWS - 1];
+    if (!last.offsetHeight) return;                      // oculto: se mide al volver a dibujar
+    const h = last.getBoundingClientRect().bottom - list.getBoundingClientRect().top;
+    list.style.maxHeight = Math.ceil(h) + 'px';
+  });
+}
+window.addEventListener('resize', () => { const m = document.getElementById('fSlMonthCards'); if (m) slLimitMonthRows(m); });
 
 /* ── Tarjetas "SL de [mes anterior]" y "SL de [mes actual]" ─────
    Mes real según la fecha de hoy (no el mes abierto en el calendario).
@@ -8445,7 +8484,6 @@ function renderStats() {
   renderWeekStats();
   renderFondeoPnl();
   renderFondeoRisk();
-  renderFondeoStats();
   renderSlAlerts();
   renderAnalytics('fondeo');     // zona Analytics debajo del calendario
 }
@@ -8714,78 +8752,6 @@ function renderFondeoRisk() {
     '<div class="acct-wd-total">'+retirado.toLocaleString('es-AR')+'</div>'+
     '<div class="acct-stage-sub">'+(nRet ? nRet+' retiro'+(nRet === 1 ? '' : 's')+' registrado'+(nRet === 1 ? '' : 's') : 'Todavía no registraste retiros')+'</div></div>';
   html += '<button class="acct-link-btn" onclick="openAccountsModal(\'withdraw\')">Registrar retiro</button>';
-  card.innerHTML = html;
-}
-
-function setFStatMode(mode) {
-  FS.statMode = mode;
-  renderFondeoStats();
-}
-
-/* Períodos disponibles para Statistics de Fondeo: Etapa / Cuenta / Total */
-function getFondeoStatPeriods() {
-  const acc = getActiveAccount();
-  const periods = [];
-  if (acc) {
-    const ai = activeStageIndex(acc);
-    if (ai >= 0) {
-      const r = stageRanges(acc)[ai];
-      periods.push({ mode:'stage', label:'Etapa', empty:' en esta etapa', keys: fondeoKeysInRange(r.start, r.end) });
-    }
-    periods.push({ mode:'account', label:'Cuenta', empty:' en esta cuenta', keys: accountKeys(acc) });
-  }
-  periods.push({ mode:'overall', label:'Total', empty:' registrados', keys: Object.keys(_fondeo) });
-  return periods;
-}
-
-function renderFondeoStats() {
-  const card = document.getElementById('statFondeoCard');
-  if (!card) return;
-  const periods = getFondeoStatPeriods();
-  const period = periods.find(p => p.mode === FS.statMode) || periods[0];
-  const mode = period.mode;
-  const keys = period.keys;
-  const st = calcStats(keys);
-
-  let html = '<div class="stat-card-head">'+
-      '<div class="stat-card-title">Statistics</div>'+
-      '<div class="stat-toggle">'+
-        periods.map(p => '<button class="'+(p.mode===mode?'active':'')+'" onclick="setFStatMode(\''+p.mode+'\')">'+p.label+'</button>').join('')+
-      '</div>'+
-    '</div>';
-
-  if (!st.tradingDays && !st.mtCount && !st.neCount && !st.ltCount && !st.feCount) {
-    html += '<div class="stat-empty">Sin datos'+period.empty+'</div>';
-    card.innerHTML = html;
-    return;
-  }
-
-  html += avgWinLossRowsHTML(_fondeo, keys);
-
-  const winsPct = st.tradingDays>0 ? Math.round(st.tpDays/st.tradingDays*100) : 0;
-  const lossPct = st.tradingDays>0 ? Math.round(st.slDays/st.tradingDays*100) : 0;
-  html += '<div class="stat-row"><span class="stat-label"><span class="res-dot" style="background:#22c55e"></span>Wins</span><span class="stat-value pos">'+st.tpDays+' <small style="color:var(--t3);font-size:14px">('+winsPct+'%)</small></span></div>';
-  html += '<div class="stat-row"><span class="stat-label"><span class="res-dot" style="background:#f43f5e"></span>Losses</span><span class="stat-value neg">'+st.slDays+' <small style="color:var(--t3);font-size:14px">('+lossPct+'%)</small></span></div>';
-
-  const wrPct   = st.wr != null ? st.wr : 0;
-  const wrColor = st.wr != null && st.wr >= 50 ? 'var(--green)' : 'var(--red)';
-  html += '<div class="gauge-row">'+
-    gaugeHTML('Winrate', (st.wr!=null?st.wr+'%':'—'), wrPct, wrColor)+
-  '</div>';
-
-  if (st.mtCount||st.neCount||st.ltCount||st.feCount||st.estrategiaTot) {
-    html += '<div class="stat-secondary">';
-    if (st.mtCount||st.neCount||st.ltCount||st.feCount) {
-      html += '<hr class="stat-divider"><div class="stat-sub-title">Oportunidades perdidas</div>';
-      if (st.mtCount) html += '<div class="stat-row"><span class="stat-label"><span class="res-dot" style="background:#a855f7"></span>MT</span><span class="stat-value mt">'+st.mtCount+'</span></div>';
-      if (st.neCount) html += '<div class="stat-row"><span class="stat-label"><span class="res-dot" style="background:var(--ne)"></span>NE</span><span class="stat-value ne">'+st.neCount+'</span></div>';
-      if (st.ltCount) html += '<div class="stat-row"><span class="stat-label"><span class="res-dot" style="background:var(--lt)"></span>Día Lateral</span><span class="stat-value lt">'+st.ltCount+'</span></div>';
-      if (st.feCount) html += '<div class="stat-row"><span class="stat-label"><span class="res-dot" style="background:var(--fe)"></span>Día Feriado</span><span class="stat-value fe">'+st.feCount+'</span></div>';
-    }
-    html += fEstrategiaStatsHTML(st);
-    html += '</div>';
-  }
-
   card.innerHTML = html;
 }
 

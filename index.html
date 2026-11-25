@@ -1555,6 +1555,7 @@ body::before{
 .slr-view{background:var(--bg3);border:1px solid var(--border);color:var(--t1);font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;font-family:var(--font-body);white-space:nowrap}
 .slr-view:hover{border-color:var(--borderl)}
 .slr-msg{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;align-items:center}
+.slr-listmode .slr-monthnav{display:none}
 .slr-warn{font-size:11px;color:var(--yellow)}
 .slr-err{background:var(--redbg);border:1px solid var(--redborder);color:var(--red);font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:var(--font-body)}
 .repaso-nav-btn{width:auto;padding:0 12px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -1638,6 +1639,64 @@ body::before{
   .slr-msg{justify-content:flex-start}
   .repaso-nav-btn{padding:0 9px;font-size:11px}
   .sl-cal-tag{top:5px;right:15px;font-size:8px;max-width:calc(100% - 34px)}
+}
+
+/* ── Razón del SL (solo SL No estadísticos) ───────────────────
+   Selector con las razones agrupadas por categoría + "Detalle" opcional.
+   Se usa en el modal del día, en la pantalla Repaso SL y en la edición rápida. */
+.slx-select,.slx-note{background:var(--bg3);border:1px solid var(--border);color:var(--t1);border-radius:8px;
+  font-size:12px;font-family:var(--font-body);padding:7px 9px;min-width:0;color-scheme:dark}
+.slx-select{cursor:pointer;max-width:100%}
+.slx-select:focus,.slx-note:focus{outline:none;border-color:var(--borderl)}
+.slx-select.missing{border-color:var(--yellow)}
+.slx-select optgroup{font-style:normal;font-weight:800;color:var(--t3)}
+.slx-select option{color:var(--t1);font-weight:500}
+.slx-lbl{font-size:10px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.8px;white-space:nowrap}
+.slx-err{background:var(--redbg);border:1px solid var(--redborder);color:var(--red);font-size:11px;font-weight:800;padding:4px 10px;
+  border-radius:6px;cursor:pointer;font-family:var(--font-body);white-space:nowrap}
+.slx-errmsg{font-size:11px;color:var(--red);line-height:1.4}
+.slx-warn{font-size:11px;color:var(--yellow)}
+/* Barra dentro del modal del día (debajo de Estadístico / No estadístico) */
+.slx-bar{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 22px;border-bottom:1px solid var(--border)}
+.slx-bar .slx-select{width:min(300px,100%)}
+.slx-bar .slx-note{flex:1 1 180px}
+.slx-bar .slx-msgs{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.slx-bar .slx-msgs:empty{display:none}
+/* Fila de la pantalla Repaso SL */
+.slr-reason{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-top:4px}
+.slr-reason .slx-select{width:min(280px,100%)}
+.slr-reason .slx-note{flex:1 1 160px}
+/* Línea chica gris debajo de la fecha (tarjetas de la derecha): toca para cambiarla */
+.ns-reason{display:block;font-size:10.5px;color:var(--t2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  cursor:pointer;border-radius:4px}
+.ns-reason:hover{color:var(--t1);text-decoration:underline;text-underline-offset:2px}
+.ns-reason.none{color:var(--t3);opacity:.75}
+/* Edición rápida */
+.slx-quick .slx-select,.slx-quick .slx-note{width:100%;font-size:13px;padding:9px 10px}
+.slx-quick-day{font-size:13px;color:var(--t2);margin:4px 0 14px}
+.slx-quick-day b{color:var(--t1)}
+.slx-quick-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+/* Configurar Journal → Razones de SL */
+.cfg-sep{height:1px;background:var(--border);margin:20px 0 18px}
+.slx-cfg-status{font-size:11px;color:var(--t3);min-height:16px;margin:-4px 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.slx-cfg-cat{border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;background:rgba(255,255,255,.015)}
+.slx-cfg-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.slx-cfg-row .slx-note{flex:1}
+.slx-cfg-cat-head .slx-note{font-weight:800;text-transform:uppercase;letter-spacing:.5px;font-size:11.5px}
+.slx-cfg-reason{padding-left:14px}
+.slx-cfg-count{font-size:10px;color:var(--t3);white-space:nowrap;min-width:34px;text-align:right}
+.slx-ic{background:transparent;border:1px solid var(--border);color:var(--t2);border-radius:6px;width:26px;height:28px;cursor:pointer;
+  font-size:12px;font-family:var(--font-body);flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0}
+.slx-ic:hover{border-color:var(--borderl);color:var(--t1)}
+.slx-ic:disabled{opacity:.3;cursor:default}
+.slx-ic.del:hover{border-color:var(--redborder);color:var(--red)}
+.slx-add{background:transparent;border:1px dashed var(--border);color:var(--t2);border-radius:7px;font-size:11.5px;font-weight:700;
+  padding:6px 10px;cursor:pointer;font-family:var(--font-body);margin-left:14px}
+.slx-add:hover{border-color:var(--borderl);color:var(--t1)}
+.slx-add.cat{margin-left:0;width:100%;padding:8px 10px}
+@media (max-width:640px){
+  .slx-bar{padding:10px 14px}
+  .slx-bar .slx-select,.slr-reason .slx-select{width:100%}
 }
 
 /* ── Botón Eliminar/Reiniciar día ─────────────────────────── */
@@ -2304,6 +2363,89 @@ body::before{
   .an-tbl-name{font-size:12px}
   .an-tbl-num{font-size:12px}
 }
+
+/* ── Tarjeta "Razones de SL" (solo Real) ──────────────────────
+   Barras en un solo tono neutro; solo la categoría principal va en rojo. */
+.an-slr{padding:22px 26px 18px}
+.an-slr-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.an-slr-scope{font-size:11px;color:var(--an-sub);margin-top:5px}
+.an-slr .an-seg button{font-size:12px;padding:5px 11px}
+.an-slr-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;margin-top:16px;border-bottom:1px solid var(--an-line);padding-bottom:16px}
+.an-slr-sum .an-ov-val{font-size:28px;margin-top:8px}
+.an-slr-sum .an-lbl{font-size:11px}
+.an-slr-main{margin-top:14px;font-size:14px;color:var(--t2);line-height:1.5}
+.an-slr-main b{color:var(--t1);font-weight:600}
+.an-slr-main .an-mono{color:var(--red)}
+.an-slr-tbl{margin-top:14px}
+.an-slr-row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 44px 64px 96px;
+  align-items:center;column-gap:14px;width:100%;padding:10px 8px;border:none;border-bottom:1px solid var(--an-line);background:transparent;
+  color:var(--t1);text-align:left;font-family:var(--font-body);cursor:pointer;border-radius:0}
+.an-slr.with-diff .an-slr-row{grid-template-columns:minmax(0,190px) minmax(0,1fr) 44px 64px 96px 64px}
+.an-slr-row:hover{background:rgba(255,255,255,.02)}
+.an-slr-row.head{cursor:default;padding-top:4px;padding-bottom:8px}
+.an-slr-row.head:hover{background:transparent}
+.an-slr-row.head span{font-size:10.5px;font-weight:600;color:var(--an-label);text-transform:uppercase;letter-spacing:1px}
+.an-slr-row > :nth-child(n+3){text-align:right;font-family:var(--an-mono);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.an-slr-row.head > :nth-child(n+3){font-family:var(--font-body)}
+.an-slr-name{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
+.an-slr-name > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-slr-caret{flex-shrink:0;width:10px;color:var(--t3);font-size:10px;transition:transform .15s;display:inline-block}
+.an-slr-row.open .an-slr-caret{transform:rotate(90deg)}
+.an-slr-track{height:10px;border-radius:2px;background:rgba(255,255,255,.04);overflow:hidden}
+.an-slr-fill{display:block;height:100%;border-radius:2px;background:rgba(227,228,231,.34)}
+.an-slr-row.top .an-slr-fill{background:var(--red)}
+.an-slr-row.top .an-slr-name{color:#fff}
+.an-slr-pct{color:var(--t2)}
+.an-slr-loss{color:var(--red)}
+.an-slr-diff.up{color:var(--red)} .an-slr-diff.down{color:var(--green)} .an-slr-diff.eq,.an-slr-diff.na{color:var(--t3)}
+.an-slr-row.sub{padding-left:26px;background:rgba(255,255,255,.012)}
+.an-slr-row.sub .an-slr-name{font-size:13px;font-weight:500;color:var(--t2)}
+.an-slr-row.sub.open .an-slr-name{color:var(--t1)}
+.an-slr-row.sub .an-slr-fill{background:rgba(227,228,231,.22)}
+.an-slr-row.sub > :nth-child(n+3){font-size:13px}
+.an-slr-days{padding:4px 8px 8px 44px;background:rgba(255,255,255,.012);border-bottom:1px solid var(--an-line)}
+.an-slr-day{display:grid;grid-template-columns:120px 80px minmax(0,1fr);gap:12px;align-items:baseline;width:100%;text-align:left;
+  background:transparent;border:none;border-bottom:1px dashed var(--an-line);padding:8px 4px;cursor:pointer;font-family:var(--font-body);color:var(--t1)}
+.an-slr-day:last-child{border-bottom:none}
+.an-slr-day:hover{background:rgba(255,255,255,.025)}
+.an-slr-day-date{font-size:12.5px;font-weight:600}
+.an-slr-day-amt{font-family:var(--an-mono);font-size:12.5px;color:var(--red);text-align:right}
+.an-slr-day-note{font-size:12px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-slr-day-note.dim{color:var(--t3)}
+.an-slr-none{margin-top:16px;border:1px dashed var(--an-card-border);border-radius:8px}
+.an-slr-none .an-slr-row{border-bottom:none;cursor:default;color:var(--t2)}
+.an-slr-none .an-slr-row:hover{background:transparent}
+.an-slr-none .an-slr-name{color:var(--t2);font-weight:500}
+.an-slr-none .an-slr-fill{background:rgba(227,228,231,.12)}
+.an-slr-none .an-slr-loss{color:var(--t2)}
+.an-slr-none-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:0 8px 10px 26px}
+.an-slr-warn{font-size:11.5px;color:var(--yellow)}
+.an-slr-link{background:none;border:none;color:var(--t1);font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px;
+  cursor:pointer;font-family:var(--font-body);padding:2px 0}
+.an-slr-link:hover{color:#fff}
+.an-slr-empty{font-size:13px;color:var(--t3);padding:18px 0 6px}
+.an-slr-u{display:none;font-family:var(--font-body);font-size:10.5px;color:var(--t3)}
+@media (max-width:640px){
+  .an-slr{padding:18px 14px 14px}
+  .an-slr-sum{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px}
+  .an-slr-sum .an-ov-val{font-size:20px}
+  .an-slr-row{grid-template-columns:52px 62px minmax(0,1fr);row-gap:7px;column-gap:10px;padding:11px 4px}
+  .an-slr.with-diff .an-slr-row{grid-template-columns:52px 62px minmax(0,1fr) 78px}
+  .an-slr-row > .an-slr-name{grid-column:1/-1;grid-row:1}
+  .an-slr-row > .an-slr-track{grid-column:1/-1;grid-row:2}
+  .an-slr-row > :nth-child(3){grid-column:1;grid-row:3;text-align:left}
+  .an-slr-row > :nth-child(4){grid-column:2;grid-row:3;text-align:left}
+  .an-slr-row > :nth-child(5){grid-column:3;grid-row:3}
+  .an-slr-row > :nth-child(6){grid-column:4;grid-row:3}
+  .an-slr-row.head{display:none}
+  .an-slr-row > :nth-child(n+3){font-size:12.5px}
+  .an-slr-row.sub{padding-left:16px}
+  .an-slr-days{padding:4px 4px 8px 16px}
+  .an-slr-day{grid-template-columns:minmax(0,1fr) auto;row-gap:3px}
+  .an-slr-day-note{grid-column:1/-1}
+  .an-slr-none-foot{padding:0 4px 10px 4px}
+  .an-slr-u{display:inline}
+}
 </style>
 </head>
 <body>
@@ -2531,6 +2673,14 @@ body::before{
         <button class="repaso-toggle-btn nostat" id="repasoModeNostatBtn" onclick="setRepasoModalStatus('no_estadistico')">No estadístico</button>
       </div>
     </div>
+    <!-- Razón del SL: solo visible si el SL está marcado No estadístico (lo maneja updateSlReasonBar) -->
+    <div class="slx-bar" id="slReasonBar" style="display:none">
+      <label class="slx-lbl" for="slReasonBarSel">Razón del SL</label>
+      <select class="slx-select" id="slReasonBarSel" onchange="slReasonBarChange()"></select>
+      <input class="slx-note" id="slReasonBarNote" type="text" maxlength="300" placeholder="Detalle (opcional)" autocomplete="off"
+        oninput="slReasonBarNoteInput()" onchange="slReasonBarNoteSave()">
+      <div class="slx-msgs" id="slReasonBarMsgs"></div>
+    </div>
     <div class="modal-body" id="fondeoModalBody" style="padding:0"></div>
     <div class="f-save-bar" style="gap:10px;display:flex;align-items:center;justify-content:space-between">
       <button id="fReviewedBtn" onclick="toggleFReviewed(currentFondeoKey)"
@@ -2548,12 +2698,12 @@ body::before{
     <div class="modal-head">
       <div>
         <div class="modal-date">Repaso SL</div>
-        <div class="modal-meta">Todos los Stop Loss del mes</div>
+        <div class="modal-meta" id="slrMeta">Todos los Stop Loss del mes</div>
       </div>
       <div class="modal-head-right">
-        <button class="nbtn" onclick="slReviewMonth(-1)" title="Mes anterior">‹</button>
+        <button class="nbtn slr-monthnav" onclick="slReviewMonth(-1)" title="Mes anterior">‹</button>
         <span class="slr-month" id="slrMonthLbl">—</span>
-        <button class="nbtn" onclick="slReviewMonth(1)" title="Mes siguiente">›</button>
+        <button class="nbtn slr-monthnav" onclick="slReviewMonth(1)" title="Mes siguiente">›</button>
         <button class="modal-close-btn" onclick="closeSlReview()" title="Cerrar">✕</button>
       </div>
     </div>
@@ -2641,6 +2791,13 @@ body::before{
         <button class="cfg-btn" onclick="closeConfigModal()">Cancelar</button>
         <button class="cfg-btn primary" id="cfgSaveBtn" onclick="submitConfigStep1()">Guardar cambios</button>
       </div>
+
+      <!-- Razones de SL (lista editable; se guarda sola, aparte de TP/SL) -->
+      <div class="cfg-sep"></div>
+      <div class="cfg-section-title">Razones de SL</div>
+      <div class="cfg-hint">Una razón por cada SL No estadístico. Los cambios se guardan solos. Renombrar actualiza todos los SL que la usan.</div>
+      <div class="slx-cfg-status" id="cfgReasonsStatus"></div>
+      <div id="cfgReasons"></div>
     </div>
 
     <!-- Paso 2: ¿aplicar solo a días nuevos o migrar históricos? -->
@@ -2665,6 +2822,30 @@ body::before{
         <button class="cfg-btn" id="cfgBackBtn" onclick="showConfigStep(1)">Volver</button>
         <button class="cfg-btn primary" id="cfgConfirmBtn" onclick="confirmConfigChange()">Confirmar</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- RAZÓN DEL SL — edición rápida (desde las tarjetas de la derecha y Estadísticas) -->
+<div class="share-overlay" id="slReasonQuick" onclick="if(event.target===this)closeSlReasonQuick()">
+  <div class="share-box cfg-box slx-quick" role="dialog" aria-modal="true" aria-labelledby="slqTitle">
+    <div class="share-head">
+      <div class="share-title" id="slqTitle">Razón del SL</div>
+      <button class="modal-close-btn" onclick="closeSlReasonQuick()" title="Cerrar">✕</button>
+    </div>
+    <div class="slx-quick-day" id="slqDay"></div>
+    <div class="slx-quick-field">
+      <label class="slx-lbl" for="slqSel">Razón del SL</label>
+      <select class="slx-select" id="slqSel"></select>
+    </div>
+    <div class="slx-quick-field">
+      <label class="slx-lbl" for="slqNote">Detalle</label>
+      <input class="slx-note" id="slqNote" type="text" maxlength="300" placeholder="Opcional" autocomplete="off">
+    </div>
+    <div class="cfg-error" id="slqError"></div>
+    <div class="cfg-btns">
+      <button class="cfg-btn" onclick="closeSlReasonQuick()">Cancelar</button>
+      <button class="cfg-btn primary" id="slqSaveBtn" onclick="saveSlReasonQuick()">Guardar</button>
     </div>
   </div>
 </div>
@@ -2915,6 +3096,9 @@ function cloudRowToDay(row) {
     reviewed:           row.reviewed || false,
     estrategiaCumplida: row.estrategia_cumplida ?? null,
     slStatus:           row.sl_status ?? null,
+    // Razón del SL (solo fondeo_days, script 008). Si la columna todavía no existe, no viene en la fila.
+    slReason:           row.sl_reason ?? null,
+    slReasonNote:       row.sl_reason_note || '',
   };
 }
 // Encadena los upserts por día para que, si se guarda el mismo día dos veces
@@ -2944,8 +3128,9 @@ async function upsertFondeoDayCloud(key, d) {
   if (!currentUser) return { ok:false, reason:'no-session' };
   const prevChain = _fondeoSaveChains[key] || Promise.resolve();
   const run = prevChain.then(async () => {
-    const { error } = await sb.from('fondeo_days').upsert(dayToCloudRow(key, d), { onConflict: 'user_id,day' });
+    const { error } = await sb.from('fondeo_days').upsert(slAddReasonCols(dayToCloudRow(key, d), d), { onConflict: 'user_id,day' });
     if (error) { console.warn('Error sincronizando fondeo con la nube:', error); return { ok:false, error }; }
+    slReasonOnDaySynced(key);
     return { ok:true };
   });
   _fondeoSaveChains[key] = run.catch(() => ({ ok:false }));
@@ -2956,6 +3141,466 @@ async function deleteFondeoDayCloud(key) {
   const { error } = await sb.from('fondeo_days').delete().eq('user_id', currentUser.id).eq('day', key);
   if (error) { console.warn('Error borrando fondeo en la nube:', error); return { ok:false, error }; }
   return { ok:true };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RAZONES DE SL — por qué fue SL un trade marcado No estadístico (solo Real)
+   - Lista configurable desde "Configurar Journal" → Razones de SL. Se guarda
+     por usuario en user_settings.sl_reasons (jsonb); la primera vez se usa
+     SL_REASONS_DEFAULT. localStorage es solo caché.
+   - Cada día guarda el id de la razón (fondeo_days.sl_reason) y un detalle
+     opcional (fondeo_days.sl_reason_note). Como se guarda el id, renombrar
+     una razón la actualiza en todos lados; al borrarla, esos SL pasan a
+     "Sin razón asignada" (sl_reason = null).
+   - La razón solo se muestra si el SL está No estadístico, pero no se borra
+     al pasarlo a Estadístico: si vuelve a No estadístico, reaparece.
+   - Mientras no exista la columna en Supabase (script 008), la razón queda
+     en este dispositivo, no se manda en el guardado del día (así el resto
+     del día se sigue guardando) y se muestra "Error — Reintentar".
+══════════════════════════════════════════════════════════════ */
+const SL_REASONS_CACHE_KEY    = 'trading_sl_reasons';
+const SL_REASONS_UNSYNCED_KEY = 'trading_sl_reasons_unsynced';
+const SL_REASONS_DEFAULT = { v: 1, cats: [
+  { id: 'c_ejecucion', name: 'Ejecución', reasons: [
+    { id: 'r_entrada_anticipada', name: 'Entrada anticipada (sin confirmación)' },
+    { id: 'r_entrada_tardia',     name: 'Entrada tardía / persiguiendo el precio' },
+    { id: 'r_stop_mal',           name: 'Stop mal ubicado' },
+    { id: 'r_error_orden',        name: 'Error al cargar la orden' },
+  ]},
+  { id: 'c_analisis', name: 'Análisis', reasons: [
+    { id: 'r_contexto',           name: 'Contexto mal leído' },
+    { id: 'r_contra_tendencia',   name: 'Operé contra la tendencia' },
+    { id: 'r_zona_mal',           name: 'Zona / nivel mal marcado' },
+    { id: 'r_noticia',            name: 'No tuve en cuenta una noticia' },
+  ]},
+  { id: 'c_plan', name: 'Reglas del plan', reasons: [
+    { id: 'r_fuera_plan',         name: 'Setup fuera del plan' },
+    { id: 'r_fuera_horario',      name: 'Operé fuera de horario' },
+    { id: 'r_movi_stop',          name: 'Moví el stop' },
+    { id: 'r_sobreoperar',        name: 'Más trades de los permitidos' },
+  ]},
+  { id: 'c_psicologia', name: 'Psicología', reasons: [
+    { id: 'r_fomo',               name: 'FOMO' },
+    { id: 'r_revancha',           name: 'Revancha después de una pérdida' },
+    { id: 'r_impaciencia',        name: 'Impaciencia / aburrimiento' },
+    { id: 'r_confianza',          name: 'Exceso de confianza' },
+  ]},
+]};
+
+const SLRS = {
+  list: null,          // { v, cats: [{ id, name, reasons: [{ id, name }] }] }
+  cols: null,          // fondeo_days tiene sl_reason / sl_reason_note: true · false · null (no se sabe)
+  listCloud: null,     // user_settings.sl_reasons existe: true · false · null
+  listState: '',       // '' · 'saving' · 'saved' · 'error'
+  listErr: '',
+  err: {},             // día → mensaje si su razón no llegó a la nube
+  warnBar: null,       // día del modal al que le falta la razón para marcarlo revisado
+  pendingDays: new Set(), // días reasignados a "Sin razón" que falta escribir en la nube
+  chain: Promise.resolve(),
+  quickKey: null,
+};
+
+function slReasonsValid(l) {
+  return !!(l && Array.isArray(l.cats) && l.cats.every(c => c && typeof c.id === 'string' && typeof c.name === 'string' &&
+    Array.isArray(c.reasons) && c.reasons.every(r => r && typeof r.id === 'string' && typeof r.name === 'string')));
+}
+function slReasonsClone(l) { return JSON.parse(JSON.stringify(l)); }
+(function initSlReasonsFromCache() {
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(SL_REASONS_CACHE_KEY) || 'null'); } catch (e) {}
+  SLRS.list = slReasonsValid(c) ? c : slReasonsClone(SL_REASONS_DEFAULT);
+})();
+function slReasonsCache() { try { localStorage.setItem(SL_REASONS_CACHE_KEY, JSON.stringify(SLRS.list)); } catch (e) {} }
+
+function slReasonsCloudMsg(error) {
+  const code = error && error.code, msg = (error && error.message) || '';
+  if (code === '42703' || code === 'PGRST204' || /sl_reason/.test(msg))
+    return 'Falta correr el script supabase/sql/008_sl_reasons.sql en Supabase. Quedó guardado solo en este dispositivo.';
+  if (code === 'PGRST205' || code === '42P01')
+    return 'Falta crear la tabla user_settings en Supabase (script 004).';
+  return 'No se pudo guardar en la nube (' + (msg || code || 'error desconocido') + ').';
+}
+
+async function loadSlReasons() {
+  if (!currentUser) return;
+  try {
+    const { data, error } = await sb.from('user_settings').select('sl_reasons').eq('user_id', currentUser.id).maybeSingle();
+    if (error) { SLRS.listCloud = false; console.warn('[Razones SL] No se pudo leer la lista:', error); return; }
+    SLRS.listCloud = true;
+    if (data && slReasonsValid(data.sl_reasons)) { SLRS.list = data.sl_reasons; slReasonsCache(); return; }
+    // Primera vez: se guarda la lista por defecto (o la que quedó en este dispositivo)
+    const row = { user_id: currentUser.id, sl_reasons: SLRS.list, updated_at: new Date().toISOString() };
+    if (!data) { row.tp = journalConfig.tp; row.sl = journalConfig.sl; }   // fila nueva: conserva TP/SL actuales
+    const { error: e2 } = await sb.from('user_settings').upsert(row, { onConflict: 'user_id' });
+    if (e2) console.warn('[Razones SL] No se pudo guardar la lista inicial:', e2);
+  } catch (e) { console.warn('[Razones SL] Error leyendo la lista:', e); }
+}
+
+async function saveSlReasonsCloud() {
+  if (!currentUser) return { ok: false, msg: 'Sin sesión activa: guardado solo en este dispositivo.' };
+  try {
+    const { error } = await sb.from('user_settings').upsert(
+      { user_id: currentUser.id, sl_reasons: SLRS.list, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    if (error) { console.warn('[Razones SL] Error guardando la lista:', error); return { ok: false, msg: slReasonsCloudMsg(error) }; }
+    SLRS.listCloud = true;
+    return { ok: true };
+  } catch (e) { return { ok: false, msg: 'No se pudo guardar en la nube (' + (e.message || e) + ').' }; }
+}
+
+/* ── Columnas de la razón en fondeo_days ── */
+async function slProbeReasonCols() {
+  if (!currentUser) return SLRS.cols;
+  try {
+    const { error } = await sb.from('fondeo_days').select('sl_reason,sl_reason_note').eq('user_id', currentUser.id).limit(1);
+    if (!error) SLRS.cols = true;
+    else if (error.code === '42703' || error.code === 'PGRST204' || /sl_reason/.test(error.message || '')) SLRS.cols = false;
+  } catch (e) {}
+  return SLRS.cols;
+}
+// Agrega la razón a la fila del día solo si las columnas existen (si no, el upsert fallaría entero)
+function slAddReasonCols(row, d) {
+  if (SLRS.cols === true) {
+    row.sl_reason      = d.slReason || null;
+    row.sl_reason_note = (d.slReasonNote || '').trim().slice(0, 300) || null;
+  }
+  return row;
+}
+function slUnsynced() { try { return JSON.parse(localStorage.getItem(SL_REASONS_UNSYNCED_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function slMarkUnsynced(k, on) {
+  const u = slUnsynced();
+  if (on) u[k] = 1; else delete u[k];
+  try { localStorage.setItem(SL_REASONS_UNSYNCED_KEY, JSON.stringify(u)); } catch (e) {}
+}
+// Un guardado del día que llegó a la nube con las columnas también lleva la razón
+function slReasonOnDaySynced(k) {
+  if (SLRS.cols !== true) return;
+  if (SLRS.err[k]) delete SLRS.err[k];
+  if (slUnsynced()[k]) slMarkUnsynced(k, false);
+}
+// Al cargar los días de la nube: si la razón todavía no está allá, se usa la de este dispositivo
+async function slReasonAfterCloudLoad(rows) {
+  if (rows.length) SLRS.cols = Object.prototype.hasOwnProperty.call(rows[0], 'sl_reason');
+  else await slProbeReasonCols();
+  let local = {};
+  try { local = JSON.parse(localStorage.getItem(FONDEO_KEY) || '{}') || {}; } catch (e) {}
+  const uns = slUnsynced();
+  Object.keys(_fondeo).forEach(k => {
+    const L = local[k];
+    if (!L || (SLRS.cols === true && !uns[k])) return;
+    if (L.slReason !== undefined)     _fondeo[k].slReason     = L.slReason ?? null;
+    if (L.slReasonNote !== undefined) _fondeo[k].slReasonNote = L.slReasonNote || '';
+  });
+  if (SLRS.cols === true) {
+    // Razones elegidas antes de correr el script: se suben ahora (sin frenar la carga)
+    Object.keys(uns).forEach(k => {
+      if (!_fondeo[k]) { slMarkUnsynced(k, false); return; }
+      upsertFondeoDayCloud(k, _fondeo[k]).catch(() => {});
+    });
+  }
+}
+
+/* ── Consultas ── */
+function slReasonIndex() {
+  const m = {};
+  SLRS.list.cats.forEach(c => c.reasons.forEach(r => { m[r.id] = { r, c }; }));
+  return m;
+}
+function slReasonInfo(id) { return id ? (slReasonIndex()[id] || null) : null; }
+function slHasReason(d) { return !!(d && slReasonInfo(d.slReason)); }
+function slReasonName(d) { const i = d && slReasonInfo(d.slReason); return i ? i.r.name : null; }
+function slIsNoStat(d) { return !!(d && getDayResult(d) === 'sl' && d.slStatus === 'no_estadistico'); }
+function slReasonUsage() {
+  const n = {};
+  Object.keys(_fondeo).forEach(k => { const id = _fondeo[k] && _fondeo[k].slReason; if (id) n[id] = (n[id] || 0) + 1; });
+  return n;
+}
+function slReasonOptionsHTML(sel) {
+  let h = '<option value="">Sin razón asignada</option>';
+  SLRS.list.cats.forEach(c => {
+    if (!c.reasons.length) return;
+    h += '<optgroup label="' + escapeHtml(c.name) + '">' +
+      c.reasons.map(r => '<option value="' + escapeHtml(r.id) + '"' + (r.id === sel ? ' selected' : '') + '>' + escapeHtml(r.name) + '</option>').join('') +
+    '</optgroup>';
+  });
+  return h;
+}
+// Línea chica gris debajo de la fecha (tarjetas de la derecha); al tocarla se edita sin abrir el día
+function slReasonLineHTML(k, d) {
+  const t = slReasonName(d);
+  const go = 'event.stopPropagation();event.preventDefault();openSlReasonQuick(\'' + k + '\')';
+  return '<span class="ns-reason' + (t ? '' : ' none') + '" role="button" tabindex="0" title="Cambiar la razón del SL" onclick="' + go + '"' +
+    ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){' + go + '}">' + (t ? escapeHtml(t) : 'Sin razón') + '</span>';
+}
+function slReasonErrHTML(k, retry) {
+  if (!SLRS.err[k]) return '';
+  return '<span class="slx-errmsg">' + escapeHtml(SLRS.err[k]) + '</span>' +
+    '<button type="button" class="slx-err" onclick="' + (retry || 'slSaveReason(\'' + k + '\')') + '">Error — Reintentar</button>';
+}
+
+/* ── Guardar la razón de un día (local + nube) ── */
+async function slSaveReason(k) {
+  if (!k) return false;
+  delete SLRS.err[k];
+  if (SLRS.cols !== true) await slProbeReasonCols();
+  const ok = await saveDayFondeo(k, getDayFondeo(k));   // guarda local + nube y redibuja
+  if (!ok) SLRS.err[k] = 'No se pudo guardar en la nube.';
+  else if (SLRS.cols !== true) SLRS.err[k] = SLRS.cols === false
+    ? 'Falta correr el script supabase/sql/008_sl_reasons.sql en Supabase: la razón quedó guardada solo en este dispositivo.'
+    : 'No se pudo confirmar con la nube: la razón quedó guardada solo en este dispositivo.';
+  slMarkUnsynced(k, !!SLRS.err[k]);
+  if (SLRS.err[k]) showToast(ok ? 'Razón del SL guardada solo en este dispositivo' : 'Error guardando en la nube — no se confirmó el guardado', true);
+  slReasonRefreshUI();
+  return !SLRS.err[k];
+}
+function slReasonRefreshUI() {
+  renderSlAlerts();              // tarjetas de la derecha + pantalla Repaso SL
+  renderAnalytics('fondeo');     // tarjeta Razones de SL
+  updateSlReasonBar();
+  if (SLRS.quickKey) document.getElementById('slqError').innerHTML = slReasonErrHTML(SLRS.quickKey, 'saveSlReasonQuick()');
+  if (document.getElementById('configOverlay').classList.contains('open')) renderCfgReasons();
+}
+
+/* ── Barra "Razón del SL" del modal del día ── */
+function updateSlReasonBar() {
+  const bar = document.getElementById('slReasonBar');
+  if (!bar) return;
+  const k = currentFondeoKey;
+  const open = document.getElementById('fondeoModal').classList.contains('open');
+  const d = k && _fondeo[k];
+  const show = !!(open && slIsNoStat(d));
+  bar.style.display = show ? 'flex' : 'none';
+  if (!show) { if (SLRS.warnBar && SLRS.warnBar !== k) SLRS.warnBar = null; return; }
+  const sel = document.getElementById('slReasonBarSel');
+  const val = slHasReason(d) ? d.slReason : '';
+  if (document.activeElement !== sel) sel.innerHTML = slReasonOptionsHTML(val);
+  sel.value = val;
+  sel.classList.toggle('missing', !val);
+  const note = document.getElementById('slReasonBarNote');
+  if (document.activeElement !== note) note.value = d.slReasonNote || '';
+  document.getElementById('slReasonBarMsgs').innerHTML = SLRS.err[k] ? slReasonErrHTML(k)
+    : (SLRS.warnBar === k && !val ? '<span class="slx-warn">Elegí la razón del SL antes de marcarlo revisado</span>' : '');
+}
+function slReasonBarChange() {
+  const k = currentFondeoKey;
+  if (!k) return;
+  getDayFondeo(k).slReason = document.getElementById('slReasonBarSel').value || null;
+  SLRS.warnBar = null;
+  slSaveReason(k);
+}
+function slReasonBarNoteInput() {              // en memoria; se guarda al salir del campo (o con Guardar Día)
+  if (currentFondeoKey) getDayFondeo(currentFondeoKey).slReasonNote = document.getElementById('slReasonBarNote').value;
+}
+function slReasonBarNoteSave() {
+  const k = currentFondeoKey;
+  if (!k) return;
+  const d = getDayFondeo(k);
+  d.slReasonNote = (d.slReasonNote || '').trim().slice(0, 300);
+  slSaveReason(k);
+}
+
+/* ── Edición rápida (desde las tarjetas de la derecha) ── */
+function openSlReasonQuick(k) {
+  const d = getDayFondeo(k);
+  SLRS.quickKey = k;
+  document.getElementById('slqDay').innerHTML = '<b>' + slDateLabel(k) + ' ' + parseKey(k).y + '</b> · <span style="color:var(--red);font-weight:700">' + slAmountText(d) + '</span>';
+  document.getElementById('slqSel').innerHTML = slReasonOptionsHTML(slHasReason(d) ? d.slReason : '');
+  document.getElementById('slqNote').value = d.slReasonNote || '';
+  document.getElementById('slqError').innerHTML = slReasonErrHTML(k, 'saveSlReasonQuick()');
+  const b = document.getElementById('slqSaveBtn');
+  b.disabled = false; b.textContent = SLRS.err[k] ? 'Error — Reintentar' : 'Guardar';
+  document.getElementById('slReasonQuick').classList.add('open');
+  setTimeout(() => document.getElementById('slqSel').focus(), 50);
+}
+function closeSlReasonQuick() {
+  if (document.getElementById('slqSaveBtn').disabled) return;   // guardando
+  document.getElementById('slReasonQuick').classList.remove('open');
+  SLRS.quickKey = null;
+}
+async function saveSlReasonQuick() {
+  const k = SLRS.quickKey;
+  if (!k) return;
+  const d = getDayFondeo(k);
+  d.slReason = document.getElementById('slqSel').value || null;
+  d.slReasonNote = document.getElementById('slqNote').value.trim().slice(0, 300);
+  const b = document.getElementById('slqSaveBtn');
+  b.disabled = true; b.textContent = 'Guardando...';
+  const ok = await slSaveReason(k);
+  b.disabled = false;
+  if (ok) { b.textContent = 'Guardar'; closeSlReasonQuick(); }
+  else b.textContent = 'Error — Reintentar';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && SLRS.quickKey) { e.stopImmediatePropagation(); closeSlReasonQuick(); }
+}, true);
+
+/* ── Configurar Journal → Razones de SL ── */
+function slNewId(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function slCfgFindCat(id) { return SLRS.list.cats.findIndex(c => c.id === id); }
+function slCfgFindReason(id) {
+  for (let ci = 0; ci < SLRS.list.cats.length; ci++) {
+    const ri = SLRS.list.cats[ci].reasons.findIndex(r => r.id === id);
+    if (ri >= 0) return { ci, ri };
+  }
+  return null;
+}
+function renderCfgReasons() {
+  const el = document.getElementById('cfgReasons');
+  if (!el) return;
+  const use = slReasonUsage();
+  const cats = SLRS.list.cats;
+  const lastCat = cats.length - 1;
+  const ic = (txt, title, fn, dis, cls) => '<button type="button" class="slx-ic' + (cls ? ' ' + cls : '') + '" title="' + title + '" aria-label="' + title + '"' +
+    (dis ? ' disabled' : '') + ' onclick="' + fn + '">' + txt + '</button>';
+  let h = '';
+  cats.forEach((c, ci) => {
+    h += '<div class="slx-cfg-cat">' +
+      '<div class="slx-cfg-row slx-cfg-cat-head">' +
+        '<input class="slx-note" data-id="' + c.id + '" value="' + escapeHtml(c.name) + '" maxlength="60" aria-label="Nombre de la categoría" onchange="slCfgRename(\'' + c.id + '\',this.value,true)">' +
+        ic('↑', 'Subir categoría', 'slCfgMoveCat(\'' + c.id + '\',-1)', ci === 0) +
+        ic('↓', 'Bajar categoría', 'slCfgMoveCat(\'' + c.id + '\',1)', ci === lastCat) +
+        ic('✕', 'Borrar categoría', 'slCfgDeleteCat(\'' + c.id + '\')', false, 'del') +
+      '</div>';
+    c.reasons.forEach((r, ri) => {
+      const n = use[r.id] || 0;
+      h += '<div class="slx-cfg-row slx-cfg-reason">' +
+        '<input class="slx-note" data-id="' + r.id + '" value="' + escapeHtml(r.name) + '" maxlength="80" aria-label="Nombre de la razón" onchange="slCfgRename(\'' + r.id + '\',this.value,false)">' +
+        '<span class="slx-cfg-count">' + (n ? n + ' SL' : '') + '</span>' +
+        ic('↑', 'Subir razón', 'slCfgMoveReason(\'' + r.id + '\',-1)', ci === 0 && ri === 0) +
+        ic('↓', 'Bajar razón', 'slCfgMoveReason(\'' + r.id + '\',1)', ci === lastCat && ri === c.reasons.length - 1) +
+        ic('✕', 'Borrar razón', 'slCfgDeleteReason(\'' + r.id + '\')', false, 'del') +
+      '</div>';
+    });
+    h += '<button type="button" class="slx-add" onclick="slCfgAddReason(\'' + c.id + '\')">+ Agregar razón</button></div>';
+  });
+  h += '<button type="button" class="slx-add cat" onclick="slCfgAddCat()">+ Agregar categoría</button>';
+  el.innerHTML = h;
+  renderCfgReasonsStatus();
+}
+function renderCfgReasonsStatus() {
+  const el = document.getElementById('cfgReasonsStatus');
+  if (!el) return;
+  el.innerHTML = SLRS.listState === 'saving' ? 'Guardando…'
+    : SLRS.listState === 'saved' ? 'Guardado en la nube'
+    : SLRS.listState === 'error' ? '<span class="slx-errmsg">' + escapeHtml(SLRS.listErr) + '</span>' +
+        '<button type="button" class="slx-err" onclick="slReasonsSync()">Error — Reintentar</button>'
+    : '';
+}
+// Guarda la lista (y los días reasignados) en la nube, en orden
+function slReasonsSync() {
+  SLRS.listState = 'saving';
+  renderCfgReasonsStatus();
+  SLRS.chain = SLRS.chain.then(async () => {
+    const r = await saveSlReasonsCloud();
+    let failed = 0;
+    if (SLRS.pendingDays.size) {
+      if (SLRS.cols !== true) await slProbeReasonCols();
+      for (const k of [...SLRS.pendingDays]) {
+        if (SLRS.cols !== true || !_fondeo[k]) { SLRS.pendingDays.delete(k); continue; }   // en la nube no hay razón que corregir
+        const res = await upsertFondeoDayCloud(k, _fondeo[k]);
+        if (res && res.ok) SLRS.pendingDays.delete(k); else failed++;
+      }
+    }
+    if (r.ok && !failed) { SLRS.listState = 'saved'; SLRS.listErr = ''; }
+    else {
+      SLRS.listState = 'error';
+      SLRS.listErr = !r.ok ? r.msg : failed + (failed === 1 ? ' SL no se pudo' : ' SL no se pudieron') + ' pasar a "Sin razón asignada" en la nube.';
+    }
+    renderCfgReasonsStatus();
+  }).catch(e => { SLRS.listState = 'error'; SLRS.listErr = String(e && e.message || e); renderCfgReasonsStatus(); });
+  return SLRS.chain;
+}
+function slReasonsCommit(focusId) {
+  slReasonsCache();
+  renderCfgReasons();
+  if (focusId) {
+    const inp = document.querySelector('#cfgReasons input[data-id="' + focusId + '"]');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+  renderSlAlerts();
+  renderAnalytics('fondeo');
+  updateSlReasonBar();
+  return slReasonsSync();
+}
+function slCfgRename(id, val, isCat) {
+  const name = String(val || '').trim().replace(/\s+/g, ' ');
+  const item = isCat ? SLRS.list.cats[slCfgFindCat(id)] : (p => p && SLRS.list.cats[p.ci].reasons[p.ri])(slCfgFindReason(id));
+  if (!item) return;
+  if (!name || name === item.name) { renderCfgReasons(); return; }   // vacío: vuelve al nombre anterior
+  item.name = name;
+  slReasonsCommit();
+}
+function slCfgAddCat() {
+  const c = { id: slNewId('c_'), name: 'Nueva categoría', reasons: [] };
+  SLRS.list.cats.push(c);
+  slReasonsCommit(c.id);
+}
+function slCfgAddReason(catId) {
+  const ci = slCfgFindCat(catId);
+  if (ci < 0) return;
+  const r = { id: slNewId('r_'), name: 'Nueva razón' };
+  SLRS.list.cats[ci].reasons.push(r);
+  slReasonsCommit(r.id);
+}
+function slCfgMoveCat(id, dir) {
+  const cats = SLRS.list.cats, i = slCfgFindCat(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= cats.length) return;
+  [cats[i], cats[j]] = [cats[j], cats[i]];
+  slReasonsCommit();
+}
+// Mover una razón: dentro de su categoría; desde la primera / última pasa a la categoría vecina
+function slCfgMoveReason(id, dir) {
+  const p = slCfgFindReason(id);
+  if (!p) return;
+  const cats = SLRS.list.cats, list = cats[p.ci].reasons, j = p.ri + dir;
+  if (j >= 0 && j < list.length) { [list[p.ri], list[j]] = [list[j], list[p.ri]]; }
+  else {
+    const nc = p.ci + dir;
+    if (nc < 0 || nc >= cats.length) return;
+    const [r] = list.splice(p.ri, 1);
+    if (dir < 0) cats[nc].reasons.push(r); else cats[nc].reasons.unshift(r);
+  }
+  slReasonsCommit();
+}
+// Los SL con razones borradas pasan a "Sin razón asignada" (local ahora, nube en slReasonsSync)
+function slReassignDeleted(ids) {
+  let n = 0;
+  Object.keys(_fondeo).forEach(k => {
+    const d = _fondeo[k];
+    if (d && d.slReason && ids.includes(d.slReason)) { d.slReason = null; SLRS.pendingDays.add(k); n++; }
+  });
+  if (n) saveFondeoData();
+  return n;
+}
+function slAffectedText(n) {
+  return n ? n + (n === 1 ? ' SL tiene asignada esta razón y va a quedar' : ' SL tienen asignada esta razón y van a quedar') + ' como "Sin razón asignada".'
+           : 'Ningún SL la tiene asignada.';
+}
+function slCfgDeleteReason(id) {
+  const p = slCfgFindReason(id);
+  if (!p) return;
+  const r = SLRS.list.cats[p.ci].reasons[p.ri];
+  const n = slReasonUsage()[id] || 0;
+  if (!confirm('¿Borrar la razón "' + r.name + '"?\n\n' + slAffectedText(n))) return;
+  SLRS.list.cats[p.ci].reasons.splice(p.ri, 1);
+  const done = slReassignDeleted([id]);
+  slReasonsCommit();
+  showToast(done ? done + (done === 1 ? ' SL pasó' : ' SL pasaron') + ' a "Sin razón asignada"' : 'Razón borrada');
+}
+function slCfgDeleteCat(id) {
+  const ci = slCfgFindCat(id);
+  if (ci < 0) return;
+  const c = SLRS.list.cats[ci];
+  const use = slReasonUsage();
+  const ids = c.reasons.map(r => r.id);
+  const n = ids.reduce((t, x) => t + (use[x] || 0), 0);
+  const msg = '¿Borrar la categoría "' + c.name + '"' + (ids.length ? ' y sus ' + ids.length + (ids.length === 1 ? ' razón' : ' razones') : '') + '?\n\n' +
+    (n ? n + (n === 1 ? ' SL usa' : ' SL usan') + ' alguna de esas razones y ' + (n === 1 ? 'va' : 'van') + ' a quedar como "Sin razón asignada".'
+       : 'Ningún SL usa estas razones.');
+  if (!confirm(msg)) return;
+  SLRS.list.cats.splice(ci, 1);
+  const done = slReassignDeleted(ids);
+  slReasonsCommit();
+  showToast(done ? done + (done === 1 ? ' SL pasó' : ' SL pasaron') + ' a "Sin razón asignada"' : 'Categoría borrada');
 }
 
 /* ── COMPARTIR DÍA (links públicos de solo lectura / edición) ── */
@@ -3463,6 +4108,8 @@ function _resetDayFields(d) {
   d.contextNote        = '';
   d.estrategiaCumplida = null;
   d.slStatus           = null;
+  d.slReason           = null;
+  d.slReasonNote       = '';
   d.reviewed           = false;
 }
 
@@ -4567,6 +5214,8 @@ function saveFondeoData() {
           missedOps:          (d.missedOps||[]).map(op=>({id:op.id, type:op.type})),
           estrategiaCumplida: d.estrategiaCumplida ?? null,
           slStatus:           d.slStatus ?? null,
+          slReason:           d.slReason ?? null,
+          slReasonNote:       d.slReasonNote || '',
           reviewed:           d.reviewed || false,
         };
       }
@@ -4582,6 +5231,7 @@ async function loadFondeoData() {
       if (error) throw error;
       _fondeo = {};
       (data||[]).forEach(row => { _fondeo[row.day] = cloudRowToDay(row); });
+      await slReasonAfterCloudLoad(data || []);   // razones de SL: columnas presentes o copia local
       await resolvePhotoUrls(_fondeo);
       goToLastFondeoMonth();
       renderFondeoCal();
@@ -4626,6 +5276,8 @@ function loadFondeoDataLocal() {
           missedOps:          mo,
           estrategiaCumplida: d.estrategiaCumplida ?? null,
           slStatus:           d.slStatus ?? null,
+          slReason:           d.slReason ?? null,
+          slReasonNote:       d.slReasonNote || '',
           reviewed:           d.reviewed || false,
         };
         return;
@@ -4667,6 +5319,8 @@ function getDayFondeo(k) {
   if (!d.missedOps)                       d.missedOps  = [];
   if (d.estrategiaCumplida === undefined) d.estrategiaCumplida = null;
   if (d.slStatus === undefined)           d.slStatus = null;
+  if (d.slReason === undefined)           d.slReason = null;       // id de la razón (se conserva aunque pase a Estadístico)
+  if (d.slReasonNote === undefined)       d.slReasonNote = '';
   if (d.reviewed === undefined)           d.reviewed = false;
   d.contextPhotos = (d.contextPhotos || []).map(p => ({...p, data: p.data || imgCache[p.imgId] || null}));
   d.photos        = (d.photos || []).map(p => ({...p, data: p.data || imgCache[p.imgId] || null}));
@@ -4694,6 +5348,15 @@ function toggleFReviewed(key) {
   // Un SL no se marca revisado sin elegir antes si es Estadístico o No estadístico
   if (!d.reviewed && getDayResult(d) === 'sl' && !d.slStatus) {
     showToast('Elegí si es estadístico o no', true);
+    return;
+  }
+  // Y un SL No estadístico, sin antes elegir la razón
+  if (!d.reviewed && slIsNoStat(d) && !slHasReason(d)) {
+    showToast('Elegí la razón del SL', true);
+    SLRS.warnBar = key;
+    updateSlReasonBar();
+    const sel = document.getElementById('slReasonBarSel');
+    if (sel) sel.focus();
     return;
   }
   d.reviewed = !d.reviewed;
@@ -5170,6 +5833,8 @@ let _cfgPending = null; // { oldCfg, newCfg, cambios }
 
 function openConfigModal() {
   setTopbarMenuOpen(false);
+  if (SLRS.listState === 'saved') SLRS.listState = '';
+  renderCfgReasons();
   document.getElementById('cfgTpInput').value = String(journalConfig.tp);
   document.getElementById('cfgSlInput').value = String(Math.abs(journalConfig.sl));
   _cfgPending = null;
@@ -7057,6 +7722,7 @@ function slMonthCardHTML(off) {
                 : '<span class="ns-state slm-todo">Sin revisar</span>';
     h += '<button type="button" class="ns-item" onclick="openSlMonthDay(' + off + ',\'' + k + '\')">' +
       '<div class="ns-row"><span class="ns-date">' + slDateLabel(k) + '</span><span class="ns-amt">' + slAmountText(d) + '</span></div>' +
+      (slIsNoStat(d) ? slReasonLineHTML(k, d) : '') +
       '<div class="ns-row2"><span class="ns-tags">' + slTagsOf(d).map(t => '<span>' + t + '</span>').join('') + '</span>' + state + '</div>' +
     '</button>';
   });
@@ -7120,6 +7786,7 @@ function slNoStatCardHTML() {
         const d = _fondeo[k];
         h += '<button type="button" class="ns-item" onclick="openNoStatDay(\'' + k + '\')">' +
           '<div class="ns-row"><span class="ns-date">' + slDateLabel(k) + '</span><span class="ns-amt">' + slAmountText(d) + '</span></div>' +
+          slReasonLineHTML(k, d) +
           '<div class="ns-row2"><span class="ns-tags">' + slTagsOf(d).map(t => '<span>' + t + '</span>').join('') + '</span>' +
             '<span class="ns-state ' + (d.reviewed ? 'done">Revisado' : 'todo">Sin revisar') + '</span></div>' +
         '</button>';
@@ -7175,6 +7842,7 @@ function repasoModalNav(dir) {
    para poder clasificarlo antes de marcarlo revisado. */
 function updateRepasoModeBar() {
   const bar = document.getElementById('repasoModeBar');
+  updateSlReasonBar();
   if (!bar) return;
   const modalOpen = document.getElementById('fondeoModal').classList.contains('open');
   const key = repasoNavCtx ? repasoNavCtx.keys[repasoNavCtx.idx] : currentFondeoKey;
@@ -7213,7 +7881,7 @@ function setRepasoModalStatus(val) {
    - Bloques: Pendientes = sin revisar, o revisado sin clasificar;
      Revisados · Estadísticos; Revisados · No estadísticos.
 ══════════════════════════════════════════════════════════════ */
-const SLR = { y: null, m: null, warn: {}, err: {} };
+const SLR = { y: null, m: null, warn: {}, warnR: {}, err: {}, list: null };   // list: { title, keys } (modo "Asignar razones")
 
 function slKeysInMonth(y, m) {
   return getMonthKeys(y, m).filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl');
@@ -7242,14 +7910,23 @@ function openSlReview(y, m) {
   setTopbarMenuOpen(false);
   SLR.y = y === undefined ? FS.y : y;
   SLR.m = m === undefined ? FS.m : m;
-  SLR.warn = {};
+  SLR.warn = {}; SLR.warnR = {};
+  SLR.list = null;
+  document.getElementById('slReviewModal').classList.add('open');
+  renderSlReview();
+}
+// Misma pantalla, con una lista fija de SL (ej. los No estadísticos sin razón de un período)
+function openSlReviewList(title, keys) {
+  setTopbarMenuOpen(false);
+  SLR.warn = {}; SLR.warnR = {};
+  SLR.list = { title, keys: keys.slice().sort() };
   document.getElementById('slReviewModal').classList.add('open');
   renderSlReview();
 }
 function closeSlReview() { document.getElementById('slReviewModal').classList.remove('open'); }
 function slReviewMonth(dir) {
   const d = new Date(SLR.y, SLR.m + dir, 1);
-  SLR.y = d.getFullYear(); SLR.m = d.getMonth(); SLR.warn = {};
+  SLR.y = d.getFullYear(); SLR.m = d.getMonth(); SLR.warn = {}; SLR.warnR = {};
   renderSlReview();
 }
 
@@ -7257,7 +7934,9 @@ function slReviewRowHTML(k) {
   const d = _fondeo[k];
   const st = d.slStatus;
   const needsClass = (d.reviewed && !st) || SLR.warn[k];
+  const needsReason = st === 'no_estadistico' && SLR.warnR[k] && !slHasReason(d);
   const tags = slTagsOf(d).map(t => '<span class="slr-tag">' + t + '</span>').join('');
+  const reasonVal = slHasReason(d) ? d.slReason : '';
   return '<div class="slr-row">' +
     '<div class="slr-date">' + slDateLabel(k) + '</div>' +
     '<div class="slr-amt">' + slAmountText(d) + '</div>' +
@@ -7271,10 +7950,21 @@ function slReviewRowHTML(k) {
       '</div>' +
       '<button type="button" class="slr-view" onclick="slrOpenDay(\'' + k + '\')">Ver día</button>' +
     '</div>' +
-    (needsClass || SLR.err[k]
+    (st === 'no_estadistico'
+      ? '<div class="slr-reason">' +
+          '<span class="slx-lbl">Razón del SL</span>' +
+          '<select class="slx-select' + (reasonVal ? '' : ' missing') + '" aria-label="Razón del SL" onchange="slrSetReason(\'' + k + '\',this.value)">' +
+            slReasonOptionsHTML(reasonVal) + '</select>' +
+          '<input class="slx-note" type="text" maxlength="300" placeholder="Detalle (opcional)" aria-label="Detalle" value="' + escapeHtml(d.slReasonNote || '') + '"' +
+            ' onchange="slrSetNote(\'' + k + '\',this.value)">' +
+        '</div>'
+      : '') +
+    (needsClass || needsReason || SLR.err[k] || SLRS.err[k]
       ? '<div class="slr-msg">' +
           (needsClass ? '<span class="slr-warn">Elegí si es estadístico o no</span>' : '') +
-          (SLR.err[k] ? '<button type="button" class="slr-err" onclick="slrRetry(\'' + k + '\')">Error — Reintentar</button>' : '') +
+          (needsReason ? '<span class="slr-warn">Elegí la razón del SL</span>' : '') +
+          (SLR.err[k] ? '<button type="button" class="slr-err" onclick="slrRetry(\'' + k + '\')">Error — Reintentar</button>'
+                      : slReasonErrHTML(k)) +
         '</div>'
       : '') +
   '</div>';
@@ -7282,14 +7972,29 @@ function slReviewRowHTML(k) {
 
 function renderSlReview() {
   if (!isSlReviewOpen()) return;
+  const modal = document.getElementById('slReviewModal');
+  modal.classList.toggle('slr-listmode', !!SLR.list);
+  document.getElementById('slrMeta').textContent = SLR.list ? 'SL No estadísticos sin razón asignada' : 'Todos los Stop Loss del mes';
+  const counter = (lbl, val, extra) => '<div class="slr-counter"><div class="slr-counter-lbl">' + lbl + '</div>' +
+    '<div class="slr-counter-val">' + val + (extra ? '<span class="slr-counter-sum">' + extra + '</span>' : '') + '</div></div>';
+  if (SLR.list) {
+    document.getElementById('slrMonthLbl').textContent = SLR.list.title;
+    const ks = SLR.list.keys.filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl');
+    const missing = ks.filter(k => slIsNoStat(_fondeo[k]) && !slHasReason(_fondeo[k])).length;
+    document.getElementById('slrCounters').innerHTML =
+      counter('SL en la lista', ks.length) + counter('Sin razón', missing) + counter('Con razón', ks.length - missing);
+    document.getElementById('slrBody').innerHTML = !ks.length
+      ? '<div class="slr-empty">No hay SL sin razón en este período</div>'
+      : '<div class="slr-block"><div class="slr-block-title">Asignar razones<span class="slr-block-count">' + ks.length + '</span></div>' +
+          ks.map(slReviewRowHTML).join('') + '</div>';
+    return;
+  }
   document.getElementById('slrMonthLbl').textContent = MONTHS[SLR.m] + ' ' + SLR.y;
   const keys = slKeysInMonth(SLR.y, SLR.m);
   const groups = { pending: [], stat: [], nostat: [] };
   keys.forEach(k => groups[slGroupOf(_fondeo[k])].push(k));
   const sum = ks => ks.reduce((t, k) => t + getDayPL(_fondeo[k]), 0);
   const fmtSum = n => (n > 0 ? '+' : '') + n.toLocaleString('es-AR');
-  const counter = (lbl, val, extra) => '<div class="slr-counter"><div class="slr-counter-lbl">' + lbl + '</div>' +
-    '<div class="slr-counter-val">' + val + (extra ? '<span class="slr-counter-sum">' + extra + '</span>' : '') + '</div></div>';
   document.getElementById('slrCounters').innerHTML =
     counter('Total de SL', keys.length) +
     counter('Pendientes', groups.pending.length) +
@@ -7316,6 +8021,8 @@ async function slrSave(k) {
 function slrToggleReviewed(k) {
   const d = getDayFondeo(k);
   if (!d.reviewed && !d.slStatus) { SLR.warn[k] = true; renderSlReview(); return; }
+  // Un SL No estadístico no se marca revisado sin elegir antes la razón
+  if (!d.reviewed && slIsNoStat(d) && !slHasReason(d)) { SLR.warnR[k] = true; renderSlReview(); return; }
   d.reviewed = !d.reviewed;
   delete SLR.warn[k];
   slrSave(k);
@@ -7326,9 +8033,18 @@ function slrSetStatus(k, val) {
   delete SLR.warn[k];
   slrSave(k);
 }
+function slrSetReason(k, val) {
+  getDayFondeo(k).slReason = val || null;
+  delete SLR.warnR[k];
+  slSaveReason(k);
+}
+function slrSetNote(k, val) {
+  getDayFondeo(k).slReasonNote = String(val || '').trim().slice(0, 300);
+  slSaveReason(k);
+}
 function slrRetry(k) { slrSave(k); }
 function slrOpenDay(k) {
-  const keys = slKeysInMonth(SLR.y, SLR.m);
+  const keys = SLR.list ? SLR.list.keys.filter(x => _fondeo[x]) : slKeysInMonth(SLR.y, SLR.m);
   repasoNavCtx = { keys, idx: Math.max(0, keys.indexOf(k)) };
   openRepasoModalAt(repasoNavCtx.idx);
 }
@@ -8852,6 +9568,7 @@ async function importBackup(event) {
 /* ── INIT ────────────────────────────────────────────────────── */
 async function startApp() {
   await loadJournalConfig();
+  await loadSlReasons();
   await loadFondeoAccounts();
   await loadPracticaData();
   await loadFondeoData();
@@ -9363,6 +10080,177 @@ function anRightHTML(src, keys, days, s) {
   return anScoreHTML(anScore(days, s)) + anQuickHTML(s) +
          anInsightsHTML(anInsightsList(days, s, anMissTrades(src, keys)));
 }
+/* ── Tarjeta "Razones de SL" (solo Real) ──────────────────────
+   - Período: el mismo filtro de la zona (Todo / Semana / Mes / Año).
+   - Solo la cuenta real activa (si hay una): días dentro de sus fechas.
+   - SL = día con resultado principal SL. Estadístico / No estadístico =
+     slStatus; los SL sin clasificar se cuentan aparte en el total.
+   - Por categoría y por razón: cantidad, % sobre el total de No
+     estadísticos y monto perdido (suma del resultado de esos días).
+     Las categorías + "Sin razón asignada" suman exactamente el total. */
+AN.slrMode = 'count';      // 'count' | 'loss'
+AN.slrCat = null;          // categoría abierta
+AN.slrReason = null;       // razón abierta (lista de días)
+AN.slrLast = null;         // último cálculo (para abrir días / asignar razones)
+
+function anSlAccountScope(keys) {
+  const acc = typeof getActiveAccount === 'function' ? getActiveAccount() : null;
+  if (!acc) return { acc: null, keys };
+  return { acc, keys: keys.filter(k => k >= acc.startDate && (!acc.endDate || k <= acc.endDate)) };
+}
+function slReasonStats(keys, store) {
+  store = store || _fondeo;
+  const idx = slReasonIndex();
+  const out = { total: 0, stat: 0, nostat: 0, unclass: 0, nostatLoss: 0, cats: [], none: { id: '__none', name: 'Sin razón asignada', n: 0, loss: 0, keys: [] } };
+  const cm = new Map();
+  SLRS.list.cats.forEach(c => cm.set(c.id, { id: c.id, name: c.name, n: 0, loss: 0, keys: [],
+    reasons: c.reasons.map(r => ({ id: r.id, name: r.name, n: 0, loss: 0, keys: [] })) }));
+  keys.forEach(k => {
+    const d = store[k];
+    if (!d || getDayResult(d) !== 'sl') return;
+    out.total++;
+    if (d.slStatus === 'estadistico') { out.stat++; return; }
+    if (d.slStatus !== 'no_estadistico') { out.unclass++; return; }
+    const pl = getDayPL(d) || 0;
+    out.nostat++; out.nostatLoss += pl;
+    const info = d.slReason && idx[d.slReason];
+    if (!info) { out.none.n++; out.none.loss += pl; out.none.keys.push(k); return; }
+    const c = cm.get(info.c.id), r = c.reasons.find(x => x.id === info.r.id);
+    c.n++; c.loss += pl; c.keys.push(k);
+    r.n++; r.loss += pl; r.keys.push(k);
+  });
+  out.cats = [...cm.values()];
+  return out;
+}
+function anSlrSort(list, mode) {
+  return list.slice().sort((a, b) => mode === 'loss' ? (a.loss - b.loss) || (b.n - a.n) : (b.n - a.n) || (a.loss - b.loss));
+}
+function anSlrPeriodLabel(src) {
+  return AN.filter === 'week' ? 'Últimos 7 días' : AN.filter === 'month' ? MONTHS[src.m] + ' ' + src.y
+       : AN.filter === 'year' ? 'Año ' + src.y : 'Todo';
+}
+function anSlReasonsHTML(src, periodKeys) {
+  const scope = anSlAccountScope(periodKeys);
+  const st = slReasonStats(scope.keys);
+  const mode = AN.slrMode;
+  // vs mes anterior (solo con el filtro Mes)
+  let prev = null, prevNA = false;
+  const withDiff = AN.filter === 'month';
+  if (withDiff) {
+    const pd = new Date(src.y, src.m - 1, 1);
+    const pfx = mkKey(pd.getFullYear(), pd.getMonth(), 1).slice(0, 7);
+    const lastDay = mkKey(pd.getFullYear(), pd.getMonth(), new Date(pd.getFullYear(), pd.getMonth() + 1, 0).getDate());
+    if (scope.acc && lastDay < scope.acc.startDate) prevNA = true;     // el mes anterior es de antes de la cuenta
+    else prev = slReasonStats(anSlAccountScope(src.keys.filter(k => _isDateKey(k) && k.slice(0, 7) === pfx)).keys);
+  }
+  const prevOf = (id, isCat) => {
+    if (!prev) return null;
+    if (isCat) { const c = prev.cats.find(x => x.id === id); return c ? c.n : 0; }
+    for (const c of prev.cats) { const r = c.reasons.find(x => x.id === id); if (r) return r.n; }
+    return 0;
+  };
+  AN.slrLast = { st, label: anSlrPeriodLabel(src) };
+  const val = g => mode === 'loss' ? -g.loss : g.n;
+  const cats = anSlrSort(st.cats.filter(c => c.n > 0 || (prev && prevOf(c.id, true) > 0)), mode);
+  const max = Math.max(0, ...cats.map(val), val(st.none));
+  const pct = n => st.nostat ? anPct(n / st.nostat * 100) : '—';
+  const diffCell = (id, isCat, n) => {
+    if (!withDiff) return '';
+    if (prevNA) return '<span class="an-slr-diff na" title="El mes anterior es anterior a la cuenta activa"><small class="an-slr-u">vs ant. </small>—</span>';
+    const p = id === '__none' ? prev.none.n : prevOf(id, isCat);
+    const d = n - p;
+    return '<span class="an-slr-diff ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'eq') + '" title="Mes anterior: ' + p + ' SL">' +
+      '<small class="an-slr-u">vs ant. </small>' + (d > 0 ? '+' + d : d < 0 ? '−' + Math.abs(d) : '=') + '</span>';
+  };
+  const row = (g, opts) => {
+    const w = max > 0 ? Math.max(val(g) > 0 ? 1.5 : 0, val(g) / max * 100) : 0;
+    const tag = opts.static ? 'div' : 'button';
+    return '<' + tag + (opts.static ? '' : ' type="button" onclick="' + opts.click + '" aria-expanded="' + !!opts.open + '"') +
+      ' class="an-slr-row' + (opts.cls ? ' ' + opts.cls : '') + (opts.open ? ' open' : '') + '">' +
+      '<span class="an-slr-name">' + (opts.static ? '' : '<span class="an-slr-caret">▸</span>') + '<span>' + anEsc(g.name) + '</span></span>' +
+      '<span class="an-slr-track"><span class="an-slr-fill" style="width:' + w + '%"></span></span>' +
+      '<span>' + g.n + '<small class="an-slr-u"> SL</small></span>' +
+      '<span class="an-slr-pct">' + pct(g.n) + '</span>' +
+      '<span class="an-slr-loss">' + (g.n ? anFull(g.loss, true) : '—') + '</span>' +
+      diffCell(g.id, opts.isCat, g.n) +
+    '</' + tag + '>';
+  };
+  const dayList = keys => '<div class="an-slr-days">' + keys.slice().sort().reverse().map(k => {
+    const d = _fondeo[k], note = (d.slReasonNote || '').trim();
+    return '<button type="button" class="an-slr-day" onclick="anSlrOpenDay(\'' + AN.slrReason + '\',\'' + k + '\')">' +
+      '<span class="an-slr-day-date">' + anDateLong(k) + '</span>' +
+      '<span class="an-slr-day-amt">' + anFull(getDayPL(d), true) + '</span>' +
+      '<span class="an-slr-day-note' + (note ? '' : ' dim') + '">' + (note ? anEsc(note) : 'Sin detalle') + '</span></button>';
+  }).join('') + '</div>';
+
+  // Razón principal: la que más SL tiene (a igual cantidad, la de mayor pérdida)
+  let main = null;
+  st.cats.forEach(c => c.reasons.forEach(r => {
+    if (r.n && (!main || r.n > main.n || (r.n === main.n && r.loss < main.loss))) main = r;
+  }));
+
+  const sharePct = n => st.total ? anPct(n / st.total * 100) : '—';
+  let h = '<div class="an-card an-slr' + (withDiff ? ' with-diff' : '') + '">' +
+    '<div class="an-slr-head"><div><div class="an-lbl">Razones de SL</div>' +
+      '<div class="an-slr-scope">' + (scope.acc ? 'Cuenta real activa: ' + anEsc(accountDisplayName(scope.acc)) : 'Cuenta real') + ' · ' + anEsc(AN.slrLast.label) + '</div></div>' +
+      '<div class="an-seg" role="tablist" aria-label="Ordenar">' +
+        '<button type="button" class="' + (mode === 'count' ? 'active' : '') + '" onclick="setAnSlrMode(\'count\')">Por cantidad</button>' +
+        '<button type="button" class="' + (mode === 'loss' ? 'active' : '') + '" onclick="setAnSlrMode(\'loss\')">Por pérdida</button>' +
+      '</div></div>' +
+    '<div class="an-slr-sum">' +
+      anCell('Total de SL', String(st.total), 'an-zero', st.unclass ? st.unclass + ' sin clasificar' : 'en el período') +
+      anCell('Estadísticos', String(st.stat), 'an-zero', sharePct(st.stat) + ' · sin error') +
+      anCell('No estadísticos', String(st.nostat), st.nostat ? 'an-neg' : 'an-zero', sharePct(st.nostat) + (st.nostat ? ' · ' + anFull(st.nostatLoss, true) : '')) +
+    '</div>';
+  if (main) h += '<div class="an-slr-main">Tu razón principal: <b>' + anEsc(main.name) + '</b> ' +
+    '<span class="an-mono">(' + main.n + ' SL · ' + pct(main.n) + ')</span></div>';
+
+  if (!cats.length) {
+    h += '<div class="an-slr-empty">Todavía no hay SL no estadísticos con razón</div>';
+  } else {
+    h += '<div class="an-slr-tbl">' +
+      '<div class="an-slr-row head"><span>Categoría</span><span></span><span>SL</span><span>%</span><span>Perdido</span>' +
+        (withDiff ? '<span>vs mes ant.</span>' : '') + '</div>';
+    cats.forEach((c, i) => {
+      const open = AN.slrCat === c.id;
+      h += row(c, { click: 'anSlrToggleCat(\'' + c.id + '\')', open, isCat: true, cls: i === 0 && c.n > 0 ? 'top' : '' });
+      if (!open) return;
+      anSlrSort(c.reasons.filter(r => r.n > 0 || (prev && prevOf(r.id, false) > 0)), mode).forEach(r => {
+        const ro = AN.slrReason === r.id;
+        h += row(r, { click: 'anSlrToggleReason(\'' + r.id + '\')', open: ro, cls: 'sub' });
+        if (ro && r.keys.length) h += dayList(r.keys);
+      });
+    });
+    h += '</div>';
+  }
+  if (st.none.n) {
+    h += '<div class="an-slr-none">' + row(st.none, { static: true, isCat: true }) +
+      '<div class="an-slr-none-foot"><span class="an-slr-warn">' + st.none.n +
+        (st.none.n === 1 ? ' SL no estadístico sin razón: no entra en las categorías.' : ' SL no estadísticos sin razón: no entran en las categorías.') + '</span>' +
+        '<button type="button" class="an-slr-link" onclick="anSlrAssign()">Asignar razones</button></div></div>';
+  }
+  return h + '</div>';
+}
+// Si algo falla en esta tarjeta, el resto de la zona se sigue dibujando
+function anSlReasonsSafe(mode, src, keys) {
+  if (mode !== 'fondeo') return '';
+  try { return anSlReasonsHTML(src, keys); } catch (e) { console.error('Razones de SL:', e); return ''; }
+}
+function setAnSlrMode(m) { AN.slrMode = m; renderAnalytics('fondeo'); }
+function anSlrToggleCat(id) { AN.slrCat = AN.slrCat === id ? null : id; AN.slrReason = null; renderAnalytics('fondeo'); }
+function anSlrToggleReason(id) { AN.slrReason = AN.slrReason === id ? null : id; renderAnalytics('fondeo'); }
+function anSlrOpenDay(reasonId, k) {
+  let keys = [k];
+  const st = AN.slrLast && AN.slrLast.st;
+  if (st) st.cats.forEach(c => c.reasons.forEach(r => { if (r.id === reasonId) keys = r.keys.slice().sort().reverse(); }));
+  repasoNavCtx = { keys, idx: Math.max(0, keys.indexOf(k)) };   // SL anterior / siguiente recorre los días de esa razón
+  openRepasoModalAt(repasoNavCtx.idx);
+}
+function anSlrAssign() {
+  if (!AN.slrLast) return;
+  openSlReviewList(AN.slrLast.label, AN.slrLast.st.none.keys);
+}
+
 /* ── Render de la zona ── */
 function renderAnalytics(mode) {
   const el = document.getElementById('anZone-' + mode);
@@ -9382,7 +10270,7 @@ function renderAnalytics(mode) {
         '</div>' +
       '</div>' +
       '<div class="an-body">' +
-        '<div class="an-col-left">' + anPerfHTML(s, days) + anTabsHTML(s, days) + '</div>' +
+        '<div class="an-col-left">' + anPerfHTML(s, days) + anTabsHTML(s, days) + anSlReasonsSafe(mode, src, keys) + '</div>' +
         '<div class="an-col-right">' + anRightHTML(src, keys, days, s) + '</div>' +
       '</div>';
   } catch (e) {

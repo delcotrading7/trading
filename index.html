@@ -1898,25 +1898,74 @@ body::before{
 .fondeo-risk-section .stat-divider{margin:clamp(7px,1.2vh,14px) 0}
 .fondeo-risk-section .risk-key{margin:2px 0 clamp(6px,1.1vh,12px);padding:clamp(6px,1vh,11px) 10px}
 .fondeo-risk-section .acct-wd-line{margin-bottom:clamp(4px,.8vh,8px)}
-/* Real: la columna izquierda (PNLS + Gestión de riesgo + SL del mes anterior y actual)
-   crece hacia abajo sin scroll propio; se desliza la página entera. El calendario y la
-   columna derecha conservan el alto de antes: el de la pantalla (100vh − barra superior
-   58px − márgenes de .fondeo-body 22px + 40px). La zona Estadísticas empieza debajo de la
-   columna más larga. Práctica no cambia. */
+/* ═══ Real — primera pantalla: calendario y las dos columnas con la MISMA altura ═══
+   --f-panel-h = alto visible debajo de la barra superior menos los márgenes de arriba y
+   abajo. Si el alto útil es menor que --f-min-useful-h, no se comprime más: la página
+   scrollea (nunca las columnas, salvo las listas de SL). fFitFirstScreen() solo agranda
+   la fila (--f-row-h) si lo mínimo de una columna no entra. Práctica no cambia. */
+:root{
+  --f-topbar-h:58px;
+  --f-gap-top:22px;
+  --f-gap-bottom:16px;
+  --f-min-useful-h:760px;
+  --f-panel-h:max(calc(100vh - var(--f-topbar-h) - var(--f-gap-top) - var(--f-gap-bottom)),
+                  calc(var(--f-min-useful-h) - var(--f-gap-top) - var(--f-gap-bottom)));
+}
 #pane-fondeo .fondeo-layout{height:auto}
-#pane-fondeo .fondeo-body{flex:none;overflow:visible;align-items:flex-start}
-#pane-fondeo .fondeo-cal-side{height:calc(100vh - 120px)}
-#pane-fondeo .repaso-alerts-side{align-self:flex-start;height:calc(100vh - 120px)}
-#pane-fondeo .fondeo-stats-main{max-height:none;overflow:visible;align-self:flex-start}
-#pane-fondeo .fondeo-main-card{min-height:0}
+#pane-fondeo .fondeo-body{flex:none;overflow:visible;align-items:stretch;padding-top:var(--f-gap-top);padding-bottom:var(--f-gap-bottom)}
+#pane-fondeo .fondeo-cal-side,
+#pane-fondeo .fondeo-stats-main,
+#pane-fondeo .repaso-alerts-side{height:var(--f-row-h,var(--f-panel-h));max-height:none;align-self:stretch}
+#pane-fondeo .fondeo-stats-main,
+#pane-fondeo .repaso-alerts-side{overflow:visible}
+/* Izquierda: PNLS + riesgo (crece si sobra lugar) y debajo SL del mes anterior (se achica primero) */
+#pane-fondeo .fondeo-main-card{min-height:0;flex:1 0 auto;justify-content:space-between}
 .f-slm-wrap{display:contents}
-#fSlMonthCards .slm-card{flex-shrink:0;min-height:0}
-#fSlMonthCards .slm-card .ns-list{max-height:none}   /* el tope de 4 filas lo pone slLimitMonthRows() */
+#fSlMonthCards .slm-card,#fRepasoAlerts .slm-card{flex:0 1 auto;min-height:0}
+#fSlMonthCards .slm-card .ns-list,#fRepasoAlerts .slm-card .ns-list{max-height:none}   /* tope de 3 filas: slLimitMonthRows() */
+/* Derecha: Repaso SL · No estadísticos ocupa lo que sobra; debajo, SL del mes actual */
+#fRepasoAlerts > .ns-card:not(.slm-card){flex:1 1000 auto}
+/* Para medir el mínimo de cada columna sin que nada se estire */
+#pane-fondeo .fondeo-body.f-measure .fondeo-main-card{flex:none}
+#pane-fondeo .fondeo-body.f-measure .ns-card{flex:none}
+
+/* Tarjeta PNLS + Gestión de riesgo compacta (solo la de Real). Mismos datos, menos alto;
+   nada por debajo de 11px; los números importantes siguen grandes. */
+#pane-fondeo .fondeo-main-card{padding:15px 20px}
+#pane-fondeo .fondeo-main-card .stat-card-title{font-size:12.5px;margin-bottom:4px}
+#pane-fondeo .fondeo-main-card .pnls-card{gap:6px}
+#pane-fondeo .fondeo-main-card .pnl-block{gap:2px}
+#pane-fondeo .fondeo-main-card .pnl-lbl{font-size:13px}
+#pane-fondeo .fondeo-main-card .pnl-pill{font-size:12px;padding:2px 9px}
+.pnl-today{flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px}
+.pnl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#pane-fondeo .fondeo-main-card .acct-stage-sub{font-size:11px;line-height:1.35;margin-top:1px}
+#pane-fondeo .fondeo-main-card .acct-stage-risk{font-size:11px;margin-top:1px}
+#pane-fondeo .fondeo-main-card .acct-panel-stage{padding-top:7px}
+#pane-fondeo .fondeo-main-card .acct-progress{margin-top:4px;height:5px}
+#pane-fondeo .fondeo-main-card .acct-goal-hit{font-size:11.5px;padding:4px 8px;margin-top:3px}
+#pane-fondeo .fondeo-main-card .acct-panel-empty{padding-top:6px}
+#pane-fondeo .fondeo-main-card .acct-link-btn{padding:2px 0}
+.acct-actions-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#pane-fondeo .fondeo-risk-section{margin-top:8px;padding-top:8px}
+#pane-fondeo .fondeo-risk-section .stat-card-title{margin-bottom:6px}
+#pane-fondeo .fondeo-risk-section .risk-key{align-items:center;min-height:36px;box-sizing:border-box;padding:3px 10px;margin:0 0 6px}
+#pane-fondeo .fondeo-risk-section .risk-key-lbl{font-size:13px}
+#pane-fondeo .fondeo-risk-section .risk-key-val{font-size:24px}
+#pane-fondeo .fondeo-risk-section .risk-key-val small{font-size:11px}
+#pane-fondeo .fondeo-risk-section .acct-risk-warn{font-size:11px;padding:4px 8px;margin:-2px 0 6px;line-height:1.35}
+#pane-fondeo .fondeo-risk-section .risk-suggest{font-size:11.5px;margin:-3px 0 5px 13px}
+#pane-fondeo .fondeo-risk-section .stat-divider{margin:7px 0}
+#pane-fondeo .fondeo-risk-section .acct-wd-line{margin-bottom:0}
+.acct-wd-row2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.acct-wd-sum{display:flex;align-items:baseline;gap:8px;min-width:0;flex-wrap:wrap}
+.acct-wd-sum .acct-wd-total{margin:0;font-size:18px;line-height:1.2}
+.acct-wd-sum .acct-stage-sub{margin-top:0}
 @media (max-width:640px){
-  /* Celular, apilado: calendario, PNLS + riesgo, SL mes anterior, SL mes actual, Repaso SL · No estadísticos */
-  #pane-fondeo .fondeo-body{align-items:stretch}
-  #pane-fondeo .fondeo-cal-side,#pane-fondeo .repaso-alerts-side{height:auto}
-  #pane-fondeo .fondeo-stats-main{align-self:auto}
+  /* Celular, apilado: calendario, PNLS + riesgo, SL mes anterior, Repaso SL · No estadísticos, SL mes actual */
+  #pane-fondeo .fondeo-body{align-items:stretch;padding-bottom:28px}
+  #pane-fondeo .fondeo-cal-side,#pane-fondeo .fondeo-stats-main,#pane-fondeo .repaso-alerts-side{height:auto}
+  #pane-fondeo .fondeo-main-card{flex:none}
   .repaso-ns-mobile{order:3}
 }
 .fondeo-risk-section .acct-wd-title{font-size:11px;letter-spacing:.3px}
@@ -8001,23 +8050,79 @@ function renderSlAlerts() {
   }
   // El aviso "Mensual" ya no se muestra acá: lo reemplaza la tarjeta del mes
   // anterior resaltada ("Terminaste [mes]. Revisá los Stop Loss que tuviste.").
-  // Columna derecha: solo "Repaso SL · No estadísticos" (y el aviso Semanal).
-  // Las tarjetas del mes anterior y del actual van en la columna izquierda,
-  // debajo de PNLS + Gestión de riesgo (una sola copia, también en celular).
+  // Izquierda (debajo de PNLS + Gestión de riesgo): SL del mes anterior.
+  // Derecha: aviso Semanal, "Repaso SL · No estadísticos" y debajo SL del mes actual.
+  // En celular la de la derecha se muestra en #fRepasoNsMobile (al final); la tarjeta
+  // del mes actual se dibuja en un solo lugar según el ancho (nunca duplicada).
   const ns = slNoStatCardHTML();
+  const cur = slMonthCardHTML(0);
+  const mobile = SL_MOBILE_MQ.matches;
   const mob = document.getElementById('fRepasoNsMobile');
   const months = document.getElementById('fSlMonthCards');
   const roots = [el, mob, months];
   const scrolls = slSaveListScroll(roots);
-  el.innerHTML = html + ns;
-  if (mob) mob.innerHTML = ns;   // en celular se muestra esta copia, al final
-  if (months) { months.innerHTML = slMonthCardHTML(-1) + slMonthCardHTML(0); slLimitMonthRows(months); }
+  el.innerHTML = html + ns + (mobile ? '' : cur);
+  if (mob) mob.innerHTML = ns + (mobile ? cur : '');
+  if (months) months.innerHTML = slMonthCardHTML(-1);
+  roots.forEach(r => r && slLimitMonthRows(r));
   slRestoreListScroll(roots, scrolls);
+  fFitFirstScreen();
   renderSlReview();          // si la pantalla Repaso SL está abierta, se actualiza
 }
-// Tarjetas de SL del mes: hasta 4 filas visibles; si hay más, scroll solo dentro de la tarjeta.
+const SL_MOBILE_MQ = window.matchMedia('(max-width:640px)');
+SL_MOBILE_MQ.addEventListener('change', () => renderSlAlerts());
+
+/* Primera pantalla de Real: calendario, columna izquierda y derecha con la misma altura
+   (--f-panel-h, en CSS). Si lo mínimo de alguna columna no entra (las listas de SL con
+   1 fila), la fila crece (--f-row-h) y la página scrollea; nunca las columnas. */
+const F_CAL_MIN_CELL = 64;     // alto mínimo de una celda del calendario (número, resultado, etiquetas)
+function fFitFirstScreen() {
+  const pane = document.getElementById('pane-fondeo');
+  if (!pane || !pane.classList.contains('active')) return;
+  const body = pane.querySelector('.fondeo-body');
+  body.style.removeProperty('--f-row-h');
+  if (SL_MOBILE_MQ.matches) return;
+  const cal = pane.querySelector('.fondeo-cal-side');
+  const left = pane.querySelector('.fondeo-stats-main');
+  const right = document.getElementById('fRepasoAlerts');
+  const panelH = cal.getBoundingClientRect().height;
+  body.classList.add('f-measure');
+  const gap = el => parseFloat(getComputedStyle(el).rowGap) || 0;
+  // alto de una tarjeta de SL con su lista reducida a 1 fila (o a lo que tenga, si es menos)
+  const cardMin = c => {
+    const list = c.querySelector('.ns-list');
+    if (!list) return c.offsetHeight;
+    const first = list.querySelector('.ns-item');
+    const oneRow = first ? first.offsetHeight + (parseFloat(getComputedStyle(first).marginBottom) || 0) : 0;
+    const cssMin = parseFloat(getComputedStyle(c).minHeight) || 0;
+    return Math.max(cssMin, c.offsetHeight - list.clientHeight + Math.min(list.scrollHeight, oneRow));
+  };
+  const colMin = (col, kids) => kids.reduce((t, k) => t + k, 0) + gap(col) * Math.max(0, kids.length - 1);
+  // Ventana más baja que --f-min-useful-h: ya hay scroll de página, así que no se comprime
+  // nada (las listas de SL muestran sus 3 filas). Si no, lo mínimo es la lista con 1 fila.
+  const rootCs = getComputedStyle(document.documentElement);
+  const useful = window.innerHeight - (parseFloat(rootCs.getPropertyValue('--f-topbar-h')) || 58);
+  const noCompress = useful < (parseFloat(rootCs.getPropertyValue('--f-min-useful-h')) || 760);
+  const cardNeed = c => noCompress ? c.offsetHeight : cardMin(c);
+  const leftKids = [...left.children].flatMap(k => k.classList.contains('f-slm-wrap') ? [...k.children] : [k]).filter(k => k.offsetParent !== null);
+  const leftMin = colMin(left, leftKids.map(k => k.classList.contains('slm-card') ? cardNeed(k) : k.offsetHeight));
+  const rightKids = [...right.children].filter(k => k.offsetParent !== null);
+  const rightMin = colMin(right, rightKids.map(k => k.classList.contains('slm-card') ? cardNeed(k) : k.classList.contains('ns-card') ? cardMin(k) : k.offsetHeight));
+  // calendario: encabezado + días de la semana + semanas con celdas de alto mínimo
+  const grid = cal.querySelector('.cal-grid');
+  const weeks = Math.ceil(grid.children.length / 7) || 6;
+  const cs = getComputedStyle(cal);
+  const calMin = (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth)) +
+    cal.querySelector('.cal-header').offsetHeight + (parseFloat(getComputedStyle(cal.querySelector('.cal-header')).marginBottom) || 0) +
+    cal.querySelector('.cal-dow').offsetHeight + weeks * F_CAL_MIN_CELL + (weeks - 1) * (parseFloat(getComputedStyle(grid).rowGap) || 0);
+  body.classList.remove('f-measure');
+  const need = Math.ceil(Math.max(leftMin, rightMin, calMin));
+  if (need > panelH + 0.5) body.style.setProperty('--f-row-h', need + 'px');
+}
+
+// Tarjetas de SL del mes: hasta 3 filas visibles; si hay más, scroll solo dentro de la tarjeta.
 // Se mide con las filas reales porque las que tienen línea de razones son más altas.
-const SL_MONTH_MAX_ROWS = 4;
+const SL_MONTH_MAX_ROWS = 3;
 function slLimitMonthRows(root) {
   root.querySelectorAll('.slm-card .ns-list').forEach(list => {
     const items = list.querySelectorAll('.ns-item');
@@ -8029,7 +8134,11 @@ function slLimitMonthRows(root) {
     list.style.maxHeight = Math.ceil(h) + 'px';
   });
 }
-window.addEventListener('resize', () => { const m = document.getElementById('fSlMonthCards'); if (m) slLimitMonthRows(m); });
+window.addEventListener('resize', () => {
+  ['fSlMonthCards', 'fRepasoAlerts', 'fRepasoNsMobile'].forEach(id => { const r = document.getElementById(id); if (r) slLimitMonthRows(r); });
+  fFitFirstScreen();
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fFitFirstScreen());
 
 /* ── Tarjetas "SL de [mes anterior]" y "SL de [mes actual]" ─────
    Mes real según la fecha de hoy (no el mes abierto en el calendario).
@@ -8662,7 +8771,7 @@ function renderFondeoPnl() {
 
   let html =
     '<div class="stat-card-title">Pnls</div>'+
-    '<div class="pnl-block">'+
+    '<div class="pnl-block pnl-today">'+   // label y valor en una fila (compacto)
       '<div class="pnl-lbl">Today\'s PnL</div>'+
       '<div class="pnl-big" style="color:'+_plColor(todayPL)+'">'+_signedES(todayPL)+'</div>'+
     '</div>';
@@ -8689,8 +8798,8 @@ function renderFondeoPnl() {
   html +=
     '<div class="pnl-block">'+
       '<div class="pnl-lbl">Balance de cuenta · '+escapeHtml(accountDisplayName(acc))+'</div>'+
-      '<div class="pnl-big">'+balance.toLocaleString('es-AR')+'</div>'+
-      '<div class="pnl-pill '+(profit>0?'pos':profit<0?'neg':'')+'">Ganancia '+_signedES(profit)+' · '+accSt.tradingDays+' operaciones</div>'+
+      '<div class="pnl-row"><div class="pnl-big">'+balance.toLocaleString('es-AR')+'</div>'+   // balance y ganancia en una fila
+      '<div class="pnl-pill '+(profit>0?'pos':profit<0?'neg':'')+'">Ganancia '+_signedES(profit)+' · '+accSt.tradingDays+' operaciones</div></div>'+
       (ser.withdrawn ? '<div class="acct-stage-sub">Retirado '+ser.withdrawn.toLocaleString('es-AR')+' · P&L de trading '+_signedES(accSt.totalPL)+'</div>' : '')+
       (acc.maxDailyProfit
         ? '<div class="acct-stage-risk">Máx. por día +'+acc.maxDailyProfit.toLocaleString('es-AR')+
@@ -8717,13 +8826,15 @@ function renderFondeoPnl() {
         '<div class="acct-stage-sub">Objetivo balance '+s.target.toLocaleString('es-AR')+' (ganancia '+(s.target - acc.size).toLocaleString('es-AR')+')'+(falta > 0 ? ' · faltan '+falta.toLocaleString('es-AR') : '')+'</div>'+
         '<div class="acct-stage-sub">'+sum.days+' día'+(sum.days===1?'':'s')+' operado'+(sum.days===1?'':'s')+' · desde '+fmtKeyShort(r.start)+'</div>'+
         (falta <= 0 ? '<div class="acct-goal-hit">Llegaste al objetivo: marcá la etapa como cumplida</div>' : '')+
-        '<button class="acct-link-btn" style="align-self:flex-start" onclick="openAccountsModal(\'complete\')">✓ Marcar etapa cumplida</button>'+
       '</div>';
     subStage = ' · ' + escapeHtml(s.name);
   } else {
     html += '<div class="acct-stage-sub">Todas las etapas cumplidas ✓</div>';
   }
-  html += '<button class="acct-link-btn" style="align-self:flex-start" onclick="openAccountsModal()">Gestionar cuenta</button>';
+  // "Marcar etapa cumplida" y "Gestionar cuenta" en una misma fila
+  html += '<div class="acct-actions-row">' +
+    (ai >= 0 ? '<button class="acct-link-btn" onclick="openAccountsModal(\'complete\')">✓ Marcar etapa cumplida</button>' : '') +
+    '<button class="acct-link-btn" onclick="openAccountsModal()">Gestionar cuenta</button></div>';
 
   if (sub) sub.innerHTML = escapeHtml(accountDisplayName(acc)) + subStage + ' · Balance ' + balance.toLocaleString('es-AR') +
     ' · <span class="amt '+(subAmt>0?'pos':subAmt<0?'neg':'')+'">'+_signedES(subAmt)+'</span>';
@@ -8777,10 +8888,11 @@ function renderFondeoRisk() {
   const retirado = (acc.withdrawals || []).reduce((s, w) => s + (Number(w.amount) || 0), 0);
   const nRet = (acc.withdrawals || []).length;
   html += '<hr class="stat-divider">';
+  // Valor y botón "Registrar retiro" en la misma fila (menos alto)
   html += '<div class="acct-wd-line"><div class="acct-wd-title">Cantidad retirada hasta el momento</div>'+
-    '<div class="acct-wd-total">'+retirado.toLocaleString('es-AR')+'</div>'+
-    '<div class="acct-stage-sub">'+(nRet ? nRet+' retiro'+(nRet === 1 ? '' : 's')+' registrado'+(nRet === 1 ? '' : 's') : 'Todavía no registraste retiros')+'</div></div>';
-  html += '<button class="acct-link-btn" onclick="openAccountsModal(\'withdraw\')">Registrar retiro</button>';
+    '<div class="acct-wd-row2"><div class="acct-wd-sum"><span class="acct-wd-total">'+retirado.toLocaleString('es-AR')+'</span>'+
+    '<span class="acct-stage-sub">'+(nRet ? nRet+' retiro'+(nRet === 1 ? '' : 's')+' registrado'+(nRet === 1 ? '' : 's') : 'Todavía no registraste retiros')+'</span></div>'+
+    '<button class="acct-link-btn" onclick="openAccountsModal(\'withdraw\')">Registrar retiro</button></div></div>';
   card.innerHTML = html;
 }
 

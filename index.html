@@ -2325,7 +2325,12 @@ body::before{
   --an-qrow-h:28px;           /* filas de Datos rápidos */
   --an-ins-title:13px;
   --an-ins-text:12px;
-  --an-ins-max:2;             /* observaciones visibles sin scroll */
+  --an-col-a:minmax(0,48fr);  /* ancho de la columna A (Rendimiento P&L + métricas) */
+  --an-col-b:minmax(0,26fr);  /* columna B (Trading Score + Datos rápidos) */
+  --an-col-c:minmax(0,26fr);  /* columna C (Observaciones) */
+  --an-col-a2:minmax(0,62fr); /* hasta 1440px de ancho: columna A y al lado B + C apiladas */
+  --an-col-bc2:minmax(0,38fr);
+  --an-ins-min-h:180px;       /* alto mínimo de Observaciones (con scroll si no entran) */
   /* Color del nivel del Trading Score (el anillo usa el mismo) */
   --an-lv-exc:var(--green);
   --an-lv-good:rgba(34,197,94,.72);
@@ -2348,10 +2353,27 @@ body::before{
 .an-seg button:hover{color:var(--t2)}
 .an-seg button.active{background:var(--an-seg-active);color:#fff;font-weight:600}
 
-.an-body{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);align-items:start}
-.an-col-left{padding:var(--an-gap) var(--an-gap) 0 0;border-right:1px solid var(--an-line);display:flex;flex-direction:column;gap:var(--an-gap);min-width:0}
-.an-col-right:empty{display:none}
-.an-col-right{padding:var(--an-gap) 0 0 var(--an-gap);display:flex;flex-direction:column;gap:var(--an-gap);min-width:0}
+/* Distribución en 3 columnas: A (Rendimiento P&L + métricas) marca el alto; B (Trading Score +
+   Datos rápidos) y C (Observaciones, con scroll propio) se alinean a ese alto. "Razones de SL"
+   (solo Real) va debajo, de ancho completo. */
+.an-body{display:grid;grid-template-columns:var(--an-col-a) var(--an-col-b) var(--an-col-c);
+  grid-template-areas:"a b c";gap:var(--an-gap);padding-top:var(--an-gap);align-items:stretch}
+.an-col-a,.an-col-b,.an-col-c{display:flex;flex-direction:column;gap:var(--an-gap);min-width:0}
+.an-col-a{grid-area:a}
+.an-col-b{grid-area:b}
+.an-col-c{grid-area:c;position:relative;min-height:var(--an-ins-min-h)}
+.an-row-full{grid-column:1 / -1;min-width:0}
+/* B: si sobra alto, se reparte entre Trading Score y Datos rápidos (sin hueco abajo) */
+.an-col-b .an-score{flex:1 0 auto;align-content:center}
+.an-col-b .an-quick{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-evenly}
+.an-col-b .an-quick .an-lbl{margin-bottom:0}
+/* C: no suma alto a la fila (queda del alto de A) y la lista scrollea por dentro */
+.an-col-c > .an-ins{position:absolute;inset:0}
+.an-ins-list{flex:1 1 auto}
+@media (max-width:1440px){
+  /* Dos columnas: A | B arriba y C debajo, en la misma columna */
+  .an-body{grid-template-columns:var(--an-col-a2) var(--an-col-bc2);grid-template-areas:"a b" "a c";grid-template-rows:auto 1fr}
+}
 
 .an-card{background:var(--an-card-bg);border:1px solid var(--an-card-border);border-radius:var(--an-radius)}
 .an-lbl{font-size:var(--an-lbl-size);font-weight:600;color:var(--an-label);text-transform:uppercase;letter-spacing:1px}
@@ -2434,8 +2456,8 @@ body::before{
 /* Si la tarjeta es ancha, las cuatro cajitas en una sola fila (menos alto) */
 .an-score{container-type:inline-size}
 @container (min-width:430px){ .an-sgrid{grid-template-columns:repeat(4,minmax(0,1fr))} }
-.an-sbox{border:1px solid var(--an-card-border);border-radius:8px;padding:7px 6px;min-height:52px;box-sizing:border-box}
-.an-sbox-lbl{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-sbox{border:1px solid var(--an-card-border);border-radius:8px;padding:7px 5px;min-height:52px;box-sizing:border-box;min-width:0}
+.an-sbox-lbl{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-sbox-val{margin-top:3px;font-family:var(--an-mono);font-size:var(--an-sbox-num);font-weight:600;color:#fff}
 .an-sbox-val small{font-size:11px;font-weight:400;color:var(--t3);margin-left:1px}
 /* Datos rápidos */
@@ -2444,7 +2466,7 @@ body::before{
 .an-qrow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:var(--an-qrow-h);font-size:12px;color:var(--t2)}
 .an-qrow b{font-size:13px;font-weight:500;white-space:nowrap}
 .an-qrow b small{font-family:var(--font-body);font-size:11px;color:var(--t3);font-weight:400;margin-left:8px}
-/* Observaciones: hasta --an-ins-max visibles; si hay más, scroll solo dentro de la lista */
+/* Observaciones: ocupan el alto de su columna; si hay más, scroll solo dentro de la lista */
 .an-ins{display:flex;flex-direction:column;gap:8px;min-height:0}
 .an-ins > .an-lbl{margin:0}
 .an-ins-list{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0}
@@ -2464,9 +2486,11 @@ body::before{
   .an-header{flex-wrap:wrap;padding-bottom:10px}
   .an-title{font-size:20px}
   .an-seg button{padding:0 10px}
-  .an-body{grid-template-columns:minmax(0,1fr)}
-  .an-col-left{padding:12px 0 0;border-right:none;gap:12px}
-  .an-col-right{padding:12px 0 0;border-top:1px solid var(--an-line);margin-top:12px;gap:12px}
+  .an-body{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c";grid-template-rows:auto;gap:12px;padding-top:12px}
+  .an-col-a,.an-col-b,.an-col-c{gap:12px}
+  .an-col-c{min-height:0}
+  .an-col-c > .an-ins{position:static}
+
   .an-perf{padding:10px 12px}
   .an-perf-head{flex-wrap:wrap}
   .an-perf-total{font-size:20px}
@@ -10414,7 +10438,7 @@ function anInsightsList(days, s, mt) {
 function anInsightsHTML(list) {
   let h = '<div class="an-ins"><div class="an-lbl">Observaciones</div>';
   if (!list.length) return h + '<div class="an-ins-empty">Todavía no hay datos suficientes</div></div>';
-  h += '<div class="an-ins-list">';   // si no entran, scroll solo acá (anFitInsights)
+  h += '<div class="an-ins-list">';   // ocupa el alto de la columna; si no entran, scroll solo acá
   list.forEach(i => {
     h += '<div class="an-card an-ins-card">' +
       '<div class="an-ins-head"><span class="an-ins-icon">' + AN_ICONS[i.icon] + '</span>' +
@@ -10424,27 +10448,6 @@ function anInsightsHTML(list) {
   });
   return h + '</div></div>';
 }
-/* Observaciones: hasta --an-ins-max tarjetas visibles y, además, la columna derecha no
-   pasa del final de las dos primeras tarjetas de la izquierda (Rendimiento + métricas).
-   Si no entran, scroll solo dentro de la lista (alto mínimo AN_INS_MIN_H). */
-const AN_INS_MIN_H = 48;   // alto mínimo de la lista de Observaciones (con scroll si no entra más)
-function anFitInsights(zone) {
-  const list = zone && zone.querySelector('.an-ins-list');
-  if (!list) return;
-  list.style.maxHeight = '';
-  if (window.matchMedia('(max-width:640px)').matches) return;
-  const cards = [...list.children];
-  if (!cards.length || !cards[0].offsetHeight) return;          // zona oculta: se ajusta al mostrarla
-  const maxN = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--an-ins-max'), 10) || 2;
-  const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-  const shown = cards.slice(0, maxN);
-  const capN = shown.reduce((t, c) => t + c.offsetHeight, 0) + gap * (shown.length - 1);
-  const ref = [...zone.querySelectorAll('.an-col-left > .an-card')].slice(0, 2).pop();
-  const avail = ref ? ref.getBoundingClientRect().bottom - list.getBoundingClientRect().top : capN;
-  const maxH = Math.max(AN_INS_MIN_H, Math.min(capN, avail));
-  if (list.scrollHeight > maxH + 1) list.style.maxHeight = Math.floor(maxH) + 'px';
-}
-window.addEventListener('resize', () => ['practica', 'fondeo'].forEach(m => anFitInsights(document.getElementById('anZone-' + m))));
 function anMissTrades(src, keys) {
   let count = 0, days = 0;
   keys.forEach(k => {
@@ -10454,10 +10457,6 @@ function anMissTrades(src, keys) {
     if (n) { count += n; days++; }
   });
   return { count, days };
-}
-function anRightHTML(src, keys, days, s) {
-  return anScoreHTML(anScore(days, s)) + anQuickHTML(s) +
-         anInsightsHTML(anInsightsList(days, s, anMissTrades(src, keys)));
 }
 /* ── Tarjeta "Razones de SL" (solo Real) ──────────────────────
    - Período: el mismo filtro de la zona (Todo / Semana / Mes / Año).
@@ -10701,6 +10700,7 @@ function renderAnalytics(mode) {
     const keys = anPeriodKeys(src);
     const days = anOperatedDays(src, keys);
     const s    = anSummarize(days);
+    const slr  = anSlReasonsSafe(mode, src, keys);
     el.innerHTML =
       '<div class="an-divider"></div>' +
       '<div class="an-header">' +
@@ -10711,10 +10711,11 @@ function renderAnalytics(mode) {
         '</div>' +
       '</div>' +
       '<div class="an-body">' +
-        '<div class="an-col-left">' + anPerfHTML(s, days) + anTabsHTML(s, days) + anSlReasonsSafe(mode, src, keys) + '</div>' +
-        '<div class="an-col-right">' + anRightHTML(src, keys, days, s) + '</div>' +
+        '<div class="an-col-a">' + anPerfHTML(s, days) + anTabsHTML(s, days) + '</div>' +
+        '<div class="an-col-b">' + anScoreHTML(anScore(days, s)) + anQuickHTML(s) + '</div>' +
+        '<div class="an-col-c">' + anInsightsHTML(anInsightsList(days, s, anMissTrades(src, keys))) + '</div>' +
+        (slr ? '<div class="an-row-full">' + slr + '</div>' : '') +   // Razones de SL (solo Real): fila de ancho completo
       '</div>';
-    anFitInsights(el);
   } catch (e) {
     console.error('Analytics:', e);
   }

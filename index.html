@@ -2334,10 +2334,15 @@ body::before{
   --an-seg-h:30px;            /* control Todo / Semana / Mes / Año */
   --an-seg-font:12.5px;
   --an-lbl-size:11px;         /* etiquetas chicas en mayúsculas (mínimo de la zona) */
-  --an-big-num:26px;          /* número grande de Rendimiento P&L */
-  --an-kpi-num:20px;          /* Trades / Win rate */
-  --an-chart-h:140px;         /* alto del gráfico */
-  --an-bar-w:min(32px,42%);   /* ancho de cada barra */
+  --an-big-num:22px;          /* total de Rendimiento P&L */
+  --an-perf-pad-y:12px;       /* Rendimiento P&L: padding arriba / abajo */
+  --an-perf-pad-x:16px;       /* Rendimiento P&L: padding a los lados */
+  --an-xlabel-h:18px;         /* fila de etiquetas del eje X */
+  --an-chart-room:14px;       /* lugar para las etiquetas de valor sobre / bajo las barras */
+  --an-bar-opacity:.85;
+  --an-kpi-num:16px;          /* Trades / Win rate */
+  --an-chart-h:110px;         /* alto del gráfico */
+  --an-bar-w:min(24px,60%);   /* ancho máximo de cada barra */
   --an-tab-h:36px;            /* barra de pestañas */
   --an-cell-num:19px;         /* números de la grilla de métricas */
   --an-cell-pad:9px;          /* aire arriba / abajo de cada celda de la grilla */
@@ -2380,27 +2385,28 @@ body::before{
 .an-pos{color:var(--green)} .an-neg{color:var(--red)} .an-neu{color:var(--yellow)} .an-zero{color:var(--t1)}
 
 /* P&L PERFORMANCE */
-.an-perf{padding:var(--an-pad) calc(var(--an-pad) + 2px) 10px}
-.an-perf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:6px}
-.an-perf-total{font-family:var(--an-mono);font-size:var(--an-big-num);font-weight:600;letter-spacing:-.4px;margin-top:5px;line-height:1.1}
-.an-perf-kpis{display:flex;gap:24px;text-align:right}
-.an-perf-kpi-val{font-family:var(--an-mono);font-size:var(--an-kpi-num);font-weight:500;margin-top:4px}
+.an-perf{padding:var(--an-perf-pad-y) var(--an-perf-pad-x)}
+.an-perf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:4px}
+.an-perf-total{font-family:var(--an-mono);font-size:var(--an-big-num);font-weight:600;letter-spacing:-.3px;margin-top:3px;line-height:1.15}
+.an-perf-kpis{display:flex;gap:18px;align-items:baseline}
+.an-kpi{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+.an-perf-kpi-val{font-family:var(--an-mono);font-size:var(--an-kpi-num);font-weight:500}
 
 /* Gráfico de barras */
 .an-chart{position:relative;height:var(--an-chart-h)}
-.an-chart-inner{position:absolute;left:0;right:0;top:18px;bottom:18px}
-.an-gl{position:absolute;left:52px;right:0;height:0;border-top:1px dashed var(--an-grid-line)}
+.an-chart-inner{position:absolute;left:0;right:0;top:var(--an-chart-room);bottom:var(--an-chart-room)}
+.an-gl{position:absolute;left:52px;right:0;height:0;border-top:1px dashed var(--an-grid-line);opacity:.7}
 .an-gl.zero{border-top:1px solid var(--an-zero-line)}
 .an-yl{position:absolute;left:0;width:44px;text-align:right;transform:translateY(-50%);font-family:var(--an-mono);font-size:11px;color:var(--t3);white-space:nowrap}
 .an-bars{position:absolute;left:52px;right:0;top:0;bottom:0;display:flex;gap:6px}
 .an-bcol{flex:1;min-width:0;position:relative;cursor:default}
 .an-bcol:hover{background:rgba(255,255,255,.02)}
-.an-bar{position:absolute;left:50%;transform:translateX(-50%);width:var(--an-bar-w);min-height:2px}
-.an-bar.pos{background:var(--green);border-radius:3px 3px 0 0}
-.an-bar.neg{background:var(--red);border-radius:0 0 3px 3px}
+.an-bar{position:absolute;left:50%;transform:translateX(-50%);width:var(--an-bar-w);min-height:2px;opacity:var(--an-bar-opacity)}
+.an-bar.pos{background:var(--green);border-radius:2px 2px 0 0}
+.an-bar.neg{background:var(--red);border-radius:0 0 2px 2px}
 .an-bar.flat{background:var(--t3);height:2px}
 .an-bval{position:absolute;left:50%;transform:translateX(-50%);font-family:var(--an-mono);font-size:11px;white-space:nowrap;pointer-events:none}
-.an-xlabels{display:flex;gap:6px;margin-left:52px;margin-top:0}
+.an-xlabels{display:flex;gap:6px;margin-left:52px;height:var(--an-xlabel-h);align-items:center}
 .an-xlabels span{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:clip}
 .an-empty{display:flex;align-items:center;justify-content:center;height:var(--an-chart-h);color:var(--t3);font-size:13px}
 .an-tip{position:absolute;z-index:5;pointer-events:none;background:var(--an-tip-bg);border:1px solid var(--borderl);border-radius:8px;padding:9px 11px;min-width:150px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:12px;color:var(--t2);display:none;transform:translateX(-50%)}
@@ -2451,6 +2457,9 @@ body::before{
 .an-score-sep,.an-sgrid{grid-column:1 / -1}
 .an-score-sep{height:1px;background:var(--an-line);margin:10px 0}
 .an-sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* Si la tarjeta es ancha, las cuatro cajitas en una sola fila (menos alto) */
+.an-score{container-type:inline-size}
+@container (min-width:430px){ .an-sgrid{grid-template-columns:repeat(4,minmax(0,1fr))} }
 .an-sbox{border:1px solid var(--an-card-border);border-radius:8px;padding:7px 6px;min-height:52px;box-sizing:border-box}
 .an-sbox-lbl{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-sbox-val{margin-top:3px;font-family:var(--an-mono);font-size:var(--an-sbox-num);font-weight:600;color:#fff}
@@ -2484,11 +2493,11 @@ body::before{
   .an-body{grid-template-columns:minmax(0,1fr)}
   .an-col-left{padding:12px 0 0;border-right:none;gap:12px}
   .an-col-right{padding:12px 0 0;border-top:1px solid var(--an-line);margin-top:12px;gap:12px}
-  .an-perf{padding:12px 12px 8px}
+  .an-perf{padding:10px 12px}
   .an-perf-head{flex-wrap:wrap}
-  .an-perf-total{font-size:22px}
+  .an-perf-total{font-size:20px}
   .an-perf-kpis{gap:16px}
-  .an-perf-kpi-val{font-size:17px}
+  .an-perf-kpi-val{font-size:15px}
   .an-gl,.an-bars{left:42px}
   .an-yl{width:36px}
   .an-xlabels{margin-left:42px}
@@ -10138,27 +10147,28 @@ function anChartBuckets(days) {
     };
   });
 }
-function anNiceMax(v) {                      // 1, 2, 2,5, 5 × 10^n
-  if (!(v > 0)) return 100;
-  const e = Math.pow(10, Math.floor(Math.log10(v)));
-  for (const f of [1, 2, 2.5, 5, 10]) if (f * e >= v) return f * e;
-  return 10 * e;
-}
+const AN_CHART_MARGIN = 0.10;   // aire arriba / abajo de la barra más alta y de la más baja
+const AN_CHART_LABEL_GAP = 18;  // % mínimo de distancia al cero para mostrar el número de una guía
 function anChartHTML(days) {
   if (!days.length) return '<div class="an-empty">Sin datos en este período</div>';
   const b = anChartBuckets(days);
   const maxPos = Math.max(0, ...b.map(x => x.pl));
   const maxNeg = Math.max(0, ...b.map(x => -x.pl));
-  const M = anNiceMax(Math.max(maxPos, maxNeg));
-  const top = M, bottom = maxNeg > 0 ? -M : 0;          // simétrico si hay negativos
+  // Escala ajustada a los datos: del mínimo al máximo real de las barras, más un margen
+  // (AN_CHART_MARGIN). Guías solo en el máximo, el cero y el mínimo que existan.
+  let top = maxPos * (1 + AN_CHART_MARGIN), bottom = -maxNeg * (1 + AN_CHART_MARGIN);
+  if (top === 0 && bottom === 0) top = 1;                 // todas las barras en cero
   const range = top - bottom;
   const yPct = v => (top - v) / range * 100;             // % desde arriba
   const zero = yPct(0);
-  const ticks = bottom < 0 ? [M, 0, -M] : [M, 0];             // solo máximo, cero y mínimo
+  const ticks = [maxPos > 0 ? maxPos : null, 0, maxNeg > 0 ? -maxNeg : null].filter(t => t !== null);
   let h = '<div class="an-chart"><div class="an-chart-inner">';
   ticks.forEach(t => {
+    // Etiqueta del eje: si una guía queda muy cerca del cero, se dibuja la línea pero no el número
+    // (se pisarían); el valor igual se ve sobre la barra.
+    const close = t !== 0 && Math.abs(yPct(t) - zero) < AN_CHART_LABEL_GAP;
     h += '<div class="an-gl' + (t === 0 ? ' zero' : '') + '" style="top:' + yPct(t) + '%"></div>' +
-         '<div class="an-yl" style="top:' + yPct(t) + '%">' + (t === 0 ? '0' : anAbbr(t, true).replace(',0k', 'k')) + '</div>';
+         (close ? '' : '<div class="an-yl" style="top:' + yPct(t) + '%">' + (t === 0 ? '0' : anAbbr(t, true)) + '</div>');
   });
   h += '<div class="an-bars">';
   b.forEach((x, i) => {
@@ -10167,13 +10177,13 @@ function anChartHTML(days) {
     h += '<div class="an-bcol" data-tip="' + tip + '" onmouseenter="anTipShow(this)" onmouseleave="anTipHide(this)">';
     if (x.pl > 0) {
       h += '<div class="an-bar pos" style="bottom:' + (100 - zero) + '%;height:' + hPct + '%"></div>' +
-           '<div class="an-bval an-pos" style="bottom:calc(' + (100 - zero + hPct) + '% + 4px)">' + anAbbr(x.pl, true) + '</div>';
+           '<div class="an-bval an-pos" style="bottom:calc(' + (100 - zero + hPct) + '% + 2px)">' + anAbbr(x.pl, true) + '</div>';
     } else if (x.pl < 0) {
       h += '<div class="an-bar neg" style="top:' + zero + '%;height:' + hPct + '%"></div>' +
-           '<div class="an-bval an-neg" style="top:calc(' + (zero + hPct) + '% + 4px)">' + anAbbr(x.pl, true) + '</div>';
+           '<div class="an-bval an-neg" style="top:calc(' + (zero + hPct) + '% + 2px)">' + anAbbr(x.pl, true) + '</div>';
     } else {
       h += '<div class="an-bar flat" style="top:calc(' + zero + '% - 1px)"></div>' +
-           '<div class="an-bval" style="color:var(--t3);bottom:calc(' + (100 - zero) + '% + 4px)">0</div>';
+           '<div class="an-bval" style="color:var(--t3);bottom:calc(' + (100 - zero) + '% + 2px)">0</div>';
     }
     h += '</div>';
   });
@@ -10210,9 +10220,9 @@ function anPerfHTML(s, days) {
     '<div class="an-perf-head">' +
       '<div><div class="an-lbl">Rendimiento P&amp;L</div>' +
         '<div class="an-perf-total ' + anCls(s.total) + '">' + anFull(s.total, true) + '</div></div>' +
-      '<div class="an-perf-kpis">' +
-        '<div><div class="an-lbl">Trades</div><div class="an-perf-kpi-val an-zero">' + s.trades + '</div></div>' +
-        '<div><div class="an-lbl">Win rate</div><div class="an-perf-kpi-val an-pos">' + anPct(s.wr) + '</div></div>' +
+      '<div class="an-perf-kpis">' +   // en línea: etiqueta chica + valor
+        '<div class="an-kpi"><span class="an-lbl">Trades</span><span class="an-perf-kpi-val an-zero">' + s.trades + '</span></div>' +
+        '<div class="an-kpi"><span class="an-lbl">Win rate</span><span class="an-perf-kpi-val an-pos">' + anPct(s.wr) + '</span></div>' +
       '</div>' +
     '</div>' +
     anChartHTML(days) +
@@ -10448,7 +10458,8 @@ function anInsightsHTML(list) {
 }
 /* Observaciones: hasta --an-ins-max tarjetas visibles y, además, la columna derecha no
    pasa del final de las dos primeras tarjetas de la izquierda (Rendimiento + métricas).
-   Si hay más, scroll solo dentro de la lista. Siempre se ve al menos una. */
+   Si no entran, scroll solo dentro de la lista (alto mínimo AN_INS_MIN_H). */
+const AN_INS_MIN_H = 48;   // alto mínimo de la lista de Observaciones (con scroll si no entra más)
 function anFitInsights(zone) {
   const list = zone && zone.querySelector('.an-ins-list');
   if (!list) return;
@@ -10462,7 +10473,7 @@ function anFitInsights(zone) {
   const capN = shown.reduce((t, c) => t + c.offsetHeight, 0) + gap * (shown.length - 1);
   const ref = [...zone.querySelectorAll('.an-col-left > .an-card')].slice(0, 2).pop();
   const avail = ref ? ref.getBoundingClientRect().bottom - list.getBoundingClientRect().top : capN;
-  const maxH = Math.max(cards[0].offsetHeight, Math.min(capN, avail));
+  const maxH = Math.max(AN_INS_MIN_H, Math.min(capN, avail));
   if (list.scrollHeight > maxH + 1) list.style.maxHeight = Math.floor(maxH) + 'px';
 }
 window.addEventListener('resize', () => ['practica', 'fondeo'].forEach(m => anFitInsights(document.getElementById('anZone-' + m))));

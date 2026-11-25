@@ -3238,10 +3238,12 @@ async function deleteFondeoDayCloud(key) {
 const SL_REASONS_CACHE_KEY     = 'trading_sl_reasons';
 const SL_REASONS_UNSYNCED_KEY  = 'trading_sl_reasons_unsynced';
 const SL_REASONS_MIGRATION_KEY = 'trading_sl_reasons_migracion';
-// Lista inicial (v: 2). Los ids son fijos: la estadística se arma con ellos, no con el texto.
-const SL_REASONS_DEFAULT = { v: 2, cats: [
+// Lista inicial (v: 3). Los ids son fijos: la estadística se arma con ellos, no con el texto.
+// v3: "Entré antes de tiempo por FOMO (no terminó de envolver)" se separó en dos razones.
+const SL_REASONS_DEFAULT = { v: 3, cats: [
   { id: 'emocional', name: 'Emocional', reasons: [
-    { id: 'fomo_antes_de_tiempo', name: 'Entré antes de tiempo por FOMO (no terminó de envolver)' },
+    { id: 'fomo_antes_de_tiempo', name: 'Entré antes de tiempo por FOMO' },
+    { id: 'fomo_no_envolvio',     name: 'Entré antes de que terminara de envolver (FOMO)' },
     { id: 'fomo_tarde',           name: 'Entré tarde por FOMO' },
   ]},
   { id: 'analisis_mal_hecho', name: 'Análisis mal hecho', reasons: [
@@ -3316,10 +3318,31 @@ function slReasonsShape(l) { return JSON.stringify(l.cats.map(c => [c.id, c.name
 function slIsPlaceholder(l) { return slReasonsValid(l) && slReasonsShape(l) === slReasonsShape(SL_REASONS_PLACEHOLDER_V1); }
 // Lista de la versión anterior que ya no es la de ejemplo: la editó a mano → no se toca sin preguntar
 function slIsHandEditedV1(l) { return slReasonsValid(l) && !(l.v >= 2) && !slIsPlaceholder(l); }
+// Actualización v2 → v3 de una lista ya guardada, sin pisar otras ediciones:
+// solo cambia el texto de fomo_antes_de_tiempo (si sigue siendo el original) y agrega
+// fomo_no_envolvio justo después de ella (o al principio de Emocional si la borraste).
+// Corre una sola vez (queda v: 3): si después borrás la razón nueva, no vuelve.
+const SL_FOMO_ANTES_TEXTO_V2 = 'Entré antes de tiempo por FOMO (no terminó de envolver)';
+function slUpgradeListV3(l) {
+  if (!slReasonsValid(l) || l.v !== 2) return false;
+  const nuevo = SL_REASONS_DEFAULT.cats[0].reasons.find(r => r.id === 'fomo_no_envolvio');
+  const antesTxt = SL_REASONS_DEFAULT.cats[0].reasons.find(r => r.id === 'fomo_antes_de_tiempo').name;
+  const has = id => l.cats.some(c => c.reasons.some(r => r.id === id));
+  if (!has('fomo_no_envolvio')) {
+    const cat = l.cats.find(c => c.reasons.some(r => r.id === 'fomo_antes_de_tiempo')) || l.cats.find(c => c.id === 'emocional');
+    if (cat) {
+      const i = cat.reasons.findIndex(r => r.id === 'fomo_antes_de_tiempo');
+      cat.reasons.splice(i + 1, 0, { id: nuevo.id, name: nuevo.name });   // i = -1 → al principio
+    }
+  }
+  l.cats.forEach(c => c.reasons.forEach(r => { if (r.id === 'fomo_antes_de_tiempo' && r.name === SL_FOMO_ANTES_TEXTO_V2) r.name = antesTxt; }));
+  l.v = 3;
+  return true;
+}
 (function initSlReasonsFromCache() {
   let c = null;
   try { c = JSON.parse(localStorage.getItem(SL_REASONS_CACHE_KEY) || 'null'); } catch (e) {}
-  if (slReasonsValid(c) && !slIsPlaceholder(c)) { SLRS.list = c; SLRS.askReplace = slIsHandEditedV1(c); }
+  if (slReasonsValid(c) && !slIsPlaceholder(c)) { SLRS.list = c; SLRS.askReplace = slIsHandEditedV1(c); if (slUpgradeListV3(c)) slReasonsCache(); }
   else SLRS.list = slReasonsClone(SL_REASONS_DEFAULT);
 })();
 function slReasonsCache() { try { localStorage.setItem(SL_REASONS_CACHE_KEY, JSON.stringify(SLRS.list)); } catch (e) {} }
@@ -3343,6 +3366,12 @@ async function loadSlReasons() {
     if (slReasonsValid(cloud) && !slIsPlaceholder(cloud)) {
       SLRS.list = cloud; slReasonsCache();
       SLRS.askReplace = slIsHandEditedV1(cloud);
+      if (slUpgradeListV3(cloud)) {             // lista guardada de antes: se separa la razón de FOMO
+        slReasonsCache();
+        const { error: e3 } = await sb.from('user_settings').upsert(
+          { user_id: currentUser.id, sl_reasons: SLRS.list, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if (e3) console.warn('[Razones SL] No se pudo guardar la lista actualizada:', e3);
+      }
       return;
     }
     // No hay lista guardada, o es la de ejemplo: se guarda la lista inicial
@@ -3776,7 +3805,7 @@ function slReasonsCommit(focusId) {
 }
 // Lista editada a mano de la versión anterior: el usuario decide
 function slKeepHandList() {
-  SLRS.list.v = 2;               // queda marcada como decidida (no se vuelve a preguntar)
+  SLRS.list.v = SL_REASONS_DEFAULT.v;   // queda marcada como decidida (no se vuelve a preguntar ni se le agregan razones)
   SLRS.askReplace = false;
   slReasonsCommit();
 }

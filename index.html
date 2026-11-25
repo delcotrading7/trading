@@ -4708,7 +4708,7 @@ function renderPracticaCal() {
     const data     = _practica[key] || {};
     const dow      = new Date(PS.y, PS.m, n).getDay();
     const isWeekend = dow === 0 || dow === 6;
-    // Feriado / cierre 1 pm / baja actividad de EE.UU. (us-market-holidays.js): solo si el día no tiene datos míos
+    // Feriado / cierre anticipado / baja actividad de EE.UU. (us-market-holidays.js): solo si el día no tiene datos míos
     const autoHol  = typeof usAutoMarketDay === 'function' ? usAutoMarketDay(key, _practica[key]) : null;
     const dr       = data.mainResult || (autoHol ? 'fe' : null);
     const missed   = data.missedOps || [];
@@ -5838,7 +5838,7 @@ function renderFondeoCal() {
                     data.contextNote ||
                     (data.contextPhotos&&data.contextPhotos.length) ||
                     (data.photos&&data.photos.length);
-    // Feriado / cierre 1 pm / baja actividad de EE.UU. (us-market-holidays.js): solo si el día no tiene datos míos
+    // Feriado / cierre anticipado / baja actividad de EE.UU. (us-market-holidays.js): solo si el día no tiene datos míos
     const autoHol = typeof usAutoMarketDay === 'function' ? usAutoMarketDay(key, _fondeo[key]) : null;
     const dr  = hasMain ? getDayResult(data) : (autoHol ? 'fe' : null);
     const pl  = dr !== null ? getDayPL(data) : null;

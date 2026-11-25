@@ -8,7 +8,7 @@
      capturas, MT/NE, estrategia, revisado), manda lo cargado y el
      feriado automático no se muestra.
    - Además de los feriados (mercado cerrado todo el día) marca los días
-     de cierre anticipado a la 1 pm y los de baja actividad (ver
+     de cierre anticipado (13:00 de Nueva York, mostrado en hora de Argentina) y los de baja actividad (ver
      usMarketShortDays más abajo).
    - NO cubre cierres extraordinarios (por ejemplo, un duelo nacional).
 ══════════════════════════════════════════════════════════════ */
@@ -69,7 +69,7 @@ function usMarketHolidays(y) {
 
 /* Días con mercado abierto pero que conviene marcar igual (se muestran como
    el Día Feriado y tampoco cuentan como días operados):
-   - Cierre anticipado a la 1 pm (reglas de NYSE):
+   - Cierre anticipado a las 13:00 de Nueva York (reglas de NYSE; se muestra en hora de Argentina):
        · día después de Thanksgiving (viernes);
        · 24 de diciembre, si es de lunes a viernes y no es el feriado de Navidad;
        · 3 de julio, si es de lunes a jueves (si es viernes, ese día es el feriado).
@@ -86,7 +86,45 @@ function usMarketShortDays(y) {
   if (weekday(11, 31) && !full.has(_hKey(y, 11, 31))) out.push({ key: _hKey(y, 11, 31), name: "New Year's Eve", type: 'quiet' });
   return out.sort((a, b) => a.key < b.key ? -1 : 1);
 }
-const US_DAY_LABELS = { holiday: 'Día feriado', early: 'Cierre 1 pm', quiet: 'Baja actividad' };
+const US_DAY_LABELS = { holiday: 'Día feriado', quiet: 'Baja actividad' };   // "early": ver usEarlyCloseLabel()
+
+/* ── Hora del cierre anticipado, mostrada en la zona de DISPLAY_TIMEZONE ──
+   El cierre es a las 13:00 de Nueva York. Se convierte para ESA fecha con la API de
+   zonas horarias del navegador (Intl), así respeta el horario de verano de EE. UU.
+   (Argentina no cambia: siempre UTC−3). No depende de la zona de la computadora. */
+const DISPLAY_TIMEZONE   = 'America/Argentina/Buenos_Aires';
+const DISPLAY_TZ_LABEL   = 'ARG';
+const US_MARKET_TIMEZONE = 'America/New_York';
+const US_EARLY_CLOSE     = { h: 13, m: 0 };     // hora del cierre anticipado en Nueva York
+
+// Diferencia (en minutos) entre la hora local de `tz` y UTC en el instante utcMs
+function _tzOffsetMin(tz, utcMs) {
+  const p = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(utcMs).forEach(x => { p[x.type] = x.value; });
+  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  return Math.round((asUtc - utcMs) / 60000);
+}
+// Instante (ms UTC) de una hora de reloj h:m en la zona `tz` en la fecha key (AAAA-MM-DD)
+function zonedTimeToUtc(key, h, m, tz) {
+  const [y, mo, d] = key.split('-').map(Number);
+  const wall = Date.UTC(y, mo - 1, d, h, m);
+  let utc = wall - _tzOffsetMin(tz, wall) * 60000;
+  utc = wall - _tzOffsetMin(tz, utc) * 60000;         // segunda pasada: correcto aunque ese día cambie el horario
+  return utc;
+}
+// "HH:MM" (24 h) de un instante en la zona `tz`
+function formatTimeInZone(utcMs, tz) {
+  const p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(utcMs).forEach(x => { p[x.type] = x.value; });
+  return p.hour + ':' + p.minute;
+}
+// Etiqueta del calendario para un cierre anticipado: "Cierre 15:00 hs (ARG)"
+function usEarlyCloseLabel(key) {
+  const utc = zonedTimeToUtc(key, US_EARLY_CLOSE.h, US_EARLY_CLOSE.m, US_MARKET_TIMEZONE);
+  return 'Cierre ' + formatTimeInZone(utc, DISPLAY_TIMEZONE) + ' hs (' + DISPLAY_TZ_LABEL + ')';
+}
 
 const _usHolidayCache = {};
 const _usDayInfoCache = {};
@@ -98,11 +136,11 @@ function usMarketDayInfo(key) {
   if (!_usDayInfoCache[y]) {
     _usDayInfoCache[y] = {};
     usMarketHolidays(y).forEach(h => { _usDayInfoCache[y][h.key] = { type: 'holiday', name: h.name, label: US_DAY_LABELS.holiday }; });
-    usMarketShortDays(y).forEach(h => { _usDayInfoCache[y][h.key] = { type: h.type, name: h.name, label: US_DAY_LABELS[h.type] }; });
+    usMarketShortDays(y).forEach(h => { _usDayInfoCache[y][h.key] = { type: h.type, name: h.name, label: h.type === 'early' ? usEarlyCloseLabel(h.key) : US_DAY_LABELS[h.type] }; });
   }
   return _usDayInfoCache[y][key] || null;
 }
-/* Día especial automático (feriado, cierre 1 pm o baja actividad), solo si
+/* Día especial automático (feriado, cierre anticipado o baja actividad), solo si
    el día no tiene datos del usuario */
 function usAutoMarketDay(key, d) {
   return usDayHasUserData(d) ? null : usMarketDayInfo(key);

@@ -1644,7 +1644,7 @@ body::before{
 .slx-quick-day{font-size:13px;color:var(--t2);margin:4px 0 14px}
 .slx-quick-day b{color:var(--t1)}
 .slx-quick-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-/* Selector de razones: varias tildadas + una principal */
+/* Selector de razones: una o varias tildadas, todas valen lo mismo */
 .slx-sub{text-transform:none;letter-spacing:0;font-weight:500;color:var(--t3)}
 .slx-pick{border:1px solid var(--border);border-radius:10px;padding:4px 10px 8px;max-height:min(52vh,420px);overflow-y:auto;background:var(--bg2)}
 .slx-pick-cat{font-size:10px;font-weight:800;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;margin:12px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--border)}
@@ -1653,10 +1653,6 @@ body::before{
 .slx-pick-lbl{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--t2);cursor:pointer;line-height:1.35;flex:1;min-width:0}
 .slx-pick-lbl input{width:16px;height:16px;flex-shrink:0;accent-color:var(--gold);cursor:pointer;margin:0}
 .slx-pick-row.on .slx-pick-lbl{color:var(--t1)}
-.slx-pick-main{flex-shrink:0;background:transparent;border:1px solid var(--border);color:var(--t3);border-radius:6px;font-size:10.5px;font-weight:700;
-  padding:4px 8px;cursor:pointer;font-family:var(--font-body);white-space:nowrap}
-.slx-pick-main:hover{border-color:var(--borderl);color:var(--t1)}
-.slx-pick-main.active{border-color:var(--red);color:var(--red);background:var(--redbg);cursor:default}
 .slx-pick-count{font-size:11.5px;color:var(--t2);line-height:1.4}
 .slx-more{color:var(--t3);font-weight:700}
 .slx-trigger{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;width:min(300px,100%);background:var(--bg3);border:1px solid var(--border);
@@ -1673,7 +1669,6 @@ body::before{
 .slx-cfg-mig{font-size:11.5px;color:var(--t2);margin-bottom:12px;line-height:1.5}
 .slx-cfg-mig summary{cursor:pointer;color:var(--t1)}
 .an-slr-note{font-size:11px;color:var(--an-sub);padding:10px 8px 0;line-height:1.5}
-.an-slr-tag{font-size:10.5px;font-weight:500;color:var(--t3);margin-left:6px}
 /* Configurar Journal → Razones de SL */
 .cfg-sep{height:1px;background:var(--border);margin:20px 0 18px}
 .slx-cfg-status{font-size:11px;color:var(--t3);min-height:16px;margin:-4px 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -1889,6 +1884,8 @@ body::before{
 #pane-fondeo .fondeo-main-card{min-height:0;flex:1 0 auto;justify-content:flex-start}
 /* Si sobra alto, se reparte entre los bloques de PNLS (no queda un hueco en el medio) */
 #pane-fondeo .fondeo-main-card .pnls-card{flex:1 0 auto;justify-content:space-between}
+/* Sin cuenta activa (no hay Gestión de riesgo) los bloques de PNLS quedan juntos arriba */
+#pane-fondeo .fondeo-main-card:has(#statRiskCard[style*="none"]) .pnls-card{flex:none;justify-content:flex-start}
 #pane-fondeo .fondeo-body.f-measure .fondeo-main-card .pnls-card{flex:none}
 
 #fRepasoAlerts .ns-card{flex:none;min-height:0}
@@ -2955,7 +2952,7 @@ body::before{
       <!-- Razones de SL (lista editable; se guarda sola, aparte de TP/SL) -->
       <div class="cfg-sep"></div>
       <div class="cfg-section-title">Razones de SL</div>
-      <div class="cfg-hint">Cada SL No estadístico puede tener una o varias razones (una es la principal). Los cambios se guardan solos. Renombrar o mover una razón actualiza todos los SL que la usan.</div>
+      <div class="cfg-hint">Cada SL No estadístico puede tener una o varias razones. Los cambios se guardan solos. Renombrar o mover una razón actualiza todos los SL que la usan.</div>
       <div class="slx-cfg-status" id="cfgReasonsStatus"></div>
       <div id="cfgReasons"></div>
     </div>
@@ -2995,7 +2992,7 @@ body::before{
     </div>
     <div class="slx-quick-day" id="slqDay"></div>
     <div class="slx-quick-field">
-      <div class="slx-lbl">Razones del SL <span class="slx-sub">· tildá una o varias y elegí la principal</span></div>
+      <div class="slx-lbl">Razones del SL <span class="slx-sub">· tildá una o varias</span></div>
       <div class="slx-pick" id="slqPick"></div>
       <div class="slx-pick-count" id="slqCount"></div>
     </div>
@@ -3257,11 +3254,9 @@ function cloudRowToDay(row) {
     reviewed:           row.reviewed || false,
     estrategiaCumplida: row.estrategia_cumplida ?? null,
     slStatus:           row.sl_status ?? null,
-    // Razón del SL (solo fondeo_days, script 008). Si la columna todavía no existe, no viene en la fila.
-    slReason:           row.sl_reason ?? null,
+    // Razones del SL (solo fondeo_days, script 008): lista de ids, todas valen lo mismo.
     slReasonNote:       row.sl_reason_note || '',
-    // Todas las razones tildadas (ids); compat: columna vieja sl_reason_extra (solo secundarias)
-    slReasonIds:        slRawIds({ slReason: row.sl_reason, slReasonIds: row.sl_reason_ids, slReasonExtra: row.sl_reason_extra }),
+    slReasonIds:        slRawIds({ slReasonIds: row.sl_reason_ids }),
   };
 }
 // Encadena los upserts por día para que, si se guarda el mismo día dos veces
@@ -3313,13 +3308,13 @@ async function deleteFondeoDayCloud(key) {
      guardada es la lista de ejemplo de la primera versión) se usa
      SL_REASONS_DEFAULT. Una lista editada a mano NO se reemplaza sola: se
      avisa y se pregunta. localStorage es solo caché.
-   - Cada SL puede tener varias razones tildadas y UNA principal:
-       fondeo_days.sl_reason        → id de la razón principal
-       fondeo_days.sl_reason_ids    → lista con TODAS las razones tildadas (jsonb)
+   - Cada SL tiene una o más razones, todas valen lo mismo (no hay principal):
+       fondeo_days.sl_reason_ids    → lista con las razones tildadas (jsonb)
        fondeo_days.sl_reason_note   → "Detalle" opcional
+     (la columna vieja fondeo_days.sl_reason, de la "razón principal", ya no se
+     usa: mientras exista se manda vacía; ver supabase/sql/009).
      Todo se guarda por id, así renombrar no rompe nada. Al borrar una razón
-     se les quita a esos SL (si era la principal y había otra tildada, esa
-     pasa a principal; si no queda ninguna, "Sin razón asignada").
+     se les quita a esos SL; si no les queda ninguna, "Sin razón asignada".
    - Las razones solo se muestran si el SL está No estadístico, pero no se
      borran al pasarlo a Estadístico: si vuelve a No estadístico, reaparecen.
    - Mientras no existan las columnas en Supabase (script 008), las razones
@@ -3388,6 +3383,7 @@ const SL_REASONS_V1_MAP = {
 const SLRS = {
   list: null,          // { v, cats: [{ id, name, reasons: [{ id, name }] }] }
   cols: null,          // fondeo_days tiene las columnas de razón: true · false · null (no se sabe)
+  oldMainCol: null,    // existe la columna vieja sl_reason (razón principal, ya no se usa): true · false · null
   listCloud: null,     // user_settings.sl_reasons existe: true · false · null
   listState: '',       // '' · 'saving' · 'saved' · 'error'
   listErr: '',
@@ -3397,7 +3393,7 @@ const SLRS = {
   pendingDays: new Set(), // días con razones cambiadas por la lista (borrar / migrar) que falta escribir en la nube
   chain: Promise.resolve(),
   quickKey: null,
-  pick: null,          // selección en curso del selector: { principal, sel: Set }
+  pick: null,          // selección en curso del selector: { sel: Set }
 };
 
 function slReasonsValid(l) {
@@ -3491,18 +3487,29 @@ async function saveSlReasonsCloud() {
 async function slProbeReasonCols() {
   if (!currentUser) return SLRS.cols;
   try {
-    const { error } = await sb.from('fondeo_days').select('sl_reason,sl_reason_note,sl_reason_ids').eq('user_id', currentUser.id).limit(1);
+    const { error } = await sb.from('fondeo_days').select('sl_reason_note,sl_reason_ids').eq('user_id', currentUser.id).limit(1);
     if (!error) SLRS.cols = true;
     else if (error.code === '42703' || error.code === 'PGRST204' || /sl_reason/.test(error.message || '')) SLRS.cols = false;
   } catch (e) {}
+  await slProbeOldMainCol();
   return SLRS.cols;
+}
+// ¿Existe todavía la columna vieja sl_reason ("razón principal")? Ya no se usa: si existe se manda
+// vacía (para que su regla en la base no choque con la lista), y si se borró no se manda.
+async function slProbeOldMainCol() {
+  if (!currentUser || SLRS.oldMainCol !== null) return;
+  try {
+    const { error } = await sb.from('fondeo_days').select('sl_reason').eq('user_id', currentUser.id).limit(1);
+    if (!error) SLRS.oldMainCol = true;
+    else if (error.code === '42703' || error.code === 'PGRST204' || /sl_reason/.test(error.message || '')) SLRS.oldMainCol = false;
+  } catch (e) {}
 }
 // Agrega las razones a la fila del día solo si las columnas existen (si no, el upsert fallaría entero)
 function slAddReasonCols(row, d) {
   if (SLRS.cols === true) {
-    row.sl_reason       = d.slReason || null;
     row.sl_reason_note  = (d.slReasonNote || '').trim().slice(0, 500) || null;
-    row.sl_reason_ids   = slRawIds(d);          // lista con todas las razones (la principal es sl_reason)
+    row.sl_reason_ids   = slRawIds(d);
+    if (SLRS.oldMainCol === true) row.sl_reason = null;
   }
   return row;
 }
@@ -3520,15 +3527,16 @@ function slReasonOnDaySynced(k) {
 }
 // Al cargar los días de la nube: si las razones todavía no están allá, se usan las de este dispositivo
 async function slReasonAfterCloudLoad(rows) {
-  if (rows.length) SLRS.cols = Object.prototype.hasOwnProperty.call(rows[0], 'sl_reason_ids');
-  else await slProbeReasonCols();
+  if (rows.length) {
+    SLRS.cols = Object.prototype.hasOwnProperty.call(rows[0], 'sl_reason_ids');
+    SLRS.oldMainCol = Object.prototype.hasOwnProperty.call(rows[0], 'sl_reason');
+  } else await slProbeReasonCols();
   let local = {};
   try { local = JSON.parse(localStorage.getItem(FONDEO_KEY) || '{}') || {}; } catch (e) {}
   const uns = slUnsynced();
   Object.keys(_fondeo).forEach(k => {
     const L = local[k];
     if (!L || (SLRS.cols === true && !uns[k])) return;
-    if (L.slReason !== undefined)          _fondeo[k].slReason      = L.slReason ?? null;
     if (L.slReasonNote !== undefined)      _fondeo[k].slReasonNote  = L.slReasonNote || '';
     if (L.slReasonIds !== undefined || L.slReasonExtra !== undefined) _fondeo[k].slReasonIds = slRawIds(L);
   });
@@ -3562,11 +3570,9 @@ function slMigrateDayReasons(oldLists) {
       const to = SL_REASONS_V1_MAP[id];
       return to && cur[to] ? to : null;
     };
-    const conv2 = before.map(conv);                      // principal primero
-    const kept = [...new Set(conv2.filter(Boolean))];
-    const principal = conv2[0] || kept[0] || null;
+    const kept = [...new Set(before.map(conv).filter(Boolean))];
     const fromTxt = before.map(id => oldNames[id] || (cur[id] ? cur[id].r.name : id));
-    slSetReasons(d, principal, kept);
+    slSetReasons(d, kept);
     d.slReasonNote = ('Razón anterior: ' + prev.join(', ') + (d.slReasonNote ? ' · ' + d.slReasonNote : '')).slice(0, 500);
     report.push({ dia: k, antes: fromTxt, despues: slRawIds(d).map(id => cur[id].r.name) });
     SLRS.pendingDays.add(k);
@@ -3589,20 +3595,18 @@ function slAfterDaysLoaded() {
   }
 }
 
-/* ── Modelo: slReasonIds = todas las razones tildadas (ids, en el orden en que se
-   tildaron) · slReason = id de la principal (siempre está en la lista).
-   slRawIds también lee el formato anterior (slReasonExtra = solo secundarias). ── */
+/* ── Modelo: slReasonIds = las razones tildadas (ids). Todas valen lo mismo.
+   slRawIds también lee copias locales de versiones anteriores (slReason + slReasonExtra)
+   cuando todavía no tienen la lista, para no perder razones ya cargadas. ── */
 function slRawIds(d) {
   if (!d) return [];
-  const list = [d.slReason, ...(Array.isArray(d.slReasonIds) ? d.slReasonIds : []), ...(Array.isArray(d.slReasonExtra) ? d.slReasonExtra : [])];
-  return [...new Set(list.filter(x => typeof x === 'string' && x))];      // la principal primero
+  const list = Array.isArray(d.slReasonIds) ? d.slReasonIds
+    : [d.slReason, ...(Array.isArray(d.slReasonExtra) ? d.slReasonExtra : [])];
+  return [...new Set(list.filter(x => typeof x === 'string' && x))];
 }
-function slSetReasons(d, principal, ids) {
-  const all = [...new Set((ids || []).filter(x => typeof x === 'string' && x))];
-  const p = principal && all.includes(principal) ? principal : (all[0] || null);
-  d.slReason = p;
-  d.slReasonIds = all;
-  delete d.slReasonExtra;
+function slSetReasons(d, ids) {
+  d.slReasonIds = [...new Set((ids || []).filter(x => typeof x === 'string' && x))];
+  delete d.slReason; delete d.slReasonExtra;
 }
 
 /* ── Consultas ── */
@@ -3612,15 +3616,14 @@ function slReasonIndex() {
   return m;
 }
 function slReasonInfo(id) { return id ? (slReasonIndex()[id] || null) : null; }
-// Todas las razones vigentes del SL, la principal primero
+// Razones vigentes del SL, en el orden de la lista (por categoría y posición)
 function slDayReasonIds(d) {
   if (!d) return [];
-  const idx = slReasonIndex();
-  return slRawIds(d).filter(id => idx[id]);
+  const pos = {};
+  slPickOrder().forEach((id, i) => { pos[id] = i; });
+  return slRawIds(d).filter(id => id in pos).sort((a, b) => pos[a] - pos[b]);
 }
-function slPrincipalId(d) { return slDayReasonIds(d)[0] || null; }
-function slHasReason(d) { return !!slPrincipalId(d); }
-function slReasonName(d) { const i = slReasonInfo(slPrincipalId(d)); return i ? i.r.name : null; }
+function slHasReason(d) { return slDayReasonIds(d).length > 0; }
 function slIsNoStat(d) { return !!(d && getDayResult(d) === 'sl' && d.slStatus === 'no_estadistico'); }
 function slReasonUsage() {
   const n = {};
@@ -3630,7 +3633,7 @@ function slReasonUsage() {
   });
   return n;
 }
-// Texto corto: "Principal · Otra +2" (la principal primero; desde la tercera se resume en "+N")
+// Texto corto: "Razón · Otra +2" (en el orden de la lista; desde la tercera se resume en "+N")
 const SL_REASON_LINE_MAX = 2;
 function slReasonSummaryHTML(d) {
   const ids = slDayReasonIds(d);
@@ -3708,7 +3711,7 @@ function slReasonBarNoteSave() {
   slSaveReason(k);
 }
 
-/* ── Selector de razones (selección múltiple + principal) ──
+/* ── Selector de razones (selección múltiple; todas valen lo mismo) ──
    Se abre desde el modal del día, la pantalla Repaso SL y las tarjetas de la
    derecha. Categorías como separadores, en el orden de la lista. */
 function slPickRender() {
@@ -3719,40 +3722,30 @@ function slPickRender() {
     if (!c.reasons.length) return;
     h += '<div class="slx-pick-cat">' + escapeHtml(c.name) + '</div>';
     c.reasons.forEach(r => {
-      const on = s.sel.has(r.id), pr = s.principal === r.id;
-      h += '<div class="slx-pick-row' + (on ? ' on' : '') + (pr ? ' main' : '') + '">' +
+      const on = s.sel.has(r.id);
+      h += '<div class="slx-pick-row' + (on ? ' on' : '') + '">' +
         '<label class="slx-pick-lbl"><input type="checkbox" data-id="' + escapeHtml(r.id) + '"' + (on ? ' checked' : '') +
           ' onchange="slPickToggle(\'' + r.id + '\')"><span>' + escapeHtml(r.name) + '</span></label>' +
-        (on ? '<button type="button" class="slx-pick-main' + (pr ? ' active' : '') + '" aria-pressed="' + pr + '" data-id="' + escapeHtml(r.id) + '"' +
-          ' onclick="slPickPrincipal(\'' + r.id + '\')">' + (pr ? 'Principal' : 'Hacer principal') + '</button>' : '') +
       '</div>';
     });
   });
   el.innerHTML = h || '<div class="ns-empty">No hay razones cargadas. Agregalas en Configurar Journal → Razones de SL.</div>';
   const n = s.sel.size;
   document.getElementById('slqCount').textContent = !n ? 'Ninguna tildada: queda como "Sin razón asignada"'
-    : n + (n === 1 ? ' razón tildada' : ' razones tildadas') + ' · principal: ' + slReasonInfo(s.principal).r.name;
+    : n + (n === 1 ? ' razón tildada' : ' razones tildadas');
 }
 function slPickOrder() { return SLRS.list.cats.flatMap(c => c.reasons.map(r => r.id)); }
 function slPickToggle(id) {
   const s = SLRS.pick;
-  if (s.sel.has(id)) {
-    s.sel.delete(id);
-    if (s.principal === id) s.principal = slPickOrder().find(x => s.sel.has(x)) || null;   // la principal pasa a la primera tildada
-  } else {
-    s.sel.add(id);
-    if (!s.principal) s.principal = id;
-  }
+  if (s.sel.has(id)) s.sel.delete(id); else s.sel.add(id);
   slPickRender();
 }
-function slPickPrincipal(id) { SLRS.pick.sel.add(id); SLRS.pick.principal = id; slPickRender(); }
 
 function openSlReasonQuick(k) {
   if (!k) return;
   const d = getDayFondeo(k);
   SLRS.quickKey = k;
-  const ids = slDayReasonIds(d);
-  SLRS.pick = { principal: ids[0] || null, sel: new Set(ids) };
+  SLRS.pick = { sel: new Set(slDayReasonIds(d)) };
   document.getElementById('slqDay').innerHTML = '<b>' + slDateLabel(k) + ' ' + parseKey(k).y + '</b> · <span style="color:var(--red);font-weight:700">' + slAmountText(d) + '</span>';
   slPickRender();
   document.getElementById('slqNote').value = d.slReasonNote || '';
@@ -3771,7 +3764,7 @@ async function saveSlReasonQuick() {
   if (!k || !SLRS.pick) return;
   const d = getDayFondeo(k);
   const s = SLRS.pick;
-  slSetReasons(d, s.principal, [...s.sel]);         // en el orden en que se tildaron
+  slSetReasons(d, slPickOrder().filter(id => s.sel.has(id)));   // en el orden de la lista
   d.slReasonNote = document.getElementById('slqNote').value.trim().slice(0, 500);
   if (slHasReason(d) && SLRS.warnBar === k) SLRS.warnBar = null;
   if (typeof SLR !== 'undefined' && slHasReason(d)) delete SLR.warnR[k];
@@ -3958,8 +3951,8 @@ function slCfgMoveReasonTo(id, catId) {
   SLRS.list.cats[ci].reasons.push(r);
   slReasonsCommit();
 }
-// Se les quitan las razones borradas a los SL. Si era la principal y había otra tildada,
-// esa pasa a principal; si no queda ninguna, el SL queda "Sin razón asignada".
+// Se les quitan las razones borradas a los SL; si no les queda ninguna, quedan
+// como "Sin razón asignada".
 function slReassignDeleted(ids) {
   let n = 0, none = 0;
   Object.keys(_fondeo).forEach(k => {
@@ -3968,7 +3961,7 @@ function slReassignDeleted(ids) {
     const all = slRawIds(d);
     if (!all.some(id => ids.includes(id))) return;
     const rest = [...new Set(all.filter(id => !ids.includes(id)))];
-    slSetReasons(d, rest[0] || null, rest);
+    slSetReasons(d, rest);
     if (!rest.length) none++;
     SLRS.pendingDays.add(k); n++;
   });
@@ -3986,7 +3979,7 @@ function slAffectedText(n, empty) {
   if (!n) return 'Ningún SL la tiene asignada.';
   return n + (n === 1 ? ' SL la tiene tildada' : ' SL la tienen tildada') + ' y se le' + (n === 1 ? '' : 's') + ' va a quitar. ' +
     (empty ? empty + (empty === 1 ? ' va a quedar como "Sin razón asignada" (no tiene otra razón).' : ' van a quedar como "Sin razón asignada" (no tienen otra razón).')
-           : 'Todos tienen otra razón tildada, que pasa a ser la principal si hace falta.');
+           : 'Todos tienen otra razón tildada.');
 }
 function slCfgDeleteReason(id) {
   const p = slCfgFindReason(id);
@@ -4522,7 +4515,6 @@ function _resetDayFields(d) {
   d.contextNote        = '';
   d.estrategiaCumplida = null;
   d.slStatus           = null;
-  d.slReason           = null;
   d.slReasonNote       = '';
   d.slReasonIds        = [];
   d.reviewed           = false;
@@ -5629,7 +5621,6 @@ function saveFondeoData() {
           missedOps:          (d.missedOps||[]).map(op=>({id:op.id, type:op.type})),
           estrategiaCumplida: d.estrategiaCumplida ?? null,
           slStatus:           d.slStatus ?? null,
-          slReason:           d.slReason ?? null,
           slReasonNote:       d.slReasonNote || '',
           slReasonIds:        slRawIds(d),
           reviewed:           d.reviewed || false,
@@ -5692,7 +5683,6 @@ function loadFondeoDataLocal() {
           missedOps:          mo,
           estrategiaCumplida: d.estrategiaCumplida ?? null,
           slStatus:           d.slStatus ?? null,
-          slReason:           d.slReason ?? null,
           slReasonNote:       d.slReasonNote || '',
           slReasonIds:        slRawIds(d),
           reviewed:           d.reviewed || false,
@@ -5736,9 +5726,8 @@ function getDayFondeo(k) {
   if (!d.missedOps)                       d.missedOps  = [];
   if (d.estrategiaCumplida === undefined) d.estrategiaCumplida = null;
   if (d.slStatus === undefined)           d.slStatus = null;
-  if (d.slReason === undefined)           d.slReason = null;       // id de la razón (se conserva aunque pase a Estadístico)
   if (d.slReasonNote === undefined)       d.slReasonNote = '';
-  if (!Array.isArray(d.slReasonIds) || d.slReasonExtra) { d.slReasonIds = slRawIds(d); delete d.slReasonExtra; }   // todas las razones (ids); slReason = la principal
+  if (!Array.isArray(d.slReasonIds) || 'slReason' in d || d.slReasonExtra) slSetReasons(d, slRawIds(d));   // razones (ids); se conservan aunque pase a Estadístico
   if (d.reviewed === undefined)           d.reviewed = false;
   d.contextPhotos = (d.contextPhotos || []).map(p => ({...p, data: p.data || imgCache[p.imgId] || null}));
   d.photos        = (d.photos || []).map(p => ({...p, data: p.data || imgCache[p.imgId] || null}));
@@ -10463,20 +10452,14 @@ function anMissTrades(src, keys) {
    - Solo la cuenta real activa (si hay una): días dentro de sus fechas.
    - SL = día con resultado principal SL. Estadístico / No estadístico =
      slStatus; los SL sin clasificar se cuentan aparte en el total.
-   - Cada SL puede tener varias razones y una principal. Interruptor
-     "Todas las razones | Solo la principal" (por defecto Todas):
-       · Todas: el SL cuenta una vez en CADA razón que tiene, y una sola vez
-         por categoría aunque tenga varias razones de la misma. El monto
-         perdido es la suma de los SL que la tienen (puede repetirse entre
-         razones). Los % no suman 100.
-       · Solo la principal: cada SL cuenta solo en su razón principal; los %
-         suman 100 y los montos suman el total perdido en SL con razón.
-     El % de cada barra es sobre los SL No estadísticos CON razón (los "Sin
-     razón asignada" van aparte y no entran en ese total).
+   - Cada SL tiene una o más razones, todas valen lo mismo: cuenta una vez en
+     CADA razón que tiene, y una sola vez por categoría aunque tenga varias
+     razones de la misma. El monto perdido es la suma de los SL que la tienen
+     (puede repetirse entre razones). Los % no suman 100: son sobre los SL No
+     estadísticos CON razón ("Sin razón asignada" va aparte).
    - Combinaciones: conjunto exacto de razones de un SL (el orden no importa),
      solo las que se repiten en 2 o más SL. */
 AN.slrMode = 'count';      // 'count' | 'loss'
-AN.slrScope = 'all';       // 'all' (Todas las razones) | 'main' (Solo la principal)
 AN.slrCat = null;          // categoría abierta
 AN.slrReason = null;       // razón abierta (lista de días)
 AN.slrLast = null;         // último cálculo (para abrir días / asignar razones)
@@ -10489,15 +10472,13 @@ function anSlAccountScope(keys) {
 function slReasonStats(keys, store) {
   store = store || _fondeo;
   const idx = slReasonIndex();
-  const order = {};
-  slPickOrder().forEach((id, i) => { order[id] = i; });
   const agg = () => ({ n: 0, loss: 0, keys: [] });
   const add = (g, k, pl) => { g.n++; g.loss += pl; g.keys.push(k); };
   const out = { total: 0, stat: 0, nostat: 0, unclass: 0, nostatLoss: 0, withReason: 0, withReasonLoss: 0, multi: 0,
                 cats: [], combos: [], none: Object.assign({ id: '__none', name: 'Sin razón asignada' }, agg()) };
   const cm = new Map(), combos = new Map();
-  SLRS.list.cats.forEach(c => cm.set(c.id, { id: c.id, name: c.name, all: agg(), main: agg(),
-    reasons: c.reasons.map(r => ({ id: r.id, name: r.name, all: agg(), main: agg() })) }));
+  SLRS.list.cats.forEach(c => cm.set(c.id, Object.assign({ id: c.id, name: c.name,
+    reasons: c.reasons.map(r => Object.assign({ id: r.id, name: r.name }, agg())) }, agg())));
   keys.forEach(k => {
     const d = store[k];
     if (!d || getDayResult(d) !== 'sl') return;
@@ -10506,21 +10487,19 @@ function slReasonStats(keys, store) {
     if (d.slStatus !== 'no_estadistico') { out.unclass++; return; }
     const pl = getDayPL(d) || 0;
     out.nostat++; out.nostatLoss += pl;
-    const ids = slDayReasonIds(d);              // vigentes, la principal primero
+    const ids = slDayReasonIds(d);              // vigentes, en el orden de la lista
     if (!ids.length) { add(out.none, k, pl); return; }
     out.withReason++; out.withReasonLoss += pl;
     const catsHit = new Set();
-    ids.forEach((id, i) => {
-      const c = cm.get(idx[id].c.id), r = c.reasons.find(x => x.id === id);
-      add(r.all, k, pl);
-      if (!catsHit.has(c.id)) { catsHit.add(c.id); add(c.all, k, pl); }    // una vez por categoría
-      if (i === 0) { add(r.main, k, pl); add(c.main, k, pl); }
+    ids.forEach(id => {
+      const c = cm.get(idx[id].c.id);
+      add(c.reasons.find(x => x.id === id), k, pl);
+      if (!catsHit.has(c.id)) { catsHit.add(c.id); add(c, k, pl); }    // una vez por categoría
     });
     if (ids.length > 1) {
       out.multi++;
-      const sorted = ids.slice().sort((a, b) => order[a] - order[b]);
-      const key = sorted.join('|');
-      if (!combos.has(key)) combos.set(key, Object.assign({ ids: sorted }, agg()));
+      const key = ids.join('|');                // ids ya ordenados: el orden en que se tildaron no importa
+      if (!combos.has(key)) combos.set(key, Object.assign({ ids }, agg()));
       add(combos.get(key), k, pl);
     }
   });
@@ -10528,28 +10507,23 @@ function slReasonStats(keys, store) {
   out.combos = [...combos.values()].filter(c => c.n >= 2).sort((a, b) => (b.n - a.n) || (a.loss - b.loss)).slice(0, 3);
   return out;
 }
-function anSlrSort(list, mode, scope) {
-  return list.slice().sort((a, b) => {
-    const A = a[scope], B = b[scope];
-    return mode === 'loss' ? (A.loss - B.loss) || (B.n - A.n) : (B.n - A.n) || (A.loss - B.loss);
-  });
+function anSlrSort(list, mode) {
+  return list.slice().sort((a, b) => mode === 'loss' ? (a.loss - b.loss) || (b.n - a.n) : (b.n - a.n) || (a.loss - b.loss));
 }
 function anSlrPeriodLabel(src) {
   return AN.filter === 'week' ? 'Últimos 7 días' : AN.filter === 'month' ? MONTHS[src.m] + ' ' + src.y
        : AN.filter === 'year' ? 'Año ' + src.y : 'Todo';
 }
-function anSlrTop(st, scope) {
+// La que más aparece (a igual cantidad, la de mayor pérdida)
+function anSlrTopOf(list) {
   let best = null;
-  st.cats.forEach(c => c.reasons.forEach(r => {
-    const g = r[scope];
-    if (g.n && (!best || g.n > best.g.n || (g.n === best.g.n && g.loss < best.g.loss))) best = { r, g };
-  }));
+  list.forEach(g => { if (g.n && (!best || g.n > best.n || (g.n === best.n && g.loss < best.loss))) best = g; });
   return best;
 }
 function anSlReasonsHTML(src, periodKeys) {
   const scopeAcc = anSlAccountScope(periodKeys);
   const st = slReasonStats(scopeAcc.keys);
-  const mode = AN.slrMode, sc = AN.slrScope;
+  const mode = AN.slrMode;
   // vs mes anterior (solo con el filtro Mes)
   let prev = null, prevNA = false;
   const withDiff = AN.filter === 'month';
@@ -10563,14 +10537,13 @@ function anSlReasonsHTML(src, periodKeys) {
   const prevOf = (id, isCat) => {
     if (!prev) return null;
     if (id === '__none') return prev.none.n;
-    if (isCat) { const c = prev.cats.find(x => x.id === id); return c ? c[sc].n : 0; }
-    for (const c of prev.cats) { const r = c.reasons.find(x => x.id === id); if (r) return r[sc].n; }
+    if (isCat) { const c = prev.cats.find(x => x.id === id); return c ? c.n : 0; }
+    for (const c of prev.cats) { const r = c.reasons.find(x => x.id === id); if (r) return r.n; }
     return 0;
   };
   AN.slrLast = { st, label: anSlrPeriodLabel(src) };
-  const G = g => g.id === '__none' ? g : g[sc];
-  const val = g => mode === 'loss' ? -G(g).loss : G(g).n;
-  const cats = anSlrSort(st.cats.filter(c => c[sc].n > 0 || (prev && prevOf(c.id, true) > 0)), mode, sc);
+  const val = g => mode === 'loss' ? -g.loss : g.n;
+  const cats = anSlrSort(st.cats.filter(c => c.n > 0 || (prev && prevOf(c.id, true) > 0)), mode);
   const max = Math.max(0, ...cats.map(val), val(st.none));
   const pct = n => st.withReason ? anPct(n / st.withReason * 100) : '—';
   const diffCell = (id, isCat, n) => {
@@ -10581,45 +10554,42 @@ function anSlReasonsHTML(src, periodKeys) {
       '<small class="an-slr-u">vs ant. </small>' + (d > 0 ? '+' + d : d < 0 ? '−' + Math.abs(d) : '=') + '</span>';
   };
   const row = (g, opts) => {
-    const v = G(g);
     const w = max > 0 ? Math.max(val(g) > 0 ? 1.5 : 0, val(g) / max * 100) : 0;
     const tag = opts.static ? 'div' : 'button';
     return '<' + tag + (opts.static ? '' : ' type="button" onclick="' + opts.click + '" aria-expanded="' + !!opts.open + '"') +
       ' class="an-slr-row' + (opts.cls ? ' ' + opts.cls : '') + (opts.open ? ' open' : '') + '">' +
       '<span class="an-slr-name">' + (opts.static ? '' : '<span class="an-slr-caret">▸</span>') + '<span>' + anEsc(g.name) + '</span></span>' +
       '<span class="an-slr-track"><span class="an-slr-fill" style="width:' + w + '%"></span></span>' +
-      '<span>' + v.n + '<small class="an-slr-u"> SL</small></span>' +
-      '<span class="an-slr-pct">' + (opts.static ? '—' : pct(v.n)) + '</span>' +
-      '<span class="an-slr-loss">' + (v.n ? anFull(v.loss, true) : '—') + '</span>' +
-      diffCell(g.id, opts.isCat, v.n) +
+      '<span>' + g.n + '<small class="an-slr-u"> SL</small></span>' +
+      '<span class="an-slr-pct">' + (opts.static ? '—' : pct(g.n)) + '</span>' +
+      '<span class="an-slr-loss">' + (g.n ? anFull(g.loss, true) : '—') + '</span>' +
+      diffCell(g.id, opts.isCat, g.n) +
     '</' + tag + '>';
   };
-  const dayList = r => '<div class="an-slr-days">' + r[sc].keys.slice().sort().reverse().map(k => {
+  const dayList = r => '<div class="an-slr-days">' + r.keys.slice().sort().reverse().map(k => {
     const d = _fondeo[k], note = (d.slReasonNote || '').trim();
-    const isMain = slPrincipalId(d) === r.id;
     return '<button type="button" class="an-slr-day" onclick="anSlrOpenDay(\'' + r.id + '\',\'' + k + '\')">' +
-      '<span class="an-slr-day-date">' + anDateLong(k) + '<span class="an-slr-tag">' + (isMain ? 'principal' : 'secundaria') + '</span></span>' +
+      '<span class="an-slr-day-date">' + anDateLong(k) + '</span>' +
       '<span class="an-slr-day-amt">' + anFull(getDayPL(d), true) + '</span>' +
       '<span class="an-slr-day-note' + (note ? '' : ' dim') + '">' + (note ? anEsc(note) : 'Sin detalle') + '</span></button>';
   }).join('') + '</div>';
   const seg = (cur, opts, fn, label) => '<div class="an-seg" role="tablist" aria-label="' + label + '">' +
     opts.map(([v, l]) => '<button type="button" class="' + (cur === v ? 'active' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + l + '</button>').join('') + '</div>';
 
-  const topMain = anSlrTop(st, 'main'), topAll = anSlrTop(st, 'all');
+  const topReason = anSlrTopOf(st.cats.flatMap(c => c.reasons)), topCat = anSlrTopOf(st.cats);
   const sharePct = n => st.total ? anPct(n / st.total * 100) : '—';
   let h = '<div class="an-card an-slr' + (withDiff ? ' with-diff' : '') + '">' +
     '<div class="an-slr-head"><div><div class="an-lbl">Razones de SL</div>' +
       '<div class="an-slr-scope">' + (scopeAcc.acc ? 'Cuenta real activa: ' + anEsc(accountDisplayName(scopeAcc.acc)) : 'Cuenta real') + ' · ' + anEsc(AN.slrLast.label) + '</div></div>' +
-      seg(sc, [['all', 'Todas las razones'], ['main', 'Solo la principal']], 'setAnSlrScope', 'Qué razones contar') +
     '</div>' +
     '<div class="an-slr-sum">' +
       anCell('Total de SL', String(st.total), 'an-zero', st.unclass ? st.unclass + ' sin clasificar' : 'en el período') +
       anCell('Estadísticos', String(st.stat), 'an-zero', sharePct(st.stat) + ' · sin error') +
       anCell('No estadísticos', String(st.nostat), st.nostat ? 'an-neg' : 'an-zero', sharePct(st.nostat) + (st.nostat ? ' · ' + anFull(st.nostatLoss, true) : '')) +
     '</div>';
-  if (topMain) h += '<div class="an-slr-main">Tu razón principal más frecuente: <b>' + anEsc(topMain.r.name) + '</b> ' +
-    '<span class="an-mono">(' + topMain.g.n + ' SL · ' + pct(topMain.g.n) + ')</span>' +
-    (topAll ? '<div class="an-slr-main2">Razón que más aparece: <b>' + anEsc(topAll.r.name) + '</b> <span class="an-mono">(' + topAll.g.n + ' SL)</span></div>' : '') +
+  if (topReason) h += '<div class="an-slr-main">Razón que más aparece: <b>' + anEsc(topReason.name) + '</b> ' +
+    '<span class="an-mono">(' + topReason.n + ' SL · ' + pct(topReason.n) + ')</span>' +
+    (topCat ? '<div class="an-slr-main2">Categoría que más aparece: <b>' + anEsc(topCat.name) + '</b> <span class="an-mono">(' + topCat.n + ' SL · ' + pct(topCat.n) + ')</span></div>' : '') +
     '</div>';
 
   if (!cats.length) {
@@ -10632,18 +10602,16 @@ function anSlReasonsHTML(src, periodKeys) {
         (withDiff ? '<span>vs mes ant.</span>' : '') + '</div>';
     cats.forEach((c, i) => {
       const open = AN.slrCat === c.id;
-      h += row(c, { click: 'anSlrToggleCat(\'' + c.id + '\')', open, isCat: true, cls: i === 0 && c[sc].n > 0 ? 'top' : '' });
+      h += row(c, { click: 'anSlrToggleCat(\'' + c.id + '\')', open, isCat: true, cls: i === 0 && c.n > 0 ? 'top' : '' });
       if (!open) return;
-      anSlrSort(c.reasons.filter(r => r[sc].n > 0 || (prev && prevOf(r.id, false) > 0)), mode, sc).forEach(r => {
+      anSlrSort(c.reasons.filter(r => r.n > 0 || (prev && prevOf(r.id, false) > 0)), mode).forEach(r => {
         const ro = AN.slrReason === r.id;
         h += row(r, { click: 'anSlrToggleReason(\'' + r.id + '\')', open: ro, cls: 'sub' });
-        if (ro && r[sc].keys.length) h += dayList(r);
+        if (ro && r.keys.length) h += dayList(r);
       });
     });
     h += '</div>';
-    h += '<div class="an-slr-note">' + (sc === 'all'
-      ? 'Un SL puede tener más de una razón, por eso los porcentajes no suman 100%.'
-      : 'Cada SL cuenta solo en su razón principal: los porcentajes suman 100% y los montos, el total perdido en SL con razón.') + '</div>';
+    h += '<div class="an-slr-note">Un SL puede tener más de una razón, por eso los porcentajes no suman 100%.</div>';
   }
   if (st.none.n) {
     h += '<div class="an-slr-none">' + row(st.none, { static: true, isCat: true }) +
@@ -10669,7 +10637,6 @@ function anSlReasonsSafe(mode, src, keys) {
   try { return anSlReasonsHTML(src, keys); } catch (e) { console.error('Razones de SL:', e); return ''; }
 }
 function setAnSlrMode(m) { AN.slrMode = m; renderAnalytics('fondeo'); }
-function setAnSlrScope(s) { AN.slrScope = s; renderAnalytics('fondeo'); }
 function anSlrOpenCombo(i) {
   const c = AN.slrLast && AN.slrLast.st.combos[i];
   if (!c) return;
@@ -10682,7 +10649,7 @@ function anSlrToggleReason(id) { AN.slrReason = AN.slrReason === id ? null : id;
 function anSlrOpenDay(reasonId, k) {
   let keys = [k];
   const st = AN.slrLast && AN.slrLast.st;
-  if (st) st.cats.forEach(c => c.reasons.forEach(r => { if (r.id === reasonId) keys = r[AN.slrScope].keys.slice().sort().reverse(); }));
+  if (st) st.cats.forEach(c => c.reasons.forEach(r => { if (r.id === reasonId) keys = r.keys.slice().sort().reverse(); }));
   repasoNavCtx = { keys, idx: Math.max(0, keys.indexOf(k)) };   // SL anterior / siguiente recorre los días de esa razón
   openRepasoModalAt(repasoNavCtx.idx);
 }

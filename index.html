@@ -1538,6 +1538,11 @@ body::before{
   background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .slr-date{font-size:13px;font-weight:700;color:var(--t1);white-space:nowrap}
 .slr-amt{font-size:14px;font-weight:800;color:var(--red);white-space:nowrap}
+/* BE No estadístico en la lista "No estadísticos": etiqueta "BE" y resultado 0 en el amarillo del BE */
+.slr-amt.be{color:var(--yellow)}
+.slr-be-tag{display:inline-block;margin-left:6px;vertical-align:1px;font-size:9.5px;font-weight:800;letter-spacing:.4px;line-height:1;
+  color:var(--yellow);border:1px solid color-mix(in srgb,var(--yellow) 45%,transparent);border-radius:4px;padding:2px 4px}
+.slr-has-be .slr-row{grid-template-columns:124px 70px minmax(0,1fr) auto}
 .slr-tags{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
 .slr-tag{font-size:10.5px;font-weight:700;color:var(--t2);border:1px solid var(--border);border-radius:5px;padding:2px 6px;white-space:nowrap}
 .slr-ctrls{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
@@ -1600,7 +1605,7 @@ body::before{
   .slr-modal .modal-head{flex-wrap:wrap}
   .slr-counters{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
   .slr-body{padding:4px 12px 16px}
-  .slr-row{grid-template-columns:auto auto minmax(0,1fr)}
+  .slr-row,.slr-has-be .slr-row{grid-template-columns:auto auto minmax(0,1fr)}
   .slr-ctrls{grid-column:1/-1;justify-content:flex-start}
   .slr-msg{justify-content:flex-start}
   .repaso-nav-btn{padding:0 9px;font-size:11px}
@@ -1910,16 +1915,18 @@ body::before{
   --sl-color-noest:var(--red);     /* Repaso SL · No estadísticos */
   --sl-color-curr:#6EA8FF;         /* SL del mes actual */
   --sl-color-prev:#A78BFA;         /* SL del mes anterior */
+  --sl-color-nose:var(--yellow);   /* No sé si cumplí (mismo ámbar que "No sé / Dudoso" en Estadísticas) */
   --sl-tint:5%;                    /* cuánto se tiñe el fondo de la tarjeta */
 }
 .slc-noest{--slc-accent:var(--sl-color-noest)}
 .slc-curr{--slc-accent:var(--sl-color-curr)}
 .slc-prev{--slc-accent:var(--sl-color-prev)}
-.slc-card:is(.slc-noest,.slc-curr,.slc-prev){border-left:2px solid var(--slc-accent);
+.slc-nose{--slc-accent:var(--sl-color-nose)}
+.slc-card:is(.slc-noest,.slc-curr,.slc-prev,.slc-nose){border-left:2px solid var(--slc-accent);
   background:color-mix(in srgb,var(--slc-accent) var(--sl-tint),var(--panel-bg))}
-.slc-card:is(.slc-noest,.slc-curr,.slc-prev) .ns-title{color:var(--slc-accent)}
-.slc-card:is(.slc-noest,.slc-curr,.slc-prev) .ns-all-btn{border-color:color-mix(in srgb,var(--slc-accent) 35%,var(--border))}
-.slc-card:is(.slc-noest,.slc-curr,.slc-prev) .ns-all-btn:hover{border-color:var(--slc-accent)}
+.slc-card:is(.slc-noest,.slc-curr,.slc-prev,.slc-nose) .ns-title{color:var(--slc-accent)}
+.slc-card:is(.slc-noest,.slc-curr,.slc-prev,.slc-nose) .ns-all-btn{border-color:color-mix(in srgb,var(--slc-accent) 35%,var(--border))}
+.slc-card:is(.slc-noest,.slc-curr,.slc-prev,.slc-nose) .ns-all-btn:hover{border-color:var(--slc-accent)}
 /* Aviso "Terminaste [mes]…" con el violeta de su tarjeta */
 .slc-prev .slm-alert-msg{background:color-mix(in srgb,var(--slc-accent) 10%,transparent);border-color:color-mix(in srgb,var(--slc-accent) 50%,transparent)}
 .slc-prev .slm-alert-msg:hover{border-color:var(--slc-accent)}
@@ -1931,8 +1938,9 @@ body::before{
 .slr-acc-curr{--slr-accent:var(--sl-color-curr)}
 .slr-acc-prev{--slr-accent:var(--sl-color-prev)}
 .slr-acc-noest{--slr-accent:var(--sl-color-noest)}
-.slr-modal:is(.slr-acc-curr,.slr-acc-prev,.slr-acc-noest) .modal-head{box-shadow:inset 0 2px 0 var(--slr-accent)}
-.slr-modal:is(.slr-acc-curr,.slr-acc-prev,.slr-acc-noest) :is(.modal-date,.slr-month){color:var(--slr-accent)}
+.slr-acc-nose{--slr-accent:var(--sl-color-nose)}
+.slr-modal:is(.slr-acc-curr,.slr-acc-prev,.slr-acc-noest,.slr-acc-nose) .modal-head{box-shadow:inset 0 2px 0 var(--slr-accent)}
+.slr-modal:is(.slr-acc-curr,.slr-acc-prev,.slr-acc-noest,.slr-acc-nose) :is(.modal-date,.slr-month){color:var(--slr-accent)}
 .slr-block-title.slr-bt-curr{color:var(--sl-color-curr)}
 .slr-block-title.slr-bt-prev{color:var(--sl-color-prev)}
 
@@ -2832,7 +2840,7 @@ body::before{
     </div>
     <!-- Razón del SL: solo visible si el SL está marcado No estadístico (lo maneja updateSlReasonBar) -->
     <div class="slx-bar" id="slReasonBar" style="display:none">
-      <span class="slx-lbl">Razón del SL</span>
+      <span class="slx-lbl" id="slReasonBarLbl">Razón del SL</span>
       <span id="slReasonBarPick"></span>
       <input class="slx-note" id="slReasonBarNote" type="text" maxlength="500" placeholder="Detalle (opcional)" autocomplete="off"
         oninput="slReasonBarNoteInput()" onchange="slReasonBarNoteSave()">
@@ -3625,6 +3633,12 @@ function slDayReasonIds(d) {
 }
 function slHasReason(d) { return slDayReasonIds(d).length > 0; }
 function slIsNoStat(d) { return !!(d && getDayResult(d) === 'sl' && d.slStatus === 'no_estadistico'); }
+/* BE (resultado 0, la misma definición que las estadísticas: getDayResult === 'be').
+   Usa los mismos campos que el SL (slStatus, reviewed, slReasonIds, slReasonNote), pero
+   marcarlo es opcional: un BE sin clasificar no genera pendientes ni avisos, y sus
+   razones son opcionales. Solo entra en "Repaso SL · No estadísticos" si es No estadístico. */
+function slIsBE(d) { return !!(d && getDayResult(d) === 'be'); }
+function slIsNoStatAny(d) { return slIsNoStat(d) || !!(slIsBE(d) && d.slStatus === 'no_estadistico'); }
 function slReasonUsage() {
   const n = {};
   Object.keys(_fondeo).forEach(k => {
@@ -3691,9 +3705,10 @@ function updateSlReasonBar() {
   const k = currentFondeoKey;
   const open = document.getElementById('fondeoModal').classList.contains('open');
   const d = k && _fondeo[k];
-  const show = !!(open && slIsNoStat(d));
+  const show = !!(open && slIsNoStatAny(d));
   bar.style.display = show ? 'flex' : 'none';
   if (!show) { if (SLRS.warnBar && SLRS.warnBar !== k) SLRS.warnBar = null; return; }
+  document.getElementById('slReasonBarLbl').textContent = slIsBE(d) ? 'Razón del BE' : 'Razón del SL';
   document.getElementById('slReasonBarPick').innerHTML = slReasonTriggerHTML(k, d);
   const note = document.getElementById('slReasonBarNote');
   if (document.activeElement !== note) note.value = d.slReasonNote || '';
@@ -3746,7 +3761,7 @@ function openSlReasonQuick(k) {
   const d = getDayFondeo(k);
   SLRS.quickKey = k;
   SLRS.pick = { sel: new Set(slDayReasonIds(d)) };
-  document.getElementById('slqDay').innerHTML = '<b>' + slDateLabel(k) + ' ' + parseKey(k).y + '</b> · <span style="color:var(--red);font-weight:700">' + slAmountText(d) + '</span>';
+  document.getElementById('slqDay').innerHTML = '<b>' + slDateLabel(k) + ' ' + parseKey(k).y + '</b> · <span style="color:var(' + (slIsBE(d) ? '--yellow' : '--red') + ');font-weight:700">' + slAmountText(d) + '</span>';
   slPickRender();
   document.getElementById('slqNote').value = d.slReasonNote || '';
   document.getElementById('slqError').innerHTML = slReasonErrHTML(k, 'saveSlReasonQuick()');
@@ -5857,8 +5872,8 @@ function renderFondeoCal() {
       rvEl.className = 'p-reviewed-mark'; rvEl.textContent = '✔';
       el.appendChild(rvEl);
     }
-    // SL revisado → etiqueta "Estadístico" / "No estadístico" arriba a la derecha
-    if (!isWeekend && dr === 'sl' && data.reviewed &&
+    // SL revisado (o BE marcado) → etiqueta "Estadístico" / "No estadístico" arriba a la derecha
+    if (!isWeekend && ((dr === 'sl' && data.reviewed) || dr === 'be') &&
         (data.slStatus === 'estadistico' || data.slStatus === 'no_estadistico')) {
       const ns = data.slStatus === 'no_estadistico';
       const tagEl = document.createElement('div');
@@ -8082,9 +8097,10 @@ function renderSlAlerts() {
   // El aviso "Mensual" ya no se muestra acá: lo reemplaza la tarjeta del mes
   // anterior resaltada ("Terminaste [mes]. Revisá los Stop Loss que tuviste.").
   // Columna derecha (de arriba abajo): aviso Semanal, "Repaso SL · No estadísticos",
+  // SL del mes actual, SL del mes anterior y "No sé si cumplí" (mes actual).
   // SL del mes actual y SL del mes anterior. En celular se dibujan en #fRepasoNsMobile
   // (al final, después de PNLS + riesgo); nunca en los dos lugares a la vez.
-  const cards = slNoStatCardHTML() + slMonthCardHTML(0) + slMonthCardHTML(-1);
+  const cards = slNoStatCardHTML() + slMonthCardHTML(0) + slMonthCardHTML(-1) + slNoSeCardHTML();
   const mobile = SL_MOBILE_MQ.matches;
   const mob = document.getElementById('fRepasoNsMobile');
   el.innerHTML = html + (mobile ? '' : cards);
@@ -8192,16 +8208,17 @@ function slNoStatKeys() {
   return [0, -1].map(off => {
     const d = new Date(t.getFullYear(), t.getMonth() + off, 1);
     const y = d.getFullYear(), m = d.getMonth();
-    return { y, m, keys: slKeysInMonth(y, m).filter(k => _fondeo[k].slStatus === 'no_estadistico').sort().reverse() };
+    // SL y BE marcados No estadístico (los BE sin marcar o Estadísticos no entran)
+    return { y, m, keys: getMonthKeys(y, m).filter(k => slIsNoStatAny(_fondeo[k])).sort().reverse() };
   });
 }
 function slNoStatCardHTML() {
   const months = slNoStatKeys();
   const all = months.flatMap(g => g.keys);
   const unrev = all.filter(k => !_fondeo[k].reviewed).length;
-  const noReason = all.filter(k => !slHasReason(_fondeo[k])).length;
+  const noReason = all.filter(k => slIsNoStat(_fondeo[k]) && !slHasReason(_fondeo[k])).length;   // en BE la razón es opcional
   let h = '<div class="ns-card slc-card slc-noest"><div class="ns-title">Repaso SL · No estadísticos</div>';
-  if (!all.length) return h + '<div class="ns-empty">No hay SL no estadísticos en este mes ni en el anterior</div></div>';
+  if (!all.length) return h + '<div class="ns-empty">No hay SL ni BE no estadísticos en este mes ni en el anterior</div></div>';
   return h + slCountersHTML([
     [months[0].keys.length, MONTHS[months[0].m], months[0].keys.length ? 'neg' : ''],
     [months[1].keys.length, MONTHS[months[1].m], months[1].keys.length ? 'neg' : ''],
@@ -8210,11 +8227,66 @@ function slNoStatCardHTML() {
   ]) +
   '<button type="button" class="ns-all-btn" onclick="openSlReviewNoStat()">Ver todos</button></div>';
 }
+/* ── Tarjeta "No sé si cumplí · [mes actual]" ───────────────────
+   SL del mes real de hoy (no el del calendario) con "No sé / Dudoso" en
+   "¿Cumplí la estrategia?", de la cuenta activa. Mismos datos que el resto:
+   estrategiaCumplida + slStatus. Por decidir = sin clasificar todavía. */
+function slNoSeKeys() {
+  const { y, m } = slMonthOf(0);
+  const acc = typeof getActiveAccount === 'function' ? getActiveAccount() : null;
+  return slKeysInMonth(y, m).filter(k => anEst(_fondeo[k].estrategiaCumplida) === 'dudoso' &&
+    (!acc || (k >= acc.startDate && (!acc.endDate || k <= acc.endDate))));
+}
+function slNoSeCardHTML() {
+  const { y, m } = slMonthOf(0);
+  const keys = slNoSeKeys();
+  const c = { pending: 0, stat: 0, nostat: 0 };
+  keys.forEach(k => { const s = _fondeo[k].slStatus; c[s === 'estadistico' ? 'stat' : s === 'no_estadistico' ? 'nostat' : 'pending']++; });
+  const cnt = !keys.length ? ''
+    : c.pending ? '<span class="slm-count todo">' + c.pending + ' por decidir</span>'
+                : '<span class="slm-count">Todos decididos</span>';
+  let h = '<div class="ns-card slc-card slc-nose' + (keys.length ? '' : ' slm-empty') + '" data-slm="nose">' +
+    '<div class="slm-head"><div class="ns-title">No sé si cumplí · ' + MONTHS[m] + ' ' + y + '</div>' + cnt + '</div>';
+  if (!keys.length) return h + '<div class="ns-empty">No tenés SL con \'No sé\' este mes.</div></div>';
+  return h + slCountersHTML([
+    [keys.length, 'Total'],
+    [c.pending, 'Por decidir', c.pending ? 'warn' : ''],
+    [c.stat, 'Estadísticos'],
+    [c.nostat, 'No estadísticos', c.nostat ? 'neg' : ''],
+  ]) +
+  '<button type="button" class="ns-all-btn" onclick="openSlReviewNoSe()">Ver todos</button></div>';
+}
+// Lista completa con esos SL: primero los que faltan decidir, después por fecha
+function openSlReviewNoSe() {
+  const { y, m } = slMonthOf(0);
+  const keys = slNoSeKeys().sort((a, b) => ((_fondeo[a].slStatus ? 1 : 0) - (_fondeo[b].slStatus ? 1 : 0)) || (a < b ? -1 : 1));
+  openSlReviewList('No sé si cumplí', keys, {
+    meta: 'SL de ' + MONTHS[m] + ' ' + y + ' con "No sé / Dudoso" en ¿Cumplí la estrategia?',
+    ordered: true, role: 'nose',
+  });
+}
+
+/* Lista "No estadísticos" en vivo: un SL o BE que pasa a No estadístico (desde el día
+   o desde otra pantalla) se suma solo, en orden (mes actual primero, más nuevo arriba).
+   Un SL que deja de ser No estadístico sigue en la lista hasta cerrarla (como siempre);
+   un BE sale apenas deja de ser No estadístico. */
+function slNoStatListSync() {
+  if (!SLR.list || !SLR.list.byMonth) return;
+  const have = new Set(SLR.list.keys);
+  const add = slNoStatKeys().flatMap(g => g.keys).filter(k => !have.has(k));
+  if (add.length) SLR.list.keys = SLR.list.keys.concat(add).sort().reverse();
+}
+function slNoStatListShows(k) {
+  const d = _fondeo[k];
+  // un BE con un guardado fallido se queda visible para poder tocar "Error — Reintentar"
+  return !!d && (getDayResult(d) === 'sl' || slIsNoStatAny(d) || !!SLR.err[k] || !!SLRS.err[k]);
+}
+
 // Lista completa con solo los No estadísticos de este mes y del anterior, agrupados por mes
 function openSlReviewNoStat() {
   const months = slNoStatKeys();
   openSlReviewList('No estadísticos', months.flatMap(g => g.keys), {
-    meta: 'SL No estadísticos de ' + MONTHS[months[0].m] + ' y ' + MONTHS[months[1].m],
+    meta: 'SL y BE No estadísticos de ' + MONTHS[months[0].m] + ' y ' + MONTHS[months[1].m],
     byMonth: true,
   });
 }
@@ -8258,7 +8330,7 @@ function updateRepasoModeBar() {
   if (!bar) return;
   const modalOpen = document.getElementById('fondeoModal').classList.contains('open');
   const key = repasoNavCtx ? repasoNavCtx.keys[repasoNavCtx.idx] : currentFondeoKey;
-  const isSl = !!(key && _fondeo[key] && getDayResult(_fondeo[key]) === 'sl');
+  const isSl = !!(key && _fondeo[key] && (getDayResult(_fondeo[key]) === 'sl' || slIsBE(_fondeo[key])));   // BE: mismo control, opcional
   if (!repasoNavCtx && !(modalOpen && isSl)) { bar.style.display = 'none'; return; }
   bar.style.display = 'flex';
   const d = getDayFondeo(key);
@@ -8333,7 +8405,7 @@ function openSlReviewList(title, keys, opts) {
   opts = opts || {};
   setTopbarMenuOpen(false);
   SLR.warn = {}; SLR.warnR = {};
-  SLR.list = { title, keys: opts.byMonth ? keys.slice() : keys.slice().sort(), meta: opts.meta || '', byMonth: !!opts.byMonth };
+  SLR.list = { title, keys: opts.byMonth || opts.ordered ? keys.slice() : keys.slice().sort(), meta: opts.meta || '', byMonth: !!opts.byMonth, role: opts.role || '' };
   document.getElementById('slReviewModal').classList.add('open');
   renderSlReview();
 }
@@ -8350,9 +8422,10 @@ function slReviewRowHTML(k) {
   const needsClass = (d.reviewed && !st) || SLR.warn[k];
   const needsReason = st === 'no_estadistico' && SLR.warnR[k] && !slHasReason(d);
   const tags = slTagsOf(d).map(t => '<span class="slr-tag">' + t + '</span>').join('');
+  const be = slIsBE(d);   // BE: etiqueta amarilla al lado de la fecha y resultado 0
   return '<div class="slr-row">' +
-    '<div class="slr-date">' + slDateLabel(k) + '</div>' +
-    '<div class="slr-amt">' + slAmountText(d) + '</div>' +
+    '<div class="slr-date">' + slDateLabel(k) + (be ? '<span class="slr-be-tag">BE</span>' : '') + '</div>' +
+    '<div class="slr-amt' + (be ? ' be' : '') + '">' + slAmountText(d) + '</div>' +
     '<div class="slr-tags">' + tags + '</div>' +
     '<div class="slr-ctrls">' +
       '<button type="button" class="slr-check' + (d.reviewed ? ' on' : '') + '" onclick="slrToggleReviewed(\'' + k + '\')">' +
@@ -8386,19 +8459,21 @@ function renderSlReview() {
   if (!isSlReviewOpen()) return;
   const modal = document.getElementById('slReviewModal');
   modal.classList.toggle('slr-listmode', !!SLR.list);
+  document.getElementById('slrBody').classList.remove('slr-has-be');
   // Acento del encabezado según el rol: mes actual (azul), mes anterior (violeta), No estadísticos (rojo)
   const curM = slMonthOf(0), prevM = slMonthOf(-1);
   const roleOf = (y, m) => y === curM.y && m === curM.m ? 'curr' : y === prevM.y && m === prevM.m ? 'prev' : '';
-  const role = SLR.list ? (SLR.list.byMonth ? 'noest' : '') : roleOf(SLR.y, SLR.m);
+  const role = SLR.list ? (SLR.list.role || (SLR.list.byMonth ? 'noest' : '')) : roleOf(SLR.y, SLR.m);
   const box = modal.querySelector('.slr-modal');
-  ['curr', 'prev', 'noest'].forEach(r => box.classList.toggle('slr-acc-' + r, r === role));
+  ['curr', 'prev', 'noest', 'nose'].forEach(r => box.classList.toggle('slr-acc-' + r, r === role));
   document.getElementById('slrMeta').textContent = SLR.list ? (SLR.list.meta || 'SL No estadísticos sin razón asignada') : 'Todos los Stop Loss del mes';
   const counter = (lbl, val, extra) => '<div class="slr-counter"><div class="slr-counter-lbl">' + lbl + '</div>' +
     '<div class="slr-counter-val">' + val + (extra ? '<span class="slr-counter-sum">' + extra + '</span>' : '') + '</div></div>';
   if (SLR.list && SLR.list.byMonth) {
     // Repaso SL · No estadísticos: los de este mes y del anterior, agrupados por mes
     document.getElementById('slrMonthLbl').textContent = SLR.list.title;
-    const ks = SLR.list.keys.filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl');
+    slNoStatListSync();
+    const ks = SLR.list.keys.filter(slNoStatListShows);
     const groups = [];
     ks.forEach(k => {
       const p = parseKey(k), id = p.y * 12 + p.m;
@@ -8406,17 +8481,33 @@ function renderSlReview() {
       if (!g) groups.push(g = { id, y: p.y, m: p.m, keys: [] });
       g.keys.push(k);
     });
-    const nostat = ks.filter(k => slIsNoStat(_fondeo[k]));
+    const nostat = ks.filter(k => slIsNoStatAny(_fondeo[k]));
     const sum = n => n.reduce((t, k) => t + getDayPL(_fondeo[k]), 0);
     document.getElementById('slrCounters').innerHTML =
       counter('No estadísticos', nostat.length, nostat.length ? (sum(nostat) > 0 ? '+' : '') + sum(nostat).toLocaleString('es-AR') : '') +
-      groups.map(g => counter(MONTHS[g.m] + ' ' + g.y, g.keys.filter(k => slIsNoStat(_fondeo[k])).length)).join('') +
+      groups.map(g => counter(MONTHS[g.m] + ' ' + g.y, g.keys.filter(k => slIsNoStatAny(_fondeo[k])).length)).join('') +
       counter('Sin revisar', nostat.filter(k => !_fondeo[k].reviewed).length) +
-      counter('Sin razón', nostat.filter(k => !slHasReason(_fondeo[k])).length);
-    document.getElementById('slrBody').innerHTML = !ks.length
-      ? '<div class="slr-empty">No hay SL no estadísticos en este mes ni en el anterior</div>'
+      counter('Sin razón', nostat.filter(k => slIsNoStat(_fondeo[k]) && !slHasReason(_fondeo[k])).length);   // BE: razón opcional
+    const body = document.getElementById('slrBody');
+    body.classList.toggle('slr-has-be', ks.some(k => slIsBE(_fondeo[k])));     // columna de fecha más ancha para la etiqueta "BE"
+    body.innerHTML = !ks.length
+      ? '<div class="slr-empty">No hay SL ni BE no estadísticos en este mes ni en el anterior</div>'
       : groups.map(g => '<div class="slr-block"><div class="slr-block-title' + (roleOf(g.y, g.m) ? ' slr-bt-' + roleOf(g.y, g.m) : '') + '">' + MONTHS[g.m] + ' ' + g.y +
           '<span class="slr-block-count">' + g.keys.length + '</span></div>' + g.keys.map(slReviewRowHTML).join('') + '</div>').join('');
+    return;
+  }
+  if (SLR.list && SLR.list.role === 'nose') {
+    // No sé si cumplí: SL del mes con "No sé / Dudoso"; el orden queda fijo (por decidir primero)
+    document.getElementById('slrMonthLbl').textContent = SLR.list.title;
+    const ks = SLR.list.keys.filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl');
+    const st = k => _fondeo[k].slStatus;
+    document.getElementById('slrCounters').innerHTML =
+      counter('Total', ks.length) + counter('Por decidir', ks.filter(k => !st(k)).length) +
+      counter('Estadísticos', ks.filter(k => st(k) === 'estadistico').length) + counter('No estadísticos', ks.filter(k => st(k) === 'no_estadistico').length);
+    document.getElementById('slrBody').innerHTML = !ks.length
+      ? '<div class="slr-empty">No tenés SL con \'No sé\' este mes</div>'
+      : '<div class="slr-block"><div class="slr-block-title">Por decidir primero<span class="slr-block-count">' + ks.length + '</span></div>' +
+          ks.map(slReviewRowHTML).join('') + '</div>';
     return;
   }
   if (SLR.list) {
@@ -8481,7 +8572,7 @@ function slrSetNote(k, val) {
 }
 function slrRetry(k) { slrSave(k); }
 function slrOpenDay(k) {
-  const keys = SLR.list ? SLR.list.keys.filter(x => _fondeo[x]) : slKeysInMonth(SLR.y, SLR.m);
+  const keys = SLR.list ? SLR.list.keys.filter(SLR.list.byMonth ? slNoStatListShows : x => _fondeo[x]) : slKeysInMonth(SLR.y, SLR.m);
   repasoNavCtx = { keys, idx: Math.max(0, keys.indexOf(k)) };
   openRepasoModalAt(repasoNavCtx.idx);
 }
@@ -10469,8 +10560,11 @@ function anSlAccountScope(keys) {
   if (!acc) return { acc: null, keys };
   return { acc, keys: keys.filter(k => k >= acc.startDate && (!acc.endDate || k <= acc.endDate)) };
 }
-function slReasonStats(keys, store) {
+// opts.includeBE (apagado; ninguna pantalla lo usa todavía): sumaría también los BE
+// clasificados, con sus razones, como si fueran SL. Hoy la tarjeta cuenta solo SL.
+function slReasonStats(keys, store, opts) {
   store = store || _fondeo;
+  const withBE = !!(opts && opts.includeBE);
   const idx = slReasonIndex();
   const agg = () => ({ n: 0, loss: 0, keys: [] });
   const add = (g, k, pl) => { g.n++; g.loss += pl; g.keys.push(k); };
@@ -10481,7 +10575,8 @@ function slReasonStats(keys, store) {
     reasons: c.reasons.map(r => Object.assign({ id: r.id, name: r.name }, agg())) }, agg())));
   keys.forEach(k => {
     const d = store[k];
-    if (!d || getDayResult(d) !== 'sl') return;
+    if (!d) return;
+    if (getDayResult(d) !== 'sl' && !(withBE && slIsBE(d) && d.slStatus)) return;
     out.total++;
     if (d.slStatus === 'estadistico') { out.stat++; return; }
     if (d.slStatus !== 'no_estadistico') { out.unclass++; return; }

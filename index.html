@@ -2550,6 +2550,7 @@ body::before{
   --stm-col-r:minmax(0,28fr);/* ejecución + resultado */
   --stm-col-gap:24px;
   --stm-verdict:20px;        /* veredicto */
+  --stm-verdict-sm:16px;     /* "Acumulando historial" (estado, no veredicto) */
   --stm-text:12px;           /* textos de las columnas */
   --stm-small:11px;          /* mínimo de la tarjeta */
   --stm-k:17px;              /* cantidad real de cada resultado */
@@ -2566,12 +2567,14 @@ body::before{
 .stm-body{display:grid;grid-template-columns:var(--stm-col-l) var(--stm-col-m) var(--stm-col-r);column-gap:var(--stm-col-gap);align-items:start}
 .stm-left{display:flex;flex-direction:column;gap:5px;min-width:0}
 .stm-verdict{font-size:var(--stm-verdict);font-weight:700;line-height:1.2;letter-spacing:-.2px}
+.stm-verdict-sm{font-size:var(--stm-verdict-sm)}
 .stm-vsub{font-size:var(--stm-text);color:var(--t2);line-height:1.4}
 .stm-p{font-size:var(--stm-small);color:var(--t3);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .stm-p .an-mono{color:var(--t1)}
 .stm-info{width:16px;height:16px;border-radius:50%;border:1px solid var(--borderl);background:transparent;color:var(--t2);font-size:11px;font-weight:700;
   font-family:var(--font-body);line-height:1;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .stm-info:hover{color:var(--t1);border-color:var(--t2)}
+.stm-ref{font-size:var(--stm-small);color:var(--t3);line-height:1.4}
 .stm-note{font-size:var(--stm-small);color:var(--t3);line-height:1.4;margin-top:2px}
 .stm-pos{color:var(--green)} .stm-warn{color:var(--yellow)} .stm-neg{color:var(--red)} .stm-muted{color:var(--t2)}
 .stm-mid{display:flex;flex-direction:column;min-width:0}
@@ -2590,27 +2593,13 @@ body::before{
 .stm-none{color:var(--yellow)}
 .stm-mlbl{margin-top:4px}
 .stm-mrng{font-size:var(--stm-small);color:var(--t3)}
-.stm-setup{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--t2);padding:6px 0 4px}
-.stm-setup-btn{background:var(--bg3);border:1px solid var(--border);color:var(--t1);font-size:12px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;font-family:var(--font-body)}
-.stm-setup-btn:hover{border-color:var(--borderl)}
 .stm-info-box{max-width:560px}
 .stm-info-body{font-size:13px;color:var(--t2);line-height:1.55}
 .stm-info-body p{margin:0 0 10px}
 .stm-info-body b{color:var(--t1)}
-/* Configurar Journal → Estadística de referencia */
-.stm-cfg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin-bottom:10px}
-.stm-cfg-cell{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.stm-cfg-cell .cfg-label{font-size:12.5px}
-.stm-cfg-in{width:76px;font-size:14px;padding:6px 8px}
-.stm-cfg-cell .cfg-unit{width:12px}
-.stm-cfg-sum{font-size:12px;color:var(--red);margin:-2px 0 12px}
-.stm-cfg-sum.ok{color:var(--t3)}
-.stm-cfg-status{font-size:12px;color:var(--t3);margin-bottom:6px}
-.stm-cfg-status.err{color:var(--red)}
 @media (max-width:640px){
   .stm-body{grid-template-columns:minmax(0,1fr);row-gap:12px}
   .stm-row{grid-template-columns:34px 26px 86px minmax(0,1fr) 38px;column-gap:8px}
-  .stm-cfg-grid{grid-template-columns:minmax(0,1fr)}
 }
 
 /* ── Tarjeta "Razones de SL" (solo Real) ──────────────────────
@@ -3069,32 +3058,6 @@ body::before{
       <div class="cfg-hint">Cada SL No estadístico puede tener una o varias razones. Los cambios se guardan solos. Renombrar o mover una razón actualiza todos los SL que la usan.</div>
       <div class="slx-cfg-status" id="cfgReasonsStatus"></div>
       <div id="cfgReasons"></div>
-
-      <!-- Estadística de referencia (tarjeta "Estadística del mes" de Real; se guarda aparte) -->
-      <div class="cfg-sep"></div>
-      <div class="cfg-section-title" id="cfgStatRef">Estadística de referencia</div>
-      <div class="cfg-hint">Probabilidad de cada resultado por trade según tu estadística. Tienen que sumar 100%.</div>
-      <div class="stm-cfg-grid">
-        <label class="stm-cfg-cell"><span class="cfg-label"><span class="res-dot" style="background:#22c55e"></span>TP</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgTp" type="text" inputmode="decimal" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit">%</span></span></label>
-        <label class="stm-cfg-cell"><span class="cfg-label"><span class="res-dot" style="background:#f43f5e"></span>SL</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgSl" type="text" inputmode="decimal" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit">%</span></span></label>
-        <label class="stm-cfg-cell"><span class="cfg-label"><span class="res-dot" style="background:var(--yellow)"></span>BE</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgBe" type="text" inputmode="decimal" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit">%</span></span></label>
-        <label class="stm-cfg-cell"><span class="cfg-label"><span class="res-dot" style="background:#06b6d4"></span>SP</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgSp" type="text" inputmode="decimal" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit">%</span></span></label>
-      </div>
-      <div class="stm-cfg-sum" id="stmCfgSum"></div>
-      <div class="cfg-hint">Veredicto y umbrales</div>
-      <div class="stm-cfg-grid">
-        <label class="stm-cfg-cell"><span class="cfg-label">Mínimo de trades</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgMin" type="text" inputmode="numeric" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit"></span></span></label>
-        <label class="stm-cfg-cell"><span class="cfg-label">Ejecución buena desde</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgGood" type="text" inputmode="decimal" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit">%</span></span></label>
-        <label class="stm-cfg-cell"><span class="cfg-label">Ejecución regular desde</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgReg" type="text" inputmode="decimal" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit">%</span></span></label>
-        <label class="stm-cfg-cell"><span class="cfg-label">Normal si p ≥</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgPn" type="text" inputmode="decimal" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit"></span></span></label>
-        <label class="stm-cfg-cell"><span class="cfg-label">Atípico si p ≥</span><span class="cfg-input-wrap"><input class="cfg-input stm-cfg-in" id="stmCfgPa" type="text" inputmode="decimal" autocomplete="off" oninput="onStatRefInput()"><span class="cfg-unit"></span></span></label>
-      </div>
-      <div class="cfg-hint">Debajo del umbral atípico: fuera de lo esperado.</div>
-      <div class="stm-cfg-status" id="stmCfgStatus"></div>
-      <div class="cfg-error" id="stmCfgError"></div>
-      <div class="cfg-btns">
-        <button class="cfg-btn primary" id="stmCfgSave" onclick="saveStatRefFromCfg()">Guardar estadística</button>
-      </div>
     </div>
 
     <!-- Paso 2: ¿aplicar solo a días nuevos o migrar históricos? -->
@@ -6389,7 +6352,6 @@ function openConfigModal() {
   setTopbarMenuOpen(false);
   if (SLRS.listState === 'saved') SLRS.listState = '';
   renderCfgReasons();
-  renderStatRefCfg();
   document.getElementById('cfgTpInput').value = String(journalConfig.tp);
   document.getElementById('cfgSlInput').value = String(Math.abs(journalConfig.sl));
   _cfgPending = null;
@@ -10205,7 +10167,6 @@ async function importBackup(event) {
 async function startApp() {
   await loadJournalConfig();
   await loadSlReasons();
-  await loadStatRef();
   await loadFondeoAccounts();
   await loadPracticaData();
   await loadFondeoData();
@@ -10935,28 +10896,30 @@ function anSlrAssign() {
 /* ── Render de la zona ── */
 /* ══════════════════════════════════════════════════════════════
    ESTADÍSTICA DEL MES (solo Real) — ¿el mes viene siendo estadístico?
-   Compara los resultados cargados del mes (TP / SL / BE / SP) contra la
-   estadística de referencia de Configurar Journal (user_settings.stat_ref,
-   script supabase/sql/010_stat_ref.sql) y la clasificación de SL y BE.
-   Todo exacto y sin librerías: binomial exacta para los rangos, test exacto
-   multinomial (enumerando combinaciones) y distribución exacta de la plata.
+   La referencia es AUTOMÁTICA: sale de mi historial (todos los trades reales
+   de los meses anteriores al mes evaluado, sin los SL / BE No estadísticos).
+   Con la incertidumbre de esa referencia (alpha_i = h_i + 0,5):
+     - valor p del mes con la Dirichlet-multinomial (enumerando combinaciones),
+     - rango normal de cada resultado con la beta-binomial (alpha_i, A - alpha_i),
+     - resultado en plata esperado con las mismas probabilidades.
+   Todo exacto, con logaritmos (lgamma) y sin librerías.
 ══════════════════════════════════════════════════════════════ */
 const STM_CATS = ['tp', 'sl', 'be', 'sp'];
-const STAT_REF_DEFAULTS = {
-  minTrades: 8,          // mínimo de trades para dar veredicto
-  execGood: 80,          // ejecución buena: % de SL/BE estadísticos desde
-  execRegular: 60,       // ejecución regular: desde (debajo: mala)
-  pNormal: 0.25,         // distribución normal si p >= pNormal
-  pAtypical: 0.05,       // atípica si pAtypical <= p < pNormal; fuera de lo esperado si p < pAtypical
-};
+// Umbrales (constantes; no se configuran)
+const STM_MIN_MONTH_TRADES = 8;      // mínimo de trades del mes para dar veredicto
+const STM_MIN_HISTORY      = 30;     // mínimo de trades válidos en el historial para tener referencia
+const STM_EXEC_GOOD        = 80;     // ejecución buena: % de SL/BE estadísticos desde
+const STM_EXEC_REGULAR     = 60;     // ejecución regular: desde (debajo: mala)
+const STM_P_NORMAL         = 0.25;   // distribución normal si p >= 0,25
+const STM_P_ATYPICAL       = 0.05;   // atípica si 0,05 <= p < 0,25; fuera de lo esperado si p < 0,05
+const STM_PRIOR            = 0.5;    // alpha_i = h_i + 0,5
 const STM_RANGE_LO = 0.025, STM_RANGE_HI = 0.975;    // rango normal: intervalo central del 95%
 const STM_MONEY_LO = 0.10,  STM_MONEY_HI = 0.90;     // rango del resultado en plata: 80%
 const STM_EXACT_MAX_N = 60;                          // hasta acá se enumeran todas las combinaciones
 const STM_SIM_ITERS = 20000;                         // más trades: simulación
-const STM_P_TOL = 1e-12;                             // tolerancia al comparar probabilidades
+const STM_P_REL_TOL = 1e-9;                          // tolerancia relativa al comparar probabilidades
+const STM_CDF_TOL = 1e-12;                           // tolerancia al buscar percentiles
 const STM_EXEC_MIN_SHARE = 0.5;                      // hace falta clasificar al menos la mitad de los SL+BE
-const STAT_REF_CACHE_KEY = 'trading_stat_ref';
-const STATREF = { ref: null, cols: null, rowExists: null, msg: '', msgErr: false };
 const STM = { ym: null, fsSeen: null, cache: {} };
 
 /* ── Matemática ── */
@@ -10971,193 +10934,68 @@ function stmLgamma(x) {           // Lanczos (g = 7, 9 coeficientes): error rela
   return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
 }
 function stmLogFact(n) { return n < 2 ? 0 : stmLgamma(n + 1); }
-function stmBinomPmf(n, p) {
-  const out = [];
-  for (let k = 0; k <= n; k++) {
-    if (p <= 0) out.push(k === 0 ? 1 : 0);
-    else if (p >= 1) out.push(k === n ? 1 : 0);
-    else out.push(Math.exp(stmLogFact(n) - stmLogFact(k) - stmLogFact(n - k) + k * Math.log(p) + (n - k) * Math.log(1 - p)));
-  }
-  return out;
-}
-// Intervalo central: percentil lo (menor k con F(k) >= lo) al percentil hi (menor k con F(k) >= hi)
-function stmBinomRange(n, p, lo, hi) {
-  lo = lo == null ? STM_RANGE_LO : lo; hi = hi == null ? STM_RANGE_HI : hi;
-  const pmf = stmBinomPmf(n, p);
-  let F = 0, a = null, b = null;
-  for (let k = 0; k <= n; k++) {
-    F += pmf[k];
-    if (a === null && F >= lo - STM_P_TOL) a = k;
-    if (b === null && F >= hi - STM_P_TOL) { b = k; break; }
-  }
-  return [a === null ? 0 : a, b === null ? n : b];
-}
-function stmLogMulti(counts, probs) {
-  const n = counts.reduce((s, x) => s + x, 0);
-  let l = stmLogFact(n);
-  for (let i = 0; i < counts.length; i++) {
-    if (probs[i] <= 0) { if (counts[i] > 0) return -Infinity; continue; }
-    l += counts[i] * Math.log(probs[i]) - stmLogFact(counts[i]);
-  }
-  return l;
-}
 function stmEachCombo(n, fn) {    // todas las (TP, SL, BE, SP) con TP + SL + BE + SP = n
   for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) for (let c = 0; c <= n - a - b; c++) fn([a, b, c, n - a - b - c]);
 }
-function stmRng(seed) {           // generador con semilla (el resultado de la simulación no cambia entre renders)
+// log P(x) Dirichlet-multinomial:
+// n!/(x1!..x4!) · Γ(A)/Γ(n+A) · Π Γ(x_i + alpha_i)/Γ(alpha_i)
+function stmLogDM(x, al) {
+  const n = x.reduce((s, v) => s + v, 0), A = al.reduce((s, v) => s + v, 0);
+  let l = stmLogFact(n) + stmLgamma(A) - stmLgamma(n + A);
+  for (let i = 0; i < x.length; i++) l += stmLgamma(x[i] + al[i]) - stmLgamma(al[i]) - stmLogFact(x[i]);
+  return l;
+}
+function stmRng(seed) {           // generador con semilla (la simulación no cambia entre renders)
   let s = seed >>> 0;
   return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-function stmSample(n, probs, rnd) {
-  const c = [0, 0, 0, 0];
-  for (let i = 0; i < n; i++) { let u = rnd(), j = 0; while (j < 3 && u >= probs[j]) { u -= probs[j]; j++; } c[j]++; }
+function stmSampleDM(n, al, rnd) {   // urna de Pólya: una muestra exacta de la Dirichlet-multinomial
+  const c = [0, 0, 0, 0], A = al.reduce((s, v) => s + v, 0);
+  for (let t = 0; t < n; t++) { let u = rnd() * (A + t), j = 0; while (j < 3 && u >= al[j] + c[j]) { u -= al[j] + c[j]; j++; } c[j]++; }
   return c;
 }
-// Test exacto multinomial: p = suma de P(x) de todas las combinaciones x con P(x) <= P(observado)
-function stmMultinomialP(obs, probs, opts) {
-  const n = obs.reduce((s, x) => s + x, 0);
+// Valor p: suma de P(x) de todas las combinaciones con P(x) <= P(observado) (tolerancia relativa 1e-9)
+function stmPValueDM(obs, al, opts) {
+  const n = obs.reduce((s, v) => s + v, 0);
   if (!n) return 1;
   const exactMax = opts && opts.exactMax != null ? opts.exactMax : STM_EXACT_MAX_N;
-  const lo = stmLogMulti(obs, probs), po = Math.exp(lo);
+  const lim = Math.exp(stmLogDM(obs, al)) * (1 + STM_P_REL_TOL);
   if (n <= exactMax) {
     let p = 0;
-    stmEachCombo(n, c => { const pc = Math.exp(stmLogMulti(c, probs)); if (pc <= po + STM_P_TOL) p += pc; });
+    stmEachCombo(n, c => { const pc = Math.exp(stmLogDM(c, al)); if (pc <= lim) p += pc; });
     return Math.min(1, p);
   }
-  const it = (opts && opts.iters) || STM_SIM_ITERS, rnd = stmRng(12345 + n);
+  const rnd = stmRng(12345 + n);
   let hit = 0;
-  for (let i = 0; i < it; i++) if (Math.exp(stmLogMulti(stmSample(n, probs, rnd), probs)) <= po + STM_P_TOL) hit++;
-  return hit / it;
+  for (let i = 0; i < STM_SIM_ITERS; i++) if (Math.exp(stmLogDM(stmSampleDM(n, al, rnd), al)) <= lim) hit++;
+  return hit / STM_SIM_ITERS;
 }
-// Resultado en plata del mes: cada combinación tiene un resultado y una probabilidad (vals = [TP, SL, BE, SP] por trade)
-function stmMoneyDist(n, probs, vals, opts) {
-  const exactMax = opts && opts.exactMax != null ? opts.exactMax : STM_EXACT_MAX_N;
+// Rango normal: percentil 2,5 al 97,5 de la beta-binomial (n, a, b)
+function stmBetaBinomRange(n, a, b, lo, hi) {
+  lo = lo == null ? STM_RANGE_LO : lo; hi = hi == null ? STM_RANGE_HI : hi;
+  const lB = (x, y) => stmLgamma(x) + stmLgamma(y) - stmLgamma(x + y);
+  let F = 0, ra = null, rb = null;
+  for (let k = 0; k <= n; k++) {
+    F += Math.exp(stmLogFact(n) - stmLogFact(k) - stmLogFact(n - k) + lB(k + a, n - k + b) - lB(a, b));
+    if (ra === null && F >= lo - STM_CDF_TOL) ra = k;
+    if (rb === null && F >= hi - STM_CDF_TOL) { rb = k; break; }
+  }
+  return [ra === null ? 0 : ra, rb === null ? n : rb];
+}
+// Resultado en plata del mes con las mismas P(x) (vals = [TP, SL, BE, SP] por trade)
+function stmMoneyDist(n, al, vals) {
   const m = new Map();
   const val = c => c[0] * vals[0] + c[1] * vals[1] + c[2] * vals[2] + c[3] * vals[3];
   const add = (v, p) => { const k = Math.round(v * 100) / 100; m.set(k, (m.get(k) || 0) + p); };
-  if (n <= exactMax) stmEachCombo(n, c => add(val(c), Math.exp(stmLogMulti(c, probs))));
-  else { const it = STM_SIM_ITERS, rnd = stmRng(777 + n); for (let i = 0; i < it; i++) add(val(stmSample(n, probs, rnd)), 1 / it); }
+  if (n <= STM_EXACT_MAX_N) stmEachCombo(n, c => add(val(c), Math.exp(stmLogDM(c, al))));
+  else { const rnd = stmRng(777 + n); for (let i = 0; i < STM_SIM_ITERS; i++) add(val(stmSampleDM(n, al, rnd)), 1 / STM_SIM_ITERS); }
   const pts = [...m.entries()].sort((a, b) => a[0] - b[0]);
-  const q = t => { let F = 0; for (const [v, p] of pts) { F += p; if (F >= t - STM_P_TOL) return v; } return pts[pts.length - 1][0]; };
-  return { mean: n * probs.reduce((s, p, i) => s + p * vals[i], 0), lo: q(STM_MONEY_LO), hi: q(STM_MONEY_HI) };
+  const q = t => { let F = 0; for (const [v, p] of pts) { F += p; if (F >= t - STM_CDF_TOL) return v; } return pts[pts.length - 1][0]; };
+  const A = al.reduce((s, v) => s + v, 0);
+  return { mean: n * al.reduce((s, a, i) => s + a / A * vals[i], 0), lo: q(STM_MONEY_LO), hi: q(STM_MONEY_HI) };
 }
 
-/* ── Estadística de referencia: user_settings.stat_ref (jsonb) ── */
-function statRefValid(r) {
-  if (!r || typeof r !== 'object') return false;
-  const ps = STM_CATS.map(k => Number(r[k]));
-  if (ps.some(p => !Number.isFinite(p) || p < 0 || p > 100)) return false;
-  return Math.abs(ps.reduce((s, p) => s + p, 0) - 100) < 1e-6;
-}
-function statRefParams() { return Object.assign({}, STAT_REF_DEFAULTS, STATREF.ref || {}); }
-(function initStatRefFromCache() {
-  try { const c = JSON.parse(localStorage.getItem(STAT_REF_CACHE_KEY) || 'null'); if (statRefValid(c)) STATREF.ref = c; } catch (e) {}
-})();
-function statRefMissingCol(error) {
-  return !!error && (error.code === '42703' || error.code === 'PGRST204' || /stat_ref/.test(error.message || ''));
-}
-async function loadStatRef() {
-  if (!currentUser) return;
-  try {
-    const { data, error } = await sb.from('user_settings').select('stat_ref').eq('user_id', currentUser.id).maybeSingle();
-    if (error) {
-      if (statRefMissingCol(error)) STATREF.cols = false;
-      console.warn('[Estadística de referencia] No se pudo leer:', error);
-      return;
-    }
-    STATREF.cols = true;
-    STATREF.rowExists = !!data;
-    const r = data && data.stat_ref;
-    STATREF.ref = statRefValid(r) ? r : null;
-    try { if (STATREF.ref) localStorage.setItem(STAT_REF_CACHE_KEY, JSON.stringify(STATREF.ref)); else localStorage.removeItem(STAT_REF_CACHE_KEY); } catch (e) {}
-  } catch (e) { console.warn('[Estadística de referencia] Error leyendo:', e); }
-}
-async function saveStatRefCloud(ref) {
-  if (!currentUser) return { ok: false, msg: 'Iniciá sesión primero.' };
-  try {
-    const row = { user_id: currentUser.id, stat_ref: ref, updated_at: new Date().toISOString() };
-    if (STATREF.rowExists === false) { row.tp = journalConfig.tp; row.sl = journalConfig.sl; }   // fila nueva: conserva TP/SL
-    const { error } = await sb.from('user_settings').upsert(row, { onConflict: 'user_id' });
-    if (error) {
-      console.warn('[Estadística de referencia] Error guardando:', error);
-      if (statRefMissingCol(error)) { STATREF.cols = false; return { ok: false, msg: 'Falta correr el script supabase/sql/010_stat_ref.sql en Supabase. No se guardó.' }; }
-      return { ok: false, msg: 'No se pudo guardar en la nube (' + (error.message || error.code || 'error desconocido') + ').' };
-    }
-    STATREF.cols = true; STATREF.rowExists = true;
-    return { ok: true };
-  } catch (e) { return { ok: false, msg: 'No se pudo guardar en la nube (' + (e.message || e) + ').' }; }
-}
-function parseStatNum(raw) {      // "65", "65,5", "0,25"
-  const s = String(raw == null ? '' : raw).trim().replace(/\s+/g, '').replace('%', '').replace(',', '.');
-  if (!s || !/^\d+(\.\d+)?$/.test(s)) return NaN;
-  return Number(s);
-}
-const STAT_REF_FIELDS = [['tp', 'stmCfgTp'], ['sl', 'stmCfgSl'], ['be', 'stmCfgBe'], ['sp', 'stmCfgSp'],
-  ['minTrades', 'stmCfgMin'], ['execGood', 'stmCfgGood'], ['execRegular', 'stmCfgReg'], ['pNormal', 'stmCfgPn'], ['pAtypical', 'stmCfgPa']];
-function renderStatRefCfg() {
-  const p = statRefParams(), r = STATREF.ref || {};
-  STAT_REF_FIELDS.forEach(([k, id]) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const v = STM_CATS.includes(k) ? r[k] : p[k];
-    el.value = v == null ? '' : String(v).replace('.', ',');
-    el.classList.remove('invalid');
-  });
-  statRefCfgMsg(STATREF.cols === false ? 'Falta correr el script supabase/sql/010_stat_ref.sql en Supabase para poder guardarla.' : '', STATREF.cols === false);
-  onStatRefInput();
-}
-function statRefCfgMsg(t, err) {
-  const el = document.getElementById('stmCfgStatus');
-  if (el) { el.textContent = t || ''; el.classList.toggle('err', !!err); }
-}
-function onStatRefInput() {
-  const ps = STM_CATS.map(k => parseStatNum(document.getElementById(STAT_REF_FIELDS.find(f => f[0] === k)[1]).value));
-  const sum = ps.reduce((s, p) => s + (Number.isFinite(p) ? p : 0), 0);
-  const el = document.getElementById('stmCfgSum');
-  if (el) el.textContent = 'Suma: ' + anNum(Math.round(sum * 100) / 100) + '%';
-  if (el) el.classList.toggle('ok', Math.abs(sum - 100) < 1e-6);
-  document.getElementById('stmCfgError').textContent = '';
-}
-function readStatRefInputs() {
-  const v = {}, bad = [];
-  STAT_REF_FIELDS.forEach(([k, id]) => {
-    const el = document.getElementById(id);
-    v[k] = parseStatNum(el.value);
-    el.classList.toggle('invalid', !Number.isFinite(v[k]));
-    if (!Number.isFinite(v[k])) bad.push(id);
-  });
-  if (bad.length) return { ok: false, msg: 'Completá todos los campos con números (podés usar coma decimal).' };
-  if (STM_CATS.some(k => v[k] > 100)) return { ok: false, msg: 'Cada porcentaje tiene que estar entre 0% y 100%.' };
-  const sum = Math.round(STM_CATS.reduce((s, k) => s + v[k], 0) * 1e6) / 1e6;
-  if (Math.abs(sum - 100) > 1e-6) return { ok: false, msg: 'Los porcentajes suman ' + anNum(Math.round(sum * 100) / 100) + '%, tienen que sumar 100%' };
-  if (!Number.isInteger(v.minTrades) || v.minTrades < 1) return { ok: false, msg: 'El mínimo de trades tiene que ser un número entero desde 1.' };
-  if (v.execGood > 100 || v.execRegular >= v.execGood) return { ok: false, msg: 'La ejecución regular tiene que ser menor que la buena (y la buena hasta 100%).' };
-  if (!(v.pAtypical > 0 && v.pAtypical < v.pNormal && v.pNormal < 1)) return { ok: false, msg: 'Los umbrales de p tienen que cumplir 0 < atípico < normal < 1.' };
-  return { ok: true, ref: v };
-}
-async function saveStatRefFromCfg() {
-  const r = readStatRefInputs();
-  const err = document.getElementById('stmCfgError');
-  if (!r.ok) { err.textContent = r.msg; return false; }
-  const btn = document.getElementById('stmCfgSave');
-  btn.disabled = true; btn.textContent = 'Guardando...';
-  const res = await saveStatRefCloud(r.ref);
-  btn.disabled = false;
-  if (!res.ok) { btn.textContent = 'Error — Reintentar'; err.textContent = res.msg; return false; }
-  btn.textContent = 'Guardar estadística';
-  STATREF.ref = r.ref;
-  try { localStorage.setItem(STAT_REF_CACHE_KEY, JSON.stringify(r.ref)); } catch (e) {}
-  STM.cache = {};
-  statRefCfgMsg('Guardada.', false);
-  renderAnalytics('fondeo');
-  return true;
-}
-function openStatRefConfig() {
-  openConfigModal();
-  setTimeout(() => { const s = document.getElementById('cfgStatRef'); if (s) s.scrollIntoView({ block: 'start' }); const i = document.getElementById('stmCfgTp'); if (i) i.focus({ preventScroll: true }); }, 60);
-}
-
-/* ── Datos del mes (cuenta real activa) ── */
+/* ── Datos ── */
 // Trades de un día: el resultado principal (1 trade); en días viejos con varios trades,
 // cada trade con su resultado. NE, Día Lateral, Miss Trades y feriados no son trades.
 function stmDayTrades(d) {
@@ -11168,6 +11006,26 @@ function stmDayTrades(d) {
   const r = getDayResult(d);
   return STM_CATS.includes(r) ? [{ r, pl: getDayPL(d) }] : [];
 }
+// Historial de referencia: todos los trades reales (todas las cuentas y etapas) ANTERIORES
+// al mes evaluado. Sin los SL y BE marcados No estadístico; los sin clasificar entran.
+function stmHistory(y, m) {
+  const first = mkKey(y, m, 1);
+  const h = { tp: 0, sl: 0, be: 0, sp: 0 };
+  let spSum = 0, spN = 0;
+  Object.keys(_fondeo).forEach(k => {
+    if (!_isDateKey(k) || k >= first) return;
+    const d = _fondeo[k];
+    const noStat = d && d.slStatus === 'no_estadistico';
+    stmDayTrades(d).forEach(t => {
+      if (noStat && (t.r === 'sl' || t.r === 'be')) return;
+      h[t.r]++;
+      if (t.r === 'sp') { spSum += t.pl; spN++; }
+    });
+  });
+  const H = STM_CATS.reduce((s, c) => s + h[c], 0);
+  return { h, H, alpha: STM_CATS.map(c => h[c] + STM_PRIOR), spAvg: spN ? spSum / spN : 0 };
+}
+// Mes evaluado (cuenta real activa, como el resto de la zona)
 function stmMonthData(y, m) {
   const keys = anSlAccountScope(getMonthKeys(y, m)).keys;
   const counts = { tp: 0, sl: 0, be: 0, sp: 0 };
@@ -11184,22 +11042,20 @@ function stmMonthData(y, m) {
       ex[dr][s === 'estadistico' ? 'stat' : s === 'no_estadistico' ? 'nostat' : 'none']++;
     }
   });
-  // Resultado promedio histórico de los SP (cuenta real activa); 0 si no hay
-  let spSum = 0, spN = 0;
-  anSlAccountScope(Object.keys(_fondeo).filter(_isDateKey)).keys.forEach(k => stmDayTrades(_fondeo[k]).forEach(t => { if (t.r === 'sp') { spSum += t.pl; spN++; } }));
-  return { counts, n: STM_CATS.reduce((s, c) => s + counts[c], 0), money, ex, spAvg: spN ? spSum / spN : 0 };
+  return { counts, n: STM_CATS.reduce((s, c) => s + counts[c], 0), money, ex };
 }
-function stmExec(ex, P) {
+function stmExec(ex) {
   const stat = ex.sl.stat + ex.be.stat, cls = stat + ex.sl.nostat + ex.be.nostat;
   const total = cls + ex.sl.none + ex.be.none;
   if (!total) return { level: 'buena', pct: null, none: 0 };                        // sin SL ni BE: nada que corregir
   if (!cls || cls < total * STM_EXEC_MIN_SHARE) return { level: null, pct: null, none: total - cls };
   const pct = stat / cls * 100;
-  return { level: pct >= P.execGood ? 'buena' : pct >= P.execRegular ? 'regular' : 'mala', pct, none: total - cls };
+  return { level: pct >= STM_EXEC_GOOD ? 'buena' : pct >= STM_EXEC_REGULAR ? 'regular' : 'mala', pct, none: total - cls };
 }
-function stmDistLevel(p, P) { return p >= P.pNormal ? 'normal' : p >= P.pAtypical ? 'atipico' : 'fuera'; }
-function stmVerdict(n, dist, exec, P) {
-  if (n < P.minTrades) return { tone: 'muted', title: 'Muestra chica', sub: 'Con ' + n + (n === 1 ? ' trade' : ' trades') + ' todavía no hay veredicto (mínimo ' + P.minTrades + ').' };
+function stmDistLevel(p) { return p >= STM_P_NORMAL ? 'normal' : p >= STM_P_ATYPICAL ? 'atipico' : 'fuera'; }
+function stmVerdict(n, dist, exec, hist) {
+  if (hist.H < STM_MIN_HISTORY) return { tone: 'muted', title: 'Acumulando historial: ' + hist.H + ' de ' + STM_MIN_HISTORY + ' trades', sub: '' };
+  if (n < STM_MIN_MONTH_TRADES) return { tone: 'muted', title: 'Muestra chica', sub: 'Con ' + n + (n === 1 ? ' trade' : ' trades') + ' todavía no hay veredicto (mínimo ' + STM_MIN_MONTH_TRADES + ').' };
   if (!exec.level) return { tone: 'muted', title: 'Falta clasificar SL y BE para evaluar la ejecución', sub: '' };
   const good = exec.level === 'buena';
   if (dist === 'normal') return good ? { tone: 'pos', title: 'Mes estadístico', sub: '' } : { tone: 'warn', title: 'Dentro de lo esperado, pero con errores', sub: '' };
@@ -11208,23 +11064,27 @@ function stmVerdict(n, dist, exec, P) {
   return { tone: 'neg', title: 'Fuera de tu estadística: hubo errores de ejecución', sub: '' };
 }
 function stmCompute(y, m) {
-  const P = statRefParams();
-  const probs = STM_CATS.map(k => Number(P[k]) / 100);
+  const hist = stmHistory(y, m);
   const D = stmMonthData(y, m);
-  const vals = [journalConfig.tp, journalConfig.sl, 0, D.spAvg];
-  const ck = [y, m, D.n, STM_CATS.map(c => D.counts[c]).join(','), probs.join(','), vals.join(',')].join('|');
-  let heavy = STM.cache[ck];
-  if (!heavy) {
-    heavy = {
-      p: stmMultinomialP(STM_CATS.map(c => D.counts[c]), probs),
-      ranges: STM_CATS.map((c, i) => stmBinomRange(D.n, probs[i])),
-      money: D.n ? stmMoneyDist(D.n, probs, vals) : { mean: 0, lo: 0, hi: 0 },
-    };
-    STM.cache = { [ck]: heavy };
+  const ready = hist.H >= STM_MIN_HISTORY;
+  const al = hist.alpha, A = al.reduce((s, v) => s + v, 0);
+  let heavy = null;
+  if (ready) {
+    const vals = [journalConfig.tp, journalConfig.sl, 0, hist.spAvg];
+    const ck = [y, m, STM_CATS.map(c => D.counts[c]).join(','), STM_CATS.map(c => hist.h[c]).join(','), vals.join(',')].join('|');
+    heavy = STM.cache[ck];
+    if (!heavy) {
+      heavy = {
+        p: stmPValueDM(STM_CATS.map(c => D.counts[c]), al),
+        ranges: al.map(a => stmBetaBinomRange(D.n, a, A - a)),
+        money: D.n ? stmMoneyDist(D.n, al, vals) : { mean: 0, lo: 0, hi: 0 },
+      };
+      STM.cache = { [ck]: heavy };
+    }
   }
-  const exec = stmExec(D.ex, P);
-  const dist = stmDistLevel(heavy.p, P);
-  return { P, probs, D, heavy, exec, dist, verdict: stmVerdict(D.n, dist, exec, P) };
+  const exec = stmExec(D.ex);
+  const dist = heavy ? stmDistLevel(heavy.p) : null;
+  return { hist, D, ready, expShare: al.map(a => a / A), heavy, exec, dist, verdict: stmVerdict(D.n, dist, exec, hist) };
 }
 
 /* ── Tarjeta ── */
@@ -11238,35 +11098,39 @@ function stmNav(dir) {
   STM.ym = { y: d.getFullYear(), m: d.getMonth() };
   renderAnalytics('fondeo');
 }
+function stmRefText(hist) {
+  if (!hist.H) return 'Tu referencia: todavía no hay trades de meses anteriores';
+  return 'Tu referencia (' + hist.H + (hist.H === 1 ? ' trade' : ' trades') + '): ' +
+    STM_CATS.map(c => RES_INFO[c].label + ' ' + Math.round(hist.h[c] / hist.H * 100) + '%').join(' · ');
+}
 function stmCardHTML() {
   const { y, m } = stmMonth();
   const head = '<div class="stm-head"><button type="button" class="stm-nav" onclick="stmNav(-1)" aria-label="Mes anterior">‹</button>' +
     '<span class="an-lbl">Estadística del mes · ' + MONTHS[m] + ' ' + y + '</span>' +
     '<button type="button" class="stm-nav" onclick="stmNav(1)" aria-label="Mes siguiente">›</button></div>';
-  if (!statRefValid(STATREF.ref)) {
-    return '<div class="an-card stm stm-empty">' + head + '<div class="stm-setup"><span>Configurá tus porcentajes de referencia</span>' +
-      '<button type="button" class="stm-setup-btn" onclick="openStatRefConfig()">Configurar</button></div></div>';
-  }
-  const R = stmCompute(y, m), D = R.D, n = D.n;
-  const v = R.verdict;
+  const R = stmCompute(y, m), D = R.D, n = D.n, v = R.verdict;
+  const info = '<button type="button" class="stm-info" onclick="openStmInfo()" aria-label="Cómo se calcula" title="Cómo se calcula">i</button>';
   const fmtP = p => p < 0.001 ? '< 0,001' : anNum(p, 2, p < 0.01 ? 3 : 2);
+  const withVerdict = R.ready && n >= STM_MIN_MONTH_TRADES;
   const left = '<div class="stm-left">' +
-      '<div class="stm-verdict stm-' + v.tone + '">' + v.title + '</div>' +
+      '<div class="stm-verdict stm-' + v.tone + (R.ready ? '' : ' stm-verdict-sm') + '">' + v.title + '</div>' +
       (v.sub ? '<div class="stm-vsub">' + v.sub + '</div>' : '') +
-      (n >= R.P.minTrades
-        ? '<div class="stm-p">p ' + (R.heavy.p < 0.001 ? '' : '= ') + '<span class="an-mono">' + fmtP(R.heavy.p) + '</span> · coincidencia con tu estadística' +
-          '<button type="button" class="stm-info" onclick="openStmInfo()" aria-label="Cómo se calcula" title="Cómo se calcula">i</button></div>'
-        : '<div class="stm-p">' + n + (n === 1 ? ' trade' : ' trades') + ' en el mes<button type="button" class="stm-info" onclick="openStmInfo()" aria-label="Cómo se calcula" title="Cómo se calcula">i</button></div>') +
+      (withVerdict
+        ? '<div class="stm-p">p ' + (R.heavy.p < 0.001 ? '' : '= ') + '<span class="an-mono">' + fmtP(R.heavy.p) + '</span> · coincidencia con tu estadística' + info + '</div>'
+        : '<div class="stm-p">' + n + (n === 1 ? ' trade' : ' trades') + ' en el mes' + info + '</div>') +
+      '<div class="stm-ref">' + stmRefText(R.hist) + '</div>' +
       '<div class="stm-note">Es una señal, no una certeza: con pocos trades el resultado puede variar mucho.</div>' +
     '</div>';
   const rows = STM_CATS.map((c, i) => {
-    const k = D.counts[c], [lo, hi] = R.heavy.ranges[i], exp = n * R.probs[i];
+    const k = D.counts[c];
+    const cat = '<span class="stm-cat"><span class="res-dot" style="background:' + RES_INFO[c].color + '"></span>' + RES_INFO[c].label + '</span>' +
+      '<span class="stm-k an-mono">' + k + '</span>';
+    if (!R.ready) return '<div class="stm-row">' + cat + '</div>';             // sin referencia: solo cantidades
+    const [lo, hi] = R.heavy.ranges[i], exp = n * R.expShare[i];
     const out = k < lo || k > hi;
     const edge = !out && ((k === lo && lo > 0) || (k === hi && hi < n));
     const pos = x => n ? (x / n * 100) : 0;
-    return '<div class="stm-row">' +
-      '<span class="stm-cat"><span class="res-dot" style="background:' + RES_INFO[c].color + '"></span>' + RES_INFO[c].label + '</span>' +
-      '<span class="stm-k an-mono">' + k + '</span>' +
+    return '<div class="stm-row">' + cat +
       '<span class="stm-exp">esperado ' + anNum(exp, 1, 1) + '</span>' +
       '<span class="stm-bar" title="Rango normal: ' + lo + ' a ' + hi + '">' +
         '<span class="stm-band" style="left:' + pos(lo) + '%;width:' + Math.max(pos(hi) - pos(lo), 0) + '%"></span>' +
@@ -11278,33 +11142,37 @@ function stmCardHTML() {
   const ex = D.ex, e = R.exec;
   const execPart = (lbl, g) => (g.stat + g.nostat) ? lbl + ' estadísticos <b>' + g.stat + ' de ' + (g.stat + g.nostat) + '</b>' : '';
   const execTone = e.level === 'buena' ? 'pos' : e.level === 'regular' ? 'warn' : e.level === 'mala' ? 'neg' : 'muted';
-  const money = R.heavy.money;
   const parts = [execPart('SL', ex.sl), execPart('BE', ex.be)].filter(Boolean);
+  const money = R.heavy && R.heavy.money;
   const right = '<div class="stm-right">' +
       '<div class="an-lbl">Ejecución' + (e.pct != null ? ' · <span class="stm-' + execTone + '">' + anNum(e.pct, 0, 0) + '% ' + e.level + '</span>' : '') + '</div>' +
       '<div class="stm-ex">' + (parts.length ? parts.join(', ') : (e.none ? 'Ningún SL ni BE clasificado' : 'Sin SL ni BE este mes')) + '</div>' +
       (e.none ? '<div class="stm-ex stm-none">' + e.none + ' sin clasificar</div>' : '') +
       '<div class="an-lbl stm-mlbl">Resultado</div>' +
-      '<div class="stm-ex">Real <b class="an-mono ' + anCls(D.money) + '">' + anFull(D.money, true) + '</b> · esperado <b class="an-mono">' + anFull(Math.round(money.mean), true) + '</b></div>' +
-      (n ? '<div class="stm-mrng">Rango del 80%: ' + anFull(money.lo, true) + ' a ' + anFull(money.hi, true) + '</div>' : '') +
+      '<div class="stm-ex">Real <b class="an-mono ' + anCls(D.money) + '">' + anFull(D.money, true) + '</b>' +
+        (money ? ' · esperado <b class="an-mono">' + anFull(Math.round(money.mean), true) + '</b>' : '') + '</div>' +
+      (money && n ? '<div class="stm-mrng">Rango del 80%: ' + anFull(money.lo, true) + ' a ' + anFull(money.hi, true) + '</div>' : '') +
     '</div>';
-  return '<div class="an-card stm">' + head + '<div class="stm-body">' + left + '<div class="stm-mid">' + rows + '</div>' + right + '</div></div>';
+  return '<div class="an-card stm' + (R.ready ? '' : ' stm-noref') + '">' + head + '<div class="stm-body">' + left + '<div class="stm-mid">' + rows + '</div>' + right + '</div></div>';
 }
 function stmCardSafe() {
   try { return stmCardHTML(); } catch (e) { console.error('Estadística del mes:', e); return ''; }
 }
 function openStmInfo() {
-  const P = statRefParams();
+  const pct = n => anNum(n);
   document.getElementById('stmInfoBody').innerHTML =
-    '<p><b>Rango normal.</b> Con tus porcentajes de referencia y la cantidad de trades del mes, es el rango donde cae la cantidad de TP (o de SL, BE, SP) 95 de cada 100 veces. ' +
-      'Se calcula con la distribución binomial exacta. En la barra, la franja es ese rango y el punto es lo que te pasó: verde adentro, amarillo justo en el borde, rojo afuera.</p>' +
+    '<p><b>Tu referencia.</b> Sale sola de tu historial: todos tus trades reales de los meses anteriores al que estás mirando (todas las cuentas y etapas). ' +
+      'No entran los SL y BE que marcaste No estadístico, porque fueron errores y no parte de tu estrategia. Hacen falta al menos ' + STM_MIN_HISTORY + ' trades; mientras tanto la tarjeta va acumulando historial.</p>' +
+    '<p><b>Rango normal.</b> Con tu referencia y la cantidad de trades del mes, es el rango donde cae la cantidad de TP (o de SL, BE, SP) 95 de cada 100 veces. ' +
+      'Tiene en cuenta que tu referencia también es una estimación: con poco historial, el rango es más ancho. ' +
+      'En la barra, la franja es ese rango y el punto es lo que te pasó: verde adentro, amarillo justo en el borde, rojo afuera.</p>' +
     '<p><b>Coincidencia con tu estadística (valor p).</b> Mira los cuatro resultados juntos. Se suman las probabilidades de todas las combinaciones posibles de TP, SL, BE y SP ' +
-      'con la misma cantidad de trades que son igual o menos probables que la tuya. Cerca de 1: tu mes es muy común para tu estadística. ' +
-      'Desde ' + anNum(P.pNormal) + ': normal. Entre ' + anNum(P.pAtypical) + ' y ' + anNum(P.pNormal) + ': atípico. Debajo de ' + anNum(P.pAtypical) + ': fuera de lo esperado.</p>' +
-    '<p><b>Ejecución.</b> De los SL y BE que clasificaste, qué porcentaje fue estadístico. Buena desde ' + anNum(P.execGood) + '%, regular desde ' + anNum(P.execRegular) + '%, mala debajo. ' +
+      'con la misma cantidad de trades que son igual o menos probables que la tuya. Cerca de 1: tu mes es muy común para tu historial. ' +
+      'Desde ' + pct(STM_P_NORMAL) + ': normal. Entre ' + pct(STM_P_ATYPICAL) + ' y ' + pct(STM_P_NORMAL) + ': atípico. Debajo de ' + pct(STM_P_ATYPICAL) + ': fuera de lo esperado.</p>' +
+    '<p><b>Ejecución.</b> De los SL y BE del mes que clasificaste, qué porcentaje fue estadístico. Buena desde ' + STM_EXEC_GOOD + '%, regular desde ' + STM_EXEC_REGULAR + '%, mala debajo. ' +
       'Los sin clasificar no cuentan; si falta clasificar más de la mitad, no se evalúa.</p>' +
-    '<p><b>Resultado esperado.</b> El promedio del resultado en plata con tu estadística, tus montos de TP y SL de Configurar Journal y el promedio de tus SP, y el rango donde cae 80 de cada 100 veces.</p>' +
-    '<p><b>Veredicto.</b> Junta las dos cosas: si la distribución es normal o no, y si tus SL y BE fueron estadísticos. Con menos de ' + P.minTrades + ' trades no hay veredicto. ' +
+    '<p><b>Resultado esperado.</b> El promedio del resultado en plata con tu referencia, tus montos de TP y SL de Configurar Journal y el promedio de tus SP anteriores, y el rango donde cae 80 de cada 100 veces.</p>' +
+    '<p><b>Veredicto.</b> Junta las dos cosas: si la distribución es normal o no, y si tus SL y BE fueron estadísticos. Con menos de ' + STM_MIN_MONTH_TRADES + ' trades en el mes no hay veredicto. ' +
       'Es una señal, no una certeza: con pocos trades el resultado puede variar mucho.</p>';
   document.getElementById('stmInfo').classList.add('open');
 }

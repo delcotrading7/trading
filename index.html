@@ -1129,6 +1129,40 @@ body::before{
 .day-amount.neg{color:var(--red)}
 .day-amount.neu{color:var(--yellow)}
 .day-trades-mini{font-size:10px;color:var(--t3);line-height:1.3}
+.cal-setup{white-space:nowrap}   /* sigla del setup: "1 trade · S1 A" (setupCalAppend) */
+#pane-practica .cal-day{container-type:inline-size}
+@media (min-width:641px){ @container (max-width:74px){ .cal-has-setup .cal-trades,.cal-has-setup .cal-sep{display:none} } }
+
+/* Selector "Setup" del modal del día (dentro de Resultado del Día) */
+.stp-sel{margin-top:14px}
+.stp-sel-lbl{margin-bottom:6px;font-size:10px;color:var(--t3);letter-spacing:.4px;text-transform:uppercase;font-weight:700}
+.stp-sel-lbl span{text-transform:none;letter-spacing:0;font-weight:500}
+.stp-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:8px 10px;cursor:pointer;text-align:left;font-family:var(--font-body);color:var(--t2);transition:border-color .15s,background .15s,color .15s}
+.stp-btn:hover{border-color:var(--borderl);color:var(--t1)}
+.stp-btn.active{border-color:var(--gold);background:var(--goldbg);color:var(--t1)}
+.stp-name{font-size:12.5px;font-weight:700;line-height:1.25}
+.stp-desc{font-size:11px;color:var(--t3);line-height:1.3}
+.stp-btn.sm{padding:6px 9px}
+.stp-btn.sm .stp-name{font-size:12px;font-weight:600}
+.stp-empty{font-size:11px;color:var(--t3)}
+.stp-msgs{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.stp-msgs:empty{display:none}
+/* Configurar Journal → Setups */
+.stp-cfg .slx-cfg-row{margin-bottom:6px}
+.stp-cfg .stp-cfg-name{font-weight:700}
+.stp-cfg .stp-cfg-abbr{flex:0 0 64px;width:64px;text-align:center;font-family:var(--an-mono)}
+.stp-cfg-row2{margin-bottom:0!important}
+.stp-cfg-row2 .slx-note{color:var(--t2)}
+/* Asignar setup */
+.stp-assign-box{max-width:560px}
+.stp-assign-list{max-height:min(60vh,520px);overflow-y:auto;margin-top:6px}
+.stp-as-row{padding:10px 0;border-bottom:1px solid var(--border)}
+.stp-as-row:last-child{border-bottom:none}
+.stp-as-day{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--t1);margin-bottom:7px}
+.stp-as-day .an-mono{font-weight:700}
+.stp-as-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 
 /* Monthly summary card */
 .month-summary-card{
@@ -2442,7 +2476,7 @@ body::before{
 
 /* Tarjeta de métricas con pestañas (pestaña activa: texto blanco + subrayado fino) */
 .an-tabs-card{overflow:hidden}
-.an-tabbar{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--an-line)}
+.an-tabbar{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--an-line)}
 .an-tabbar button{background:transparent;border:none;border-bottom:1px solid transparent;margin-bottom:-1px;color:var(--t3);height:var(--an-tab-h);padding:0 10px;font-family:var(--font-body);font-size:13px;font-weight:500;cursor:pointer;transition:color .15s}
 .an-tabbar button:hover{color:var(--t2)}
 .an-tabbar button.active{color:#fff;border-bottom-color:rgba(255,255,255,.75);font-weight:600}
@@ -2468,6 +2502,46 @@ body::before{
 .an-tbl-row.worst{background:var(--an-worst-bg);box-shadow:inset 2px 0 0 var(--red)}
 .an-chip{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:1px 5px;border-radius:4px;border:1px solid currentColor}
 .an-tbl-note{font-size:11px;color:var(--an-sub);padding:6px 10px 2px}
+
+/* Pestaña "Por setup": tabla (10 columnas) y, si la tarjeta es angosta, lista por setup */
+.an-tabs-card{container-type:inline-size}
+.stp-tbl .an-tbl-row{grid-template-columns:minmax(0,1.9fr) repeat(5,minmax(0,.48fr)) minmax(0,1.3fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,.7fr);column-gap:8px;padding:7px 8px}
+.stp-tbl .an-tbl-head span{letter-spacing:.3px;line-height:1.25}
+.stp-tbl .an-tbl-num{font-size:12px}
+.stp-tbl .an-tbl-name{gap:4px 6px}
+.stp-nm{white-space:nowrap}
+.stp-abbr{font-family:var(--an-mono);font-size:11px;font-weight:500;color:var(--t3);white-space:nowrap}
+.stp-wr{white-space:normal}
+.stp-ci{font-size:11px;color:var(--t3);white-space:nowrap}
+.stp-small{font-size:11px;font-weight:500;color:var(--t3);white-space:nowrap}
+.stp-total{border-top:1px solid var(--an-card-border)}
+.stp-total .an-tbl-name{text-transform:uppercase;letter-spacing:.6px;font-size:12px}
+.an-tbl-row.stp-none:last-child{border-bottom:none}
+.stp-none .an-tbl-name .stp-nm,.stp-none .an-tbl-num{color:var(--t3)}
+.stp-none .an-tbl-num.an-pos,.stp-none .an-tbl-num.an-neg{opacity:.7}
+.stp-link{background:none;border:none;padding:0;font:inherit;font-size:11px;font-weight:600;color:var(--t2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
+.stp-link:hover{color:var(--t1)}
+.stp-cmp{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;color:var(--t2);padding:7px 10px 0}
+.stp-cmp .an-lbl{letter-spacing:.5px;margin-right:2px}
+.stp-cmp-side{white-space:nowrap}
+.stp-cmp-side b{color:var(--t1);font-weight:600}
+.stp-cmp-vs{color:var(--t3);font-size:11px}
+.stp-list{display:none}
+.stp-li{padding:9px 4px;border-bottom:1px solid var(--an-line)}
+.stp-li:last-child{border-bottom:none}
+.stp-li.best{background:var(--an-best-bg);box-shadow:inset 2px 0 0 var(--green);padding-left:8px}
+.stp-li.worst{background:var(--an-worst-bg);box-shadow:inset 2px 0 0 var(--red);padding-left:8px}
+.stp-li-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.stp-li-line{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--t1);line-height:1.5}
+.stp-li-it{white-space:nowrap}
+.stp-li-lbl{font-size:11px;font-weight:600;color:var(--an-label);text-transform:uppercase;letter-spacing:.3px}
+.stp-li .an-tbl-num{font-size:12px}
+.stp-li-head{margin-bottom:3px}
+@container (max-width:560px){
+  .stp-tbl{display:none}
+  .stp-list{display:block}
+  .stp-cmp .an-lbl{min-width:0;flex-basis:100%}
+}
 
 /* Columna derecha: Trading Score (el color del nivel y del anillo sigue al puntaje) */
 .an-score{padding:var(--an-pad);--an-lv:var(--an-lv-low);display:grid;grid-template-columns:var(--an-ring) minmax(0,1fr);column-gap:14px;align-items:center;text-align:left}
@@ -3017,6 +3091,17 @@ body::before{
     <div class="stm-info-body" id="stmInfoBody"></div>
   </div>
 </div>
+<!-- Asignar setup: días operados sin setup del período (lo arma renderSetupAssign) -->
+<div class="share-overlay" id="setupAssign" onclick="if(event.target===this)closeSetupAssign()">
+  <div class="share-box stp-assign-box" role="dialog" aria-modal="true" aria-labelledby="stpAssignTitle">
+    <div class="share-head">
+      <div class="share-title" id="stpAssignTitle">Asignar setup</div>
+      <button class="modal-close-btn" onclick="closeSetupAssign()" title="Cerrar">✕</button>
+    </div>
+    <div class="share-sub" id="stpAssignSub"></div>
+    <div class="stp-assign-list" id="stpAssignList"></div>
+  </div>
+</div>
 <div class="share-overlay" id="configOverlay" onclick="if(event.target===this)closeConfigModal()">
   <div class="share-box cfg-box" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
     <div class="share-head">
@@ -3058,6 +3143,13 @@ body::before{
       <div class="cfg-hint">Cada SL No estadístico puede tener una o varias razones. Los cambios se guardan solos. Renombrar o mover una razón actualiza todos los SL que la usan.</div>
       <div class="slx-cfg-status" id="cfgReasonsStatus"></div>
       <div id="cfgReasons"></div>
+
+      <!-- Setups (lista editable; se guarda sola, aparte de TP/SL) -->
+      <div class="cfg-sep"></div>
+      <div class="cfg-section-title">Setups</div>
+      <div class="cfg-hint">El setup de cada día TP, SL, SP o BE, en Práctica y Real. Los cambios se guardan solos. Renombrar un setup lo actualiza en todos los días; la sigla (hasta 5 caracteres) es la que se ve en el calendario.</div>
+      <div class="slx-cfg-status" id="cfgSetupsStatus"></div>
+      <div id="cfgSetups"></div>
     </div>
 
     <!-- Paso 2: ¿aplicar solo a días nuevos o migrar históricos? -->
@@ -3360,6 +3452,8 @@ function cloudRowToDay(row) {
     // Razones del SL (solo fondeo_days, script 008): lista de ids, todas valen lo mismo.
     slReasonNote:       row.sl_reason_note || '',
     slReasonIds:        slRawIds({ slReasonIds: row.sl_reason_ids }),
+    // Setup del día (script 011): id de la lista de Configurar Journal; null = "Sin setup".
+    setupId:            row.setup_id || null,
   };
 }
 // Encadena los upserts por día para que, si se guarda el mismo día dos veces
@@ -3372,8 +3466,9 @@ async function upsertPracticaDayCloud(key, d) {
   if (!currentUser) return { ok:false, reason:'no-session' };
   const prevChain = _practicaSaveChains[key] || Promise.resolve();
   const run = prevChain.then(async () => {
-    const { error } = await sb.from('practica_days').upsert(dayToCloudRow(key, d), { onConflict: 'user_id,day' });
+    const { error } = await sb.from('practica_days').upsert(setupAddCol('practica', dayToCloudRow(key, d), d), { onConflict: 'user_id,day' });
     if (error) { console.warn('Error sincronizando práctica con la nube:', error); return { ok:false, error }; }
+    setupOnDaySynced('practica', key, d);
     return { ok:true };
   });
   _practicaSaveChains[key] = run.catch(() => ({ ok:false }));
@@ -3389,9 +3484,10 @@ async function upsertFondeoDayCloud(key, d) {
   if (!currentUser) return { ok:false, reason:'no-session' };
   const prevChain = _fondeoSaveChains[key] || Promise.resolve();
   const run = prevChain.then(async () => {
-    const { error } = await sb.from('fondeo_days').upsert(slAddReasonCols(dayToCloudRow(key, d), d), { onConflict: 'user_id,day' });
+    const { error } = await sb.from('fondeo_days').upsert(setupAddCol('fondeo', slAddReasonCols(dayToCloudRow(key, d), d), d), { onConflict: 'user_id,day' });
     if (error) { console.warn('Error sincronizando fondeo con la nube:', error); return { ok:false, error }; }
     slReasonOnDaySynced(key);
+    setupOnDaySynced('fondeo', key, d);
     return { ok:true };
   });
   _fondeoSaveChains[key] = run.catch(() => ({ ok:false }));
@@ -3403,6 +3499,424 @@ async function deleteFondeoDayCloud(key) {
   if (error) { console.warn('Error borrando fondeo en la nube:', error); return { ok:false, error }; }
   return { ok:true };
 }
+
+/* ══════════════════════════════════════════════════════════════
+   SETUPS — qué setup fue cada día con resultado TP / SL / SP / BE
+   (Práctica y Real)
+   - Lista configurable desde "Configurar Journal" → Setups. Se guarda por
+     usuario en user_settings.setups (jsonb { v, items: [{ id, name, desc,
+     abbr }] }); la primera vez se siembra SETUPS_DEFAULT. localStorage es
+     solo caché.
+   - Cada día guarda UN setup por id (practica_days.setup_id /
+     fondeo_days.setup_id): renombrar no rompe nada. null = "Sin setup"
+     (los días viejos quedan así; nada se asigna solo).
+   - Mientras no exista la columna (script supabase/sql/011_setups.sql), el
+     setup queda en este dispositivo, no se manda en el guardado del día (así
+     el resto se sigue guardando), se muestra "Error — Reintentar" y se sube
+     solo cuando la columna exista.
+══════════════════════════════════════════════════════════════ */
+const SETUPS_CACHE_KEY    = 'trading_setups';
+const SETUPS_UNSYNCED_KEY = 'trading_setups_unsynced';
+// Lista inicial. Los ids son fijos: la estadística se arma con ellos, no con el texto.
+const SETUPS_DEFAULT = { v: 1, items: [
+  { id: 'setup_1_alcista', name: 'Setup 1 Alcista', desc: 'Continúa una tendencia', abbr: 'S1 A' },
+  { id: 'setup_1_bajista', name: 'Setup 1 Bajista', desc: 'Continúa una tendencia', abbr: 'S1 B' },
+  { id: 'setup_2_alcista', name: 'Setup 2 Alcista', desc: 'En soporte',             abbr: 'S2 A' },
+  { id: 'setup_2_bajista', name: 'Setup 2 Bajista', desc: 'En soporte',             abbr: 'S2 B' },
+]};
+const SETUP_ABBR_MAX   = 5;     // sigla del calendario
+const SETUP_MIN_TRADES = 10;    // trades mínimos de un setup para marcarlo Mejor / Peor
+const SETUP_RESULTS    = { tp: 1, sl: 1, be: 1, sp: 1 };   // resultados que llevan setup
+const SETUP_TABLE      = { practica: 'practica_days', fondeo: 'fondeo_days' };
+const SETUPS = {
+  list: null,                            // { v, items: [{ id, name, desc, abbr }] }
+  cols: { practica: null, fondeo: null },// la tabla tiene setup_id: true · false · null (no se sabe)
+  listState: '', listErr: '',            // '' · 'saving' · 'saved' · 'error'
+  err: {},                               // 'modo:día' → mensaje si el setup no llegó a la nube
+  pending: new Set(),                    // 'modo:día' a reescribir en la nube por cambios de la lista
+  chain: Promise.resolve(),
+  modal: { practica: null, fondeo: null },// selección del modal del día abierto
+  assign: null,                          // lista "Asignar setup" abierta: { mode, keys }
+};
+
+function setupAbbrClean(abbr, name) {
+  const a = String(abbr || '').trim().replace(/\s+/g, ' ').slice(0, SETUP_ABBR_MAX).trim();
+  return a || String(name || '').trim().slice(0, SETUP_ABBR_MAX).trim() || '—';
+}
+function setupsValid(l) {
+  return !!(l && Array.isArray(l.items) && l.items.every(s => s && typeof s.id === 'string' && s.id && typeof s.name === 'string'));
+}
+function setupsNormalize(l) {
+  return { v: l.v || 1, items: l.items.map(s => ({ id: s.id, name: s.name,
+    desc: typeof s.desc === 'string' ? s.desc : '', abbr: setupAbbrClean(s.abbr, s.name) })) };
+}
+(function initSetupsFromCache() {
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(SETUPS_CACHE_KEY) || 'null'); } catch (e) {}
+  SETUPS.list = setupsValid(c) ? setupsNormalize(c) : JSON.parse(JSON.stringify(SETUPS_DEFAULT));
+})();
+function setupsCache() { try { localStorage.setItem(SETUPS_CACHE_KEY, JSON.stringify(SETUPS.list)); } catch (e) {} }
+
+function setupsCloudMsg(error) {
+  const code = error && error.code, msg = (error && error.message) || '';
+  if (code === '42703' || code === 'PGRST204' || /setup/.test(msg))
+    return 'Falta correr el script supabase/sql/011_setups.sql en Supabase. Quedó guardado solo en este dispositivo.';
+  if (code === 'PGRST205' || code === '42P01')
+    return 'Falta crear la tabla user_settings en Supabase (script 004).';
+  return 'No se pudo guardar en la nube (' + (msg || code || 'error desconocido') + ').';
+}
+async function loadSetups() {
+  if (!currentUser) return;
+  try {
+    const { data, error } = await sb.from('user_settings').select('setups').eq('user_id', currentUser.id).maybeSingle();
+    if (error) { console.warn('[Setups] No se pudo leer la lista:', error); return; }
+    if (data && setupsValid(data.setups)) { SETUPS.list = setupsNormalize(data.setups); setupsCache(); return; }
+    // Primera vez: se guarda la lista inicial (o la que este dispositivo ya tenía)
+    setupsCache();
+    const row = { user_id: currentUser.id, setups: SETUPS.list, updated_at: new Date().toISOString() };
+    if (!data) { row.tp = journalConfig.tp; row.sl = journalConfig.sl; }   // fila nueva: conserva TP/SL actuales
+    const { error: e2 } = await sb.from('user_settings').upsert(row, { onConflict: 'user_id' });
+    if (e2) console.warn('[Setups] No se pudo guardar la lista inicial:', e2);
+  } catch (e) { console.warn('[Setups] Error leyendo la lista:', e); }
+}
+async function saveSetupsCloud() {
+  if (!currentUser) return { ok: false, msg: 'Sin sesión activa: guardado solo en este dispositivo.' };
+  try {
+    const { error } = await sb.from('user_settings').upsert(
+      { user_id: currentUser.id, setups: SETUPS.list, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    if (error) { console.warn('[Setups] Error guardando la lista:', error); return { ok: false, msg: setupsCloudMsg(error) }; }
+    return { ok: true };
+  } catch (e) { return { ok: false, msg: 'No se pudo guardar en la nube (' + (e.message || e) + ').' }; }
+}
+
+/* ── Columna setup_id en practica_days / fondeo_days ── */
+async function setupProbeCols(mode) {
+  if (!currentUser) return SETUPS.cols[mode];
+  try {
+    const { error } = await sb.from(SETUP_TABLE[mode]).select('setup_id').eq('user_id', currentUser.id).limit(1);
+    if (!error) SETUPS.cols[mode] = true;
+    else if (error.code === '42703' || error.code === 'PGRST204' || /setup_id/.test(error.message || '')) SETUPS.cols[mode] = false;
+  } catch (e) {}
+  return SETUPS.cols[mode];
+}
+function setupRawId(d) { return d && typeof d.setupId === 'string' && d.setupId ? d.setupId : null; }
+// Agrega el setup a la fila del día solo si la columna existe (si no, el upsert fallaría entero)
+function setupAddCol(mode, row, d) {
+  if (SETUPS.cols[mode] === true) row.setup_id = setupRawId(d);
+  return row;
+}
+function setupUKey(mode, k) { return mode + ':' + k; }
+function setupUnsynced() { try { return JSON.parse(localStorage.getItem(SETUPS_UNSYNCED_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function setupMarkUnsynced(mode, k, on) {
+  const u = setupUnsynced(), uk = setupUKey(mode, k);
+  if (!!u[uk] === !!on) return;
+  if (on) u[uk] = 1; else delete u[uk];
+  try { localStorage.setItem(SETUPS_UNSYNCED_KEY, JSON.stringify(u)); } catch (e) {}
+}
+// Después de cada guardado del día que llegó a la nube
+function setupOnDaySynced(mode, k, d) {
+  if (SETUPS.cols[mode] === true) { delete SETUPS.err[setupUKey(mode, k)]; setupMarkUnsynced(mode, k, false); }
+  else if (setupRawId(d)) setupMarkUnsynced(mode, k, true);     // se sube cuando exista la columna
+}
+// Al cargar los días de la nube: si el setup todavía no está allá, se usa el de este dispositivo
+async function setupAfterCloudLoad(mode, rows) {
+  if (rows.length) SETUPS.cols[mode] = Object.prototype.hasOwnProperty.call(rows[0], 'setup_id');
+  else await setupProbeCols(mode);
+  const store = mode === 'fondeo' ? _fondeo : _practica;
+  let local = {};
+  try { local = JSON.parse(localStorage.getItem(mode === 'fondeo' ? FONDEO_KEY : PRACTICA_KEY) || '{}') || {}; } catch (e) {}
+  const uns = setupUnsynced();
+  Object.keys(store).forEach(k => {
+    const L = local[k];
+    if (!L || L.setupId === undefined || (SETUPS.cols[mode] === true && !uns[setupUKey(mode, k)])) return;
+    store[k].setupId = L.setupId || null;
+  });
+  if (SETUPS.cols[mode] === true) {
+    // Setups elegidos antes de correr el script: se suben ahora (sin frenar la carga)
+    Object.keys(uns).forEach(uk => {
+      if (uk.indexOf(mode + ':') !== 0) return;
+      const k = uk.slice(mode.length + 1);
+      if (!store[k]) { setupMarkUnsynced(mode, k, false); return; }
+      (mode === 'fondeo' ? upsertFondeoDayCloud : upsertPracticaDayCloud)(k, store[k]).catch(() => {});
+    });
+  }
+}
+
+/* ── Consultas ── */
+function setupStore(mode) { return mode === 'fondeo' ? _fondeo : _practica; }
+function setupDayResult(mode, d) { return d ? (mode === 'fondeo' ? getDayResult(d) : getPDayResult(d)) : null; }
+function setupIndex() { const m = {}; SETUPS.list.items.forEach((s, i) => { m[s.id] = { s, i }; }); return m; }
+function setupInfo(id) { return id ? (SETUPS.list.items.find(s => s.id === id) || null) : null; }
+// Setup vigente del día (null = "Sin setup", también si el id ya no está en la lista)
+function setupOfDay(d) { return setupInfo(setupRawId(d)); }
+function setupUsage() {
+  const n = {};
+  [_practica, _fondeo].forEach(st => Object.keys(st).forEach(k => { const id = setupRawId(st[k]); if (id) n[id] = (n[id] || 0) + 1; }));
+  return n;
+}
+// Sigla en el calendario: "1 trade · S1 A". Si la celda es angosta para eso en una sola
+// línea, en ese mismo renglón queda solo la sigla (no agrega líneas ni tapa MT / etiquetas).
+function setupCalAppend(trEl, d) {
+  const s = setupOfDay(d);
+  if (!s) return;
+  const t = trEl.textContent;
+  trEl.textContent = '';
+  trEl.classList.add('cal-has-setup');
+  trEl.title = t + ' · ' + s.name;
+  const tr = document.createElement('span');
+  tr.className = 'cal-trades';
+  tr.textContent = t + ' ';
+  const sp = document.createElement('span');
+  sp.className = 'cal-setup';
+  sp.innerHTML = '<span class="cal-sep">· </span>' + escapeHtml(s.abbr);
+  trEl.appendChild(tr);
+  trEl.appendChild(sp);
+}
+
+/* ── Guardar el setup de un día (local + nube) ── */
+const SETUP_ERR_NOCOL = 'Falta correr el script supabase/sql/011_setups.sql en Supabase: el setup quedó guardado solo en este dispositivo.';
+async function setupSaveDay(mode, k) {
+  if (!k) return false;
+  const uk = setupUKey(mode, k);
+  delete SETUPS.err[uk];
+  if (SETUPS.cols[mode] !== true) await setupProbeCols(mode);
+  const ok = mode === 'fondeo' ? await saveDayFondeo(k, getDayFondeo(k)) : await saveDayPractica(k, getPracticaDay(k));
+  if (!ok) SETUPS.err[uk] = 'No se pudo guardar en la nube.';
+  else if (SETUPS.cols[mode] !== true) SETUPS.err[uk] = SETUPS.cols[mode] === false ? SETUP_ERR_NOCOL
+    : 'No se pudo confirmar con la nube: el setup quedó guardado solo en este dispositivo.';
+  setupMarkUnsynced(mode, k, !!SETUPS.err[uk]);
+  if (SETUPS.err[uk] && ok) showToast('Setup guardado solo en este dispositivo', true);
+  setupRefreshUI(mode);
+  return !SETUPS.err[uk];
+}
+// Después de "Guardar Día": si el setup no pudo ir a la nube, se avisa debajo del selector
+function setupAfterDaySave(mode, k, ok) {
+  const uk = setupUKey(mode, k), d = setupStore(mode)[k];
+  if (ok && SETUPS.cols[mode] !== true && setupRawId(d)) SETUPS.err[uk] = SETUP_ERR_NOCOL;
+  else if (ok) delete SETUPS.err[uk];
+  setupRenderModalSel(mode);
+}
+function setupRefreshUI(mode) {
+  setupRenderModalSel(mode);
+  if (SETUPS.assign) renderSetupAssign();
+  if (document.getElementById('configOverlay').classList.contains('open')) renderCfgSetups();
+}
+function setupErrHTML(mode, k) {
+  const m = SETUPS.err[setupUKey(mode, k)];
+  if (!m) return '';
+  return '<span class="slx-errmsg">' + escapeHtml(m) + '</span>' +
+    '<button type="button" class="slx-err" onclick="setupSaveDay(\'' + mode + '\',\'' + k + '\')">Error — Reintentar</button>';
+}
+
+/* ── Selector "Setup" del modal del día (dentro de Resultado del Día) ──
+   Selección única, se puede desmarcar, opcional (no bloquea guardar ni revisado).
+   Si el día ya tiene guardado un TP/SL/SP/BE, el cambio se guarda al instante;
+   si el resultado todavía no se guardó, se guarda con "Guardar Día". */
+function setupModalKey(mode) { return mode === 'fondeo' ? currentFondeoKey : currentPracticaKey; }
+function setupModalResult(mode) { return ((mode === 'fondeo' ? fondeoModalMain : practicaModalMain) || {}).result || null; }
+function setupSelectorHTML(mode) {
+  const k = setupModalKey(mode);
+  if (!k || !SETUP_RESULTS[setupModalResult(mode)]) return '<div id="stpSel-' + mode + '"></div>';
+  const sel = SETUPS.modal[mode], items = SETUPS.list.items;
+  return '<div class="stp-sel" id="stpSel-' + mode + '">' +
+    '<div class="stp-sel-lbl">Setup <span>(opcional)</span></div>' +
+    (items.length
+      ? '<div class="stp-btns">' + items.map(s => {
+          const on = sel === s.id;
+          return '<button type="button" class="stp-btn' + (on ? ' active' : '') + '" aria-pressed="' + on + '" data-id="' + escapeHtml(s.id) + '"' +
+            ' onclick="setupPick(\'' + mode + '\',this.dataset.id)"><span class="stp-name">' + escapeHtml(s.name) + '</span>' +
+            (s.desc ? '<span class="stp-desc">' + escapeHtml(s.desc) + '</span>' : '') + '</button>';
+        }).join('') + '</div>'
+      : '<div class="stp-empty">No hay setups cargados. Agregalos en Configurar Journal → Setups.</div>') +
+    '<div class="stp-msgs">' + setupErrHTML(mode, k) + '</div>' +
+  '</div>';
+}
+function setupRenderModalSel(mode) {
+  const el = document.getElementById('stpSel-' + mode);
+  if (el) el.outerHTML = setupSelectorHTML(mode);
+}
+function setupPick(mode, id) {
+  const k = setupModalKey(mode);
+  if (!k) return;
+  const next = SETUPS.modal[mode] === id ? null : id;
+  SETUPS.modal[mode] = next;
+  const d = mode === 'fondeo' ? getDayFondeo(k) : getPracticaDay(k);
+  if (SETUP_RESULTS[setupDayResult(mode, d)]) { d.setupId = next; setupSaveDay(mode, k); }
+  setupRenderModalSel(mode);
+}
+
+/* ── Configurar Journal → Setups ── */
+function setupCfgFind(id) { return SETUPS.list.items.findIndex(s => s.id === id); }
+function renderCfgSetups() {
+  const el = document.getElementById('cfgSetups');
+  if (!el) return;
+  const use = setupUsage(), items = SETUPS.list.items, last = items.length - 1;
+  const ic = (txt, title, fn, dis, cls) => '<button type="button" class="slx-ic' + (cls ? ' ' + cls : '') + '" title="' + title + '" aria-label="' + title + '"' +
+    (dis ? ' disabled' : '') + ' onclick="' + fn + '">' + txt + '</button>';
+  let h = '';
+  items.forEach((s, i) => {
+    const n = use[s.id] || 0, idq = '\'' + escapeHtml(s.id) + '\'';
+    h += '<div class="slx-cfg-cat stp-cfg">' +
+      '<div class="slx-cfg-row">' +
+        '<input class="slx-note stp-cfg-name" data-id="' + escapeHtml(s.id) + '" value="' + escapeHtml(s.name) + '" maxlength="60" aria-label="Nombre del setup" onchange="setupCfgSet(' + idq + ',\'name\',this.value)">' +
+        '<input class="slx-note stp-cfg-abbr" value="' + escapeHtml(s.abbr) + '" maxlength="' + SETUP_ABBR_MAX + '" aria-label="Sigla para el calendario" title="Sigla para el calendario (hasta ' + SETUP_ABBR_MAX + ' caracteres)" onchange="setupCfgSet(' + idq + ',\'abbr\',this.value)">' +
+        ic('↑', 'Subir setup', 'setupCfgMove(' + idq + ',-1)', i === 0) +
+        ic('↓', 'Bajar setup', 'setupCfgMove(' + idq + ',1)', i === last) +
+        ic('✕', 'Borrar setup', 'setupCfgDelete(' + idq + ')', false, 'del') +
+      '</div>' +
+      '<div class="slx-cfg-row stp-cfg-row2">' +
+        '<input class="slx-note" value="' + escapeHtml(s.desc) + '" maxlength="80" placeholder="Descripción corta" aria-label="Descripción del setup" onchange="setupCfgSet(' + idq + ',\'desc\',this.value)">' +
+        '<span class="slx-cfg-count">' + (n ? n + (n === 1 ? ' día' : ' días') : '') + '</span>' +
+      '</div>' +
+    '</div>';
+  });
+  h += '<button type="button" class="slx-add cat" onclick="setupCfgAdd()">+ Agregar setup</button>';
+  el.innerHTML = h;
+  renderCfgSetupsStatus();
+}
+function renderCfgSetupsStatus() {
+  const el = document.getElementById('cfgSetupsStatus');
+  if (!el) return;
+  el.innerHTML = SETUPS.listState === 'saving' ? 'Guardando…'
+    : SETUPS.listState === 'saved' ? 'Guardado en la nube'
+    : SETUPS.listState === 'error' ? '<span class="slx-errmsg">' + escapeHtml(SETUPS.listErr) + '</span>' +
+        '<button type="button" class="slx-err" onclick="setupsSync()">Error — Reintentar</button>'
+    : '';
+}
+// Guarda la lista (y los días que quedaron "Sin setup" por un borrado) en la nube, en orden
+function setupsSync() {
+  SETUPS.listState = 'saving';
+  renderCfgSetupsStatus();
+  SETUPS.chain = SETUPS.chain.then(async () => {
+    const r = await saveSetupsCloud();
+    let failed = 0;
+    for (const uk of [...SETUPS.pending]) {
+      const mode = uk.slice(0, uk.indexOf(':')), k = uk.slice(uk.indexOf(':') + 1);
+      const d = setupStore(mode)[k];
+      if (!d) { SETUPS.pending.delete(uk); continue; }
+      if (SETUPS.cols[mode] !== true) await setupProbeCols(mode);
+      if (SETUPS.cols[mode] !== true) { SETUPS.pending.delete(uk); continue; }   // sin columna: el setup no está en la nube
+      const res = await (mode === 'fondeo' ? upsertFondeoDayCloud : upsertPracticaDayCloud)(k, d);
+      if (res && res.ok) SETUPS.pending.delete(uk); else failed++;
+    }
+    if (r.ok && !failed) { SETUPS.listState = 'saved'; SETUPS.listErr = ''; }
+    else {
+      SETUPS.listState = 'error';
+      SETUPS.listErr = !r.ok ? r.msg : failed + (failed === 1 ? ' día no se pudo' : ' días no se pudieron') + ' actualizar en la nube.';
+    }
+    renderCfgSetupsStatus();
+  }).catch(e => { SETUPS.listState = 'error'; SETUPS.listErr = String(e && e.message || e); renderCfgSetupsStatus(); });
+  return SETUPS.chain;
+}
+// Después de cualquier cambio de la lista: caché, pantallas y nube
+function setupsCommit(focusId) {
+  setupsCache();
+  renderCfgSetups();
+  if (focusId) {
+    const inp = document.querySelector('#cfgSetups input[data-id="' + focusId + '"]');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+  renderPracticaCal(); renderFondeoCal();
+  renderAllAnalytics();
+  setupRenderModalSel('practica'); setupRenderModalSel('fondeo');
+  if (SETUPS.assign) renderSetupAssign();
+  return setupsSync();
+}
+function setupCfgSet(id, field, val) {
+  const i = setupCfgFind(id);
+  if (i < 0) return;
+  const s = SETUPS.list.items[i];
+  let v = String(val || '').trim().replace(/\s+/g, ' ');
+  if (field === 'name' && !v) { renderCfgSetups(); return; }            // vacío: vuelve al nombre anterior
+  if (field === 'abbr') v = setupAbbrClean(v, s.name);                   // vacía: se arma con el nombre
+  if (v === s[field]) { renderCfgSetups(); return; }
+  s[field] = v;
+  setupsCommit();
+}
+function setupCfgAdd() {
+  const n = SETUPS.list.items.length + 1;
+  const s = { id: 'setup_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: 'Nuevo setup', desc: '', abbr: setupAbbrClean('S' + n) };
+  SETUPS.list.items.push(s);
+  setupsCommit(s.id);
+}
+function setupCfgMove(id, dir) {
+  const items = SETUPS.list.items, i = setupCfgFind(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= items.length) return;
+  [items[i], items[j]] = [items[j], items[i]];
+  setupsCommit();
+}
+// Borrar: los días que lo usaban quedan "Sin setup" (se pide confirmación si se usó)
+function setupCfgDelete(id) {
+  const i = setupCfgFind(id);
+  if (i < 0) return;
+  const s = SETUPS.list.items[i];
+  const n = setupUsage()[id] || 0;
+  if (n && !confirm('¿Borrar el setup "' + s.name + '"?\n\nSe usa en ' + n + (n === 1 ? ' día, que va a quedar' : ' días, que van a quedar') + ' como "Sin setup".')) return;
+  SETUPS.list.items.splice(i, 1);
+  let changed = 0;
+  ['practica', 'fondeo'].forEach(mode => {
+    const st = setupStore(mode);
+    let any = false;
+    Object.keys(st).forEach(k => {
+      if (setupRawId(st[k]) !== id) return;
+      st[k].setupId = null; any = true; changed++;
+      SETUPS.pending.add(setupUKey(mode, k));
+      if (SETUPS.modal[mode] === id && setupModalKey(mode) === k) SETUPS.modal[mode] = null;
+    });
+    if (any) (mode === 'fondeo' ? saveFondeoData : savePracticaData)();
+  });
+  ['practica', 'fondeo'].forEach(mode => { if (SETUPS.modal[mode] === id) SETUPS.modal[mode] = null; });
+  setupsCommit();
+  showToast(changed ? changed + (changed === 1 ? ' día pasó' : ' días pasaron') + ' a "Sin setup"' : 'Setup borrado');
+}
+
+/* ── "Asignar setup": días operados sin setup del período (desde la pestaña Por setup) ── */
+function openSetupAssign(mode) {
+  const keys = (AN.setupNone && AN.setupNone[mode]) || [];
+  SETUPS.assign = { mode, keys: keys.slice().sort().reverse(), start: keys.length };
+  renderSetupAssign();
+  document.getElementById('setupAssign').classList.add('open');
+}
+function closeSetupAssign() {
+  document.getElementById('setupAssign').classList.remove('open');
+  SETUPS.assign = null;
+}
+function renderSetupAssign() {
+  const A = SETUPS.assign;
+  if (!A) return;
+  const st = setupStore(A.mode), items = SETUPS.list.items;
+  const left = A.keys.filter(k => st[k] && !setupOfDay(st[k])).length;
+  document.getElementById('stpAssignSub').textContent = !A.keys.length ? 'No hay días sin setup en este período.'
+    : left ? left + (left === 1 ? ' día sin setup' : ' días sin setup') + ' (' + (A.mode === 'fondeo' ? 'Real' : 'Práctica') + '). Tocá el setup de cada uno; se guarda al instante.'
+    : 'Listo: todos los días de la lista tienen setup.';
+  document.getElementById('stpAssignList').innerHTML = A.keys.map(k => {
+    const d = st[k];
+    if (!d) return '';
+    const r = setupDayResult(A.mode, d), pl = A.mode === 'fondeo' ? getDayPL(d) : getDayPLPractica(d);
+    const cur = setupRawId(d);
+    return '<div class="stp-as-row">' +
+      '<div class="stp-as-day"><b>' + slDateLabel(k) + ' ' + parseKey(k).y + '</b>' +
+        '<span class="an-mono" style="color:' + (r === 'sp' ? spColorFor(pl) : RES_INFO[r].color) + '">' + RES_INFO[r].label + ' ' + (pl > 0 ? '+' : '') + pl.toLocaleString('es-AR') + '</span></div>' +
+      '<div class="stp-as-btns">' + items.map(s => '<button type="button" class="stp-btn sm' + (cur === s.id ? ' active' : '') + '" aria-pressed="' + (cur === s.id) + '"' +
+        ' title="' + escapeHtml(s.name + (s.desc ? ' — ' + s.desc : '')) + '" data-id="' + escapeHtml(s.id) + '" onclick="setupAssignPick(\'' + k + '\',this.dataset.id)">' +
+        '<span class="stp-name">' + escapeHtml(s.name) + '</span></button>').join('') + '</div>' +
+      (SETUPS.err[setupUKey(A.mode, k)] ? '<div class="stp-msgs">' + setupErrHTML(A.mode, k) + '</div>' : '') +
+    '</div>';
+  }).join('');
+}
+function setupAssignPick(k, id) {
+  const A = SETUPS.assign;
+  if (!A) return;
+  const d = setupStore(A.mode)[k];
+  if (!d) return;
+  d.setupId = setupRawId(d) === id ? null : id;
+  if (setupModalKey(A.mode) === k) SETUPS.modal[A.mode] = d.setupId;
+  renderSetupAssign();
+  setupSaveDay(A.mode, k);
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && SETUPS.assign) { e.stopImmediatePropagation(); closeSetupAssign(); }
+}, true);
 
 /* ══════════════════════════════════════════════════════════════
    RAZONES DE SL — por qué fue SL un trade marcado No estadístico (solo Real)
@@ -4369,6 +4883,7 @@ function savePracticaData() {
           reviewed:           d.reviewed || false,
           estrategiaCumplida: d.estrategiaCumplida ?? null,
           slStatus:           d.slStatus ?? null,
+          setupId:            setupRawId(d),
         };
       }
     });
@@ -4422,6 +4937,7 @@ function loadPracticaDataLocal() {
         reviewed:           d.reviewed || false,
         estrategiaCumplida: d.estrategiaCumplida ?? null,
         slStatus:           d.slStatus ?? null,
+        setupId:            setupRawId(d),
       };
     });
   } catch { _practica = {}; }
@@ -4437,6 +4953,7 @@ async function loadPracticaData() {
       if (error) throw error;
       _practica = {};
       (data||[]).forEach(row => { _practica[row.day] = cloudRowToDay(row); });
+      await setupAfterCloudLoad('practica', data || []);   // setups: columna presente o copia local
       await resolvePhotoUrls(_practica);
       goToLastPracticaMonth();
       renderPracticaCal();
@@ -4565,6 +5082,7 @@ function confirmResetDay() {
     practicaModalMain       = { result: null };
     practicaModalMissed     = [];
     practicaModalEstrategia = null;
+    SETUPS.modal.practica   = null;
     updatePracticaModalMeta(key);
     renderPracticaModalBody(key);
     const rvP = document.getElementById('pReviewedBtn');
@@ -4585,6 +5103,7 @@ function confirmResetDay() {
     fondeoModalMain       = { result: null, amount: 0 };
     fondeoModalMissed     = [];
     fondeoModalEstrategia = null;
+    SETUPS.modal.fondeo   = null;
     updateFondeoModalMeta(key);
     renderFondeoModalBody(key);
     const rvF = document.getElementById('fReviewedBtn');
@@ -4628,6 +5147,7 @@ function _resetDayFields(d) {
   d.slReasonNote       = '';
   d.slReasonIds        = [];
   d.reviewed           = false;
+  d.setupId            = null;
 }
 
 function confirmResetData() {
@@ -4874,6 +5394,7 @@ function renderPracticaCal() {
       el.appendChild(amtEl);
       const trEl = document.createElement('div');
       trEl.className = 'day-trades-mini'; trEl.textContent = '1 trade';
+      setupCalAppend(trEl, data);
       el.appendChild(trEl);
       if (calMT) {
         const mEl = document.createElement('div');
@@ -4926,6 +5447,7 @@ function openPracticaModal(key) {
     practicaModalMain       = { result: d.mainResult || null, amount: d.mainAmount || 0, ne: !!d.ne, lt: !!d.lt };
     practicaModalMissed     = (d.missedOps || []).filter(op=>op.type!=='ne').map(op=>({...op}));
     practicaModalEstrategia = d.estrategiaCumplida ?? null;
+    SETUPS.modal.practica   = setupRawId(d);
     updatePracticaModalMeta(key);
     renderPracticaModalBody(key);
     loadMentorAnnotations('practica', key);
@@ -5121,7 +5643,7 @@ function renderPMainSection() {
       '<button class="res-sel-btn" '+(tagsDisabled?'disabled':'')+' style="flex:1;padding:10px 6px;font-size:12.5px;'+(tagsDisabled?'opacity:.4;cursor:not-allowed;':'')+(isNE?'border-color:var(--ne);color:var(--ne);background:var(--nebg)':'')+'" onclick="setPTag(\'ne\')">'+(isNE?'☑':'☐')+' NE — Sin entrada</button>'+
       '<button class="res-sel-btn" '+(tagsDisabled?'disabled':'')+' style="flex:1;padding:10px 6px;font-size:12.5px;'+(tagsDisabled?'opacity:.4;cursor:not-allowed;':'')+(isLT?'border-color:var(--lt);color:var(--lt);background:var(--ltbg)':'')+'" onclick="setPTag(\'lt\')">'+(isLT?'☑':'☐')+' Día Lateral</button>'+
     '</div>'+
-    amtHTML+summaryHTML;
+    amtHTML+summaryHTML+setupSelectorHTML('practica');
 
 }
 
@@ -5228,10 +5750,13 @@ async function savePracticaDay() {
   d.lt                 = !!practicaModalMain.lt;
   d.missedOps          = practicaModalMissed.map(op=>({id:op.id,type:op.type}));
   d.estrategiaCumplida = practicaModalEstrategia;
+  d.setupId            = SETUPS.modal.practica;
+  if (d.setupId && SETUPS.cols.practica !== true) await setupProbeCols('practica');
   const btn = document.getElementById('pSaveBtn');
   if (btn) { btn.textContent = 'Guardando...'; btn.disabled = true; btn.classList.remove('saved','save-error'); }
   const ok = await saveDayPractica(key, d);
   updatePracticaModalMeta(key);
+  setupAfterDaySave('practica', key, ok);
   const b = document.getElementById('pSaveBtn');
   if (b) {
     b.disabled = false;
@@ -5734,6 +6259,7 @@ function saveFondeoData() {
           slReasonNote:       d.slReasonNote || '',
           slReasonIds:        slRawIds(d),
           reviewed:           d.reviewed || false,
+          setupId:            setupRawId(d),
         };
       }
     });
@@ -5749,6 +6275,7 @@ async function loadFondeoData() {
       _fondeo = {};
       (data||[]).forEach(row => { _fondeo[row.day] = cloudRowToDay(row); });
       await slReasonAfterCloudLoad(data || []);   // razones de SL: columnas presentes o copia local
+      await setupAfterCloudLoad('fondeo', data || []);     // setups: columna presente o copia local
       await resolvePhotoUrls(_fondeo);
       goToLastFondeoMonth();
       renderFondeoCal();
@@ -5796,6 +6323,7 @@ function loadFondeoDataLocal() {
           slReasonNote:       d.slReasonNote || '',
           slReasonIds:        slRawIds(d),
           reviewed:           d.reviewed || false,
+          setupId:            setupRawId(d),
         };
         return;
       }
@@ -6005,6 +6533,7 @@ function renderFondeoCal() {
       const trEl = document.createElement('div');
       trEl.className = 'day-trades-mini';
       trEl.textContent = '1 trade';
+      setupCalAppend(trEl, data);
       el.appendChild(trEl);
       const calMT = (data.missedOps || []).filter(op => op.type === 'mt').length;
       if (calMT) {
@@ -6057,6 +6586,7 @@ function openFondeoModal(key) {
     fondeoModalMain       = { result: d.mainResult || null, amount: d.mainAmount || 0, ne: !!d.ne, lt: !!d.lt };
     fondeoModalMissed     = (d.missedOps || []).map(op => ({...op}));
     fondeoModalEstrategia = d.estrategiaCumplida ?? null;
+    SETUPS.modal.fondeo   = setupRawId(d);
     updateFondeoModalMeta(key);
     renderFondeoModalBody(key);
     loadMentorAnnotations('fondeo', key);
@@ -6352,6 +6882,8 @@ function openConfigModal() {
   setTopbarMenuOpen(false);
   if (SLRS.listState === 'saved') SLRS.listState = '';
   renderCfgReasons();
+  if (SETUPS.listState === 'saved') SETUPS.listState = '';
+  renderCfgSetups();
   document.getElementById('cfgTpInput').value = String(journalConfig.tp);
   document.getElementById('cfgSlInput').value = String(Math.abs(journalConfig.sl));
   _cfgPending = null;
@@ -6680,7 +7212,7 @@ function renderFMainSection() {
       '<button class="res-sel-btn" '+(tagsDisabled?'disabled':'')+' style="flex:1;padding:10px 6px;font-size:12.5px;'+(tagsDisabled?'opacity:.4;cursor:not-allowed;':'')+(isNE?'border-color:var(--ne);color:var(--ne);background:var(--nebg)':'')+'" onclick="setFTag(\'ne\')">'+(isNE?'☑':'☐')+' NE — Sin entrada</button>'+
       '<button class="res-sel-btn" '+(tagsDisabled?'disabled':'')+' style="flex:1;padding:10px 6px;font-size:12.5px;'+(tagsDisabled?'opacity:.4;cursor:not-allowed;':'')+(isLT?'border-color:var(--lt);color:var(--lt);background:var(--ltbg)':'')+'" onclick="setFTag(\'lt\')">'+(isLT?'☑':'☐')+' Día Lateral</button>'+
     '</div>'+
-    amtHTML+summaryHTML;
+    amtHTML+summaryHTML+setupSelectorHTML('fondeo');
 
 }
 
@@ -6817,11 +7349,14 @@ async function saveFondeoDay() {
   d.lt                 = !!fondeoModalMain.lt;
   d.missedOps          = fondeoModalMissed.map(op => ({ id: op.id, type: op.type }));
   d.estrategiaCumplida = fondeoModalEstrategia;
+  d.setupId            = SETUPS.modal.fondeo;
+  if (d.setupId && SETUPS.cols.fondeo !== true) await setupProbeCols('fondeo');
   delete d.trades; // remove legacy field if present
   const btn = document.getElementById('fSaveBtn');
   if (btn) { btn.textContent = 'Guardando...'; btn.disabled = true; btn.classList.remove('saved','save-error'); }
   const ok = await saveDayFondeo(key, d);
   updateFondeoModalMeta(key);
+  setupAfterDaySave('fondeo', key, ok);
   const b = document.getElementById('fSaveBtn');
   if (b) {
     b.disabled = false;
@@ -10167,6 +10702,7 @@ async function importBackup(event) {
 async function startApp() {
   await loadJournalConfig();
   await loadSlReasons();
+  await loadSetups();
   await loadFondeoAccounts();
   await loadPracticaData();
   await loadFondeoData();
@@ -10445,7 +10981,7 @@ function anPerfHTML(s, days) {
 /* ── Tarjeta de métricas con pestañas (Overview / By Strategy / By Weekday) ──
    Las tres pestañas se apilan en la misma celda de la grilla y solo se ve
    la activa: así la tarjeta siempre mide lo que la más alta y no salta. */
-const AN_TABS = [['overview','Resumen'],['strategy','Por estrategia'],['weekday','Por día']];
+const AN_TABS = [['overview','Resumen'],['strategy','Por estrategia'],['weekday','Por día'],['setup','Por setup']];
 const AN_STRATEGY_GROUPS = [
   { val: true,     label: 'Sí cumplí',      color: 'var(--green)'  },
   { val: false,    label: 'No cumplí',      color: 'var(--red)'    },
@@ -10525,8 +11061,135 @@ function anWeekdayHTML(days) {
   });
   return h + '</div>';
 }
-function anTabsHTML(s, days) {
-  const panes = { overview: anOverviewHTML(s), strategy: anStrategyHTML(days), weekday: anWeekdayHTML(days) };
+/* ── Pestaña "Por setup" ──
+   Una fila por setup (orden de Configurar Journal), con los días operados del período
+   (en Real, solo los de la cuenta activa). Trades / TP / SL / BE / SP son conteos por
+   resultado del día; win rate igual que el resto de la zona (BE no entra) con su rango
+   de confianza del 95% (Wilson). Mejor / Peor por P&L por trade, solo entre setups con
+   SETUP_MIN_TRADES trades o más. La agrupación es por id, así renombrar no rompe nada. */
+const AN_WILSON_Z = 1.959964;   // 95%
+function anWilson(k, n) {
+  if (!n) return null;
+  const z2 = AN_WILSON_Z * AN_WILSON_Z, p = k / n, den = 1 + z2 / n;
+  const c = (p + z2 / (2 * n)) / den;
+  const h = AN_WILSON_Z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / den;
+  return [Math.max(0, c - h), Math.min(1, c + h)];
+}
+function anSetupFinish(g) {
+  g.sum = anSummarize(g.days);
+  g.ci  = anWilson(g.sum.wins, g.sum.wins + g.sum.losses);
+  g.ppt = g.sum.trades ? g.sum.total / g.sum.trades : null;
+  return g;
+}
+function anSetupStats(mode, src, keys) {
+  const scope = mode === 'fondeo' ? anSlAccountScope(keys) : { acc: null, keys };
+  const all = anOperatedDays(src, keys);
+  const days = scope.keys === keys ? all : anOperatedDays(src, scope.keys);
+  const idx = setupIndex();
+  const mk = s => ({ s, days: [], c: { tp: 0, sl: 0, be: 0, sp: 0 }, nostat: 0 });
+  const groups = SETUPS.list.items.map(mk), none = mk(null), tot = mk(null);
+  days.forEach(x => {
+    const d = src.store[x.key], r = src.res(d), hit = idx[setupRawId(d)];
+    const ns = r === 'sl' && d.slStatus === 'no_estadistico';
+    (hit ? [groups[hit.i], tot] : [none]).forEach(g => { g.days.push(x); g.c[r]++; if (ns) g.nostat++; });
+  });
+  groups.forEach(anSetupFinish); anSetupFinish(none); anSetupFinish(tot);
+  const big = groups.filter(g => g.sum.trades >= SETUP_MIN_TRADES);
+  let best = null, worst = null;
+  if (big.length >= 2) {
+    best  = big.reduce((a, b) => b.ppt > a.ppt ? b : a);
+    worst = big.reduce((a, b) => b.ppt < a.ppt ? b : a);
+    if (best.ppt === worst.ppt) best = worst = null;
+  }
+  return { groups, none, tot, best, worst, anyBig: big.length > 0, acc: scope.acc, outside: all.length - days.length };
+}
+// "Setup 1 vs Setup 2" y "Alcista vs Bajista": solo si TODOS los nombres son "Setup N Alcista|Bajista"
+function anSetupParse(name) {
+  const m = /^\s*setup\s+(\d+)\s+(alcista|bajista)\s*$/i.exec(name || '');
+  return m ? { num: +m[1], dir: m[2].toLowerCase() } : null;
+}
+function anSetupCompare(st) {
+  if (!st.groups.length) return [];
+  const parsed = st.groups.map(g => anSetupParse(g.s.name));
+  if (parsed.some(p => !p)) return [];
+  const side = (label, fn) => [label, anSetupFinish({ days: [].concat(...st.groups.filter((g, i) => fn(parsed[i])).map(g => g.days)).sort((a, b) => a.key < b.key ? -1 : 1) })];
+  const out = [];
+  const nums = [...new Set(parsed.map(p => p.num))].sort((a, b) => a - b);
+  if (nums.length === 2 && nums[0] === 1 && nums[1] === 2)
+    out.push(['Setup 1 vs Setup 2', side('Setup 1', p => p.num === 1), side('Setup 2', p => p.num === 2)]);
+  if (new Set(parsed.map(p => p.dir)).size === 2)
+    out.push(['Alcista vs Bajista', side('Alcista', p => p.dir === 'alcista'), side('Bajista', p => p.dir === 'bajista')]);
+  return out;
+}
+function anSetupWR(g) {
+  if (g.sum.wr === null) return '<span class="an-tbl-num dim">—</span>';
+  return '<span class="an-tbl-num stp-wr">' + Math.round(g.sum.wr) + '%' +
+    (g.ci ? '<span class="stp-ci"> · ' + Math.round(g.ci[0] * 100) + '–' + Math.round(g.ci[1] * 100) + '%</span>' : '') + '</span>';
+}
+function anSetupMoney(v, n) {
+  return !n || v === null ? '<span class="an-tbl-num dim">—</span>' : '<span class="an-tbl-num ' + anCls(v) + '">' + anFull(v, true) + '</span>';
+}
+function anSetupChip(st, g) {
+  if (!g.s) return '';
+  if (g === st.best)  return '<span class="an-chip an-pos">Mejor</span>';
+  if (g === st.worst) return '<span class="an-chip an-neg">Peor</span>';
+  if (g.sum.trades && g.sum.trades < SETUP_MIN_TRADES) return '<span class="stp-small">Muestra chica</span>';
+  return '';
+}
+// Celdas de una fila (tabla) y la misma información como lista (celular / tarjeta angosta)
+function anSetupCells(g) {
+  const n = g.sum.trades, num = v => '<span class="an-tbl-num' + (n ? '' : ' dim') + '">' + (n ? v : '—') + '</span>';
+  return num(n) + num(g.c.tp) + num(g.c.sl) + num(g.c.be) + num(g.c.sp) + anSetupWR(g) +
+    anSetupMoney(g.sum.total, n) + anSetupMoney(g.ppt, n) + num(g.nostat);
+}
+function anSetupLi(g, cls, head) {
+  const n = g.sum.trades, v = x => '<span class="an-mono">' + (n ? x : '—') + '</span>';
+  const it = (l, val) => '<span class="stp-li-it"><span class="stp-li-lbl">' + l + '</span> ' + val + '</span>';
+  return '<div class="stp-li' + cls + '"><div class="stp-li-head">' + head + '</div>' +
+    '<div class="stp-li-line">' + it('Trades', v(n)) + it('TP', v(g.c.tp)) + it('SL', v(g.c.sl)) + it('BE', v(g.c.be)) + it('SP', v(g.c.sp)) +
+      it('SL no est.', v(g.nostat)) + '</div>' +
+    '<div class="stp-li-line">' + it('Win rate', anSetupWR(g)) + it('P&amp;L', anSetupMoney(g.sum.total, n)) + it('Por trade', anSetupMoney(g.ppt, n)) + '</div>' +
+  '</div>';
+}
+function anSetupHTML(mode, src, keys) {
+  const st = anSetupStats(mode, src, keys);
+  AN.setupNone = AN.setupNone || {};
+  AN.setupNone[mode] = st.none.days.map(x => x.key);
+  const nm = g => '<span class="stp-nm">' + escapeHtml(g.s.name) + '</span> <span class="stp-abbr">' + escapeHtml(g.s.abbr) + '</span>';
+  const noneN = st.none.days.length;
+  const noneName = '<span class="stp-nm">Sin setup</span> <span class="stp-abbr">' + noneN + (noneN === 1 ? ' día' : ' días') + '</span>' +
+    (noneN ? ' <button type="button" class="stp-link" onclick="openSetupAssign(\'' + mode + '\')">Asignar setup</button>' : '');
+  const rowCls = g => g === st.best ? ' best' : g === st.worst ? ' worst' : '';
+  // Tabla
+  let t = '<div class="an-tbl stp-tbl"><div class="an-tbl-row an-tbl-head"><span>Setup</span><span>Trades</span><span>TP</span><span>SL</span><span>BE</span><span>SP</span>' +
+    '<span>Win rate</span><span>P&amp;L total</span><span>P&amp;L / trade</span><span>SL no est.</span></div>';
+  st.groups.forEach(g => {
+    t += '<div class="an-tbl-row' + rowCls(g) + '"><div class="an-tbl-name">' + nm(g) + anSetupChip(st, g) + '</div>' + anSetupCells(g) + '</div>';
+  });
+  t += '<div class="an-tbl-row stp-total"><div class="an-tbl-name"><span class="stp-nm">Total</span></div>' + anSetupCells(st.tot) + '</div>';
+  t += '<div class="an-tbl-row stp-none"><div class="an-tbl-name">' + noneName + '</div>' + anSetupCells(st.none) + '</div></div>';
+  // Lista (celular)
+  let l = '<div class="stp-list">';
+  st.groups.forEach(g => { l += anSetupLi(g, rowCls(g), '<span class="an-tbl-name">' + nm(g) + '</span>' + anSetupChip(st, g)); });
+  l += anSetupLi(st.tot, ' stp-total', '<span class="an-tbl-name"><span class="stp-nm">Total</span></span>');
+  l += anSetupLi(st.none, ' stp-none', '<span class="an-tbl-name">' + noneName + '</span>');
+  l += '</div>';
+  // Comparaciones y notas
+  const side = ([label, g]) => '<span class="stp-cmp-side"><b>' + label + '</b> <span class="an-mono">' + g.sum.trades + '</span> trades' +
+    ' · WR <span class="an-mono">' + (g.sum.wr === null ? '—' : Math.round(g.sum.wr) + '%') + '</span>' +
+    ' · <span class="an-mono ' + anCls(g.sum.total) + '">' + anFull(g.sum.total, true) + '</span>' +
+    (g.ppt === null ? '' : ' (<span class="an-mono ' + anCls(g.ppt) + '">' + anFull(g.ppt, true) + '</span>/trade)') + '</span>';
+  let notes = anSetupCompare(st).map(([title, a, b]) => '<div class="stp-cmp"><span class="an-lbl">' + title + '</span> ' + side(a) + ' <span class="stp-cmp-vs">vs</span> ' + side(b) + '</div>').join('');
+  if (st.groups.length && !st.anyBig) notes += '<div class="an-tbl-note">Todavía hay pocos trades por setup para sacar conclusiones.</div>';
+  if (st.outside) notes += '<div class="an-tbl-note">Solo la cuenta activa: ' + st.outside + (st.outside === 1 ? ' día operado de otras cuentas no entra' : ' días operados de otras cuentas no entran') + ' en esta tabla (Resumen sí los suma).</div>';
+  if (!st.groups.length) notes += '<div class="an-tbl-note">No hay setups cargados. Agregalos en Configurar Journal → Setups.</div>';
+  return t + l + notes;
+}
+function anSetupSafe(mode, src, keys) {
+  try { return anSetupHTML(mode, src, keys); } catch (e) { console.error('Por setup:', e); return ''; }
+}
+function anTabsHTML(s, days, mode, src, keys) {
+  const panes = { overview: anOverviewHTML(s), strategy: anStrategyHTML(days), weekday: anWeekdayHTML(days), setup: anSetupSafe(mode, src, keys) };
   return '<div class="an-card an-tabs-card">' +
     '<div class="an-tabbar" role="tablist">' +
       AN_TABS.map(([v, l]) => '<button type="button" role="tab" aria-selected="' + (AN.tab === v) + '" class="' +
@@ -11201,7 +11864,7 @@ function renderAnalytics(mode) {
       '</div>' +
       (mode === 'fondeo' ? '<div class="stm-wrap">' + stmCardSafe() + '</div>' : '') +   // Estadística del mes (solo Real)
       '<div class="an-body">' +
-        '<div class="an-col-a">' + anPerfHTML(s, days) + anTabsHTML(s, days) + '</div>' +
+        '<div class="an-col-a">' + anPerfHTML(s, days) + anTabsHTML(s, days, mode, src, keys) + '</div>' +
         '<div class="an-col-b">' + anScoreHTML(anScore(days, s)) + anQuickHTML(s) + '</div>' +
         '<div class="an-col-c">' + anInsightsHTML(anInsightsList(days, s, anMissTrades(src, keys))) + '</div>' +
         (slr ? '<div class="an-row-full">' + slr + '</div>' : '') +   // Razones de SL (solo Real): fila de ancho completo

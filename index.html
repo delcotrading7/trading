@@ -4269,7 +4269,17 @@ function slDayReasonIds(d) {
   return slRawIds(d).filter(id => id in pos).sort((a, b) => pos[a] - pos[b]);
 }
 function slHasReason(d) { return slDayReasonIds(d).length > 0; }
-function slIsNoStat(d) { return !!(d && getDayResult(d) === 'sl' && d.slStatus === 'no_estadistico'); }
+/* DÍA DE SL — definición única para TODO el Repaso SL (etiqueta del calendario, tarjetas,
+   listas, navegación SL anterior/siguiente, razones y la tarjeta SL REASONS): cualquier
+   día operado con resultado NEGATIVO, sea de tipo SL o de tipo SP (parcial) con monto
+   negativo. Un BE (resultado 0) no es SL: tiene su propio repaso (slIsBE).
+   No cambia ningún dato guardado ni los cálculos de resultados / win rate. */
+function isSLDay(d) {
+  if (!d) return false;
+  const r = getDayResult(d);
+  return r === 'sl' || (r === 'sp' && getDayPL(d) < 0);
+}
+function slIsNoStat(d) { return !!(isSLDay(d) && d.slStatus === 'no_estadistico'); }
 /* BE (resultado 0, la misma definición que las estadísticas: getDayResult === 'be').
    Usa los mismos campos que el SL (slStatus, reviewed, slReasonIds, slReasonNote), pero
    marcarlo es opcional: un BE sin clasificar no genera pendientes ni avisos, y sus
@@ -6419,7 +6429,7 @@ async function saveDayFondeo(k, data) {
 function toggleFReviewed(key) {
   const d = getDayFondeo(key);
   // Un SL no se marca revisado sin elegir antes si es Estadístico o No estadístico
-  if (!d.reviewed && getDayResult(d) === 'sl' && !d.slStatus) {
+  if (!d.reviewed && isSLDay(d) && !d.slStatus) {
     showToast('Elegí si es estadístico o no', true);
     return;
   }
@@ -6560,7 +6570,7 @@ function renderFondeoCal() {
       el.appendChild(rvEl);
     }
     // SL revisado (o BE marcado) → etiqueta "Estadístico" / "No estadístico" arriba a la derecha
-    if (!isWeekend && ((dr === 'sl' && data.reviewed) || dr === 'be') &&
+    if (!isWeekend && ((isSLDay(data) && data.reviewed) || dr === 'be') &&
         (data.slStatus === 'estadistico' || data.slStatus === 'no_estadistico')) {
       const ns = data.slStatus === 'no_estadistico';
       const tagEl = document.createElement('div');
@@ -8765,7 +8775,7 @@ function slPendingCount(period) {
   const keys = period === 'week'
     ? getWeekKeys(mkKey(today.getFullYear(), today.getMonth(), today.getDate()))
     : getMonthKeys(today.getFullYear(), today.getMonth());
-  return keys.filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl' && _fondeo[k].slStatus == null && !_fondeo[k].reviewed).length;
+  return keys.filter(k => isSLDay(_fondeo[k]) && _fondeo[k].slStatus == null && !_fondeo[k].reviewed).length;
 }
 
 /* ── Avisos "Ya podés repasar SL" (semana/mes real actual, solo Fondeo) ──
@@ -9001,7 +9011,7 @@ function slNoStatListShows(k) {
   if (SLR.list && SLR.list.kind === 'be')
     // un BE con un guardado fallido se queda visible para poder tocar "Error — Reintentar"
     return !!(slIsBE(d) && d.slStatus === 'no_estadistico') || !!SLR.err[k] || !!SLRS.err[k];
-  return getDayResult(d) === 'sl';
+  return isSLDay(d);
 }
 
 // Lista completa con solo los No estadísticos de este mes y del anterior, agrupados por mes
@@ -9030,7 +9040,7 @@ function openFondeoModalForRepaso(period) {
   const keys = period === 'week'
     ? getWeekKeys(mkKey(today.getFullYear(), today.getMonth(), today.getDate()))
     : getMonthKeys(today.getFullYear(), today.getMonth());
-  const slKeys = keys.filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl').sort();
+  const slKeys = keys.filter(k => isSLDay(_fondeo[k])).sort();
   if (!slKeys.length) return;
   repasoNavCtx = { keys: slKeys, idx: 0 };
   openRepasoModalAt(0);
@@ -9059,7 +9069,7 @@ function updateRepasoModeBar() {
   if (!bar) return;
   const modalOpen = document.getElementById('fondeoModal').classList.contains('open');
   const key = repasoNavCtx ? repasoNavCtx.keys[repasoNavCtx.idx] : currentFondeoKey;
-  const isSl = !!(key && _fondeo[key] && (getDayResult(_fondeo[key]) === 'sl' || slIsBE(_fondeo[key])));   // BE: mismo control, opcional
+  const isSl = !!(key && _fondeo[key] && (isSLDay(_fondeo[key]) || slIsBE(_fondeo[key])));   // BE: mismo control, opcional
   if (!repasoNavCtx && !(modalOpen && isSl)) { bar.style.display = 'none'; return; }
   bar.style.display = 'flex';
   const d = getDayFondeo(key);
@@ -9088,7 +9098,7 @@ function setRepasoModalStatus(val) {
 /* ══════════════════════════════════════════════════════════════
    REPASO SL — pantalla con todos los SL de un mes (solo Real/Fondeo)
    - Día de SL: el mismo criterio que el resto del Repaso SL,
-     getDayResult(día) === 'sl' (resultado principal SL).
+     isSLDay(día): SL o SP con resultado negativo.
    - Usa los campos que ya existen y se guardan en Supabase:
      reviewed (Revisado) y slStatus ('estadistico' | 'no_estadistico').
    - Bloques: Pendientes = sin revisar, o revisado sin clasificar;
@@ -9097,7 +9107,7 @@ function setRepasoModalStatus(val) {
 const SLR = { y: null, m: null, warn: {}, warnR: {}, err: {}, list: null };   // list: { title, keys } (modo "Asignar razones")
 
 function slKeysInMonth(y, m) {
-  return getMonthKeys(y, m).filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl');
+  return getMonthKeys(y, m).filter(k => isSLDay(_fondeo[k]));
 }
 function slGroupOf(d) {
   if (d.reviewed && d.slStatus === 'estadistico')    return 'stat';
@@ -9238,7 +9248,7 @@ function renderSlReview() {
   if (SLR.list && SLR.list.role === 'nose') {
     // No sé si cumplí: SL del mes con "No sé / Dudoso"; el orden queda fijo (por decidir primero)
     document.getElementById('slrMonthLbl').textContent = SLR.list.title;
-    const ks = SLR.list.keys.filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl');
+    const ks = SLR.list.keys.filter(k => isSLDay(_fondeo[k]));
     const st = k => _fondeo[k].slStatus;
     document.getElementById('slrCounters').innerHTML =
       counter('Total', ks.length) + counter('Por decidir', ks.filter(k => !st(k)).length) +
@@ -9251,7 +9261,7 @@ function renderSlReview() {
   }
   if (SLR.list) {
     document.getElementById('slrMonthLbl').textContent = SLR.list.title;
-    const ks = SLR.list.keys.filter(k => _fondeo[k] && getDayResult(_fondeo[k]) === 'sl');
+    const ks = SLR.list.keys.filter(k => isSLDay(_fondeo[k]));
     const missing = ks.filter(k => slIsNoStat(_fondeo[k]) && !slHasReason(_fondeo[k])).length;
     document.getElementById('slrCounters').innerHTML =
       counter('SL en la lista', ks.length) + counter('Sin razón', missing) + counter('Con razón', ks.length - missing);
@@ -11443,7 +11453,7 @@ function slReasonStats(keys, store, opts) {
   keys.forEach(k => {
     const d = store[k];
     if (!d) return;
-    if (getDayResult(d) !== 'sl' && !(withBE && slIsBE(d) && d.slStatus)) return;
+    if (!isSLDay(d) && !(withBE && slIsBE(d) && d.slStatus)) return;
     out.total++;
     if (d.slStatus === 'estadistico') { out.stat++; return; }
     if (d.slStatus !== 'no_estadistico') { out.unclass++; return; }

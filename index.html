@@ -566,6 +566,28 @@ body::before{
   font-family:var(--font-body);transition:background .15s;
 }
 .cal-title-menu button:hover{background:var(--bgh)}
+/* Pastilla "resultado del mes" al lado del título Real */
+.cal-title-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.month-pill{
+  position:relative;display:inline-flex;align-items:baseline;gap:7px;
+  height:26px;line-height:24px;padding:0 10px;box-sizing:border-box;
+  background:var(--bg3);border:1px solid var(--borderl);border-radius:20px;
+  cursor:default;white-space:nowrap;outline:none;
+  margin:-4px 0;               /* no agranda la fila del título: el subtítulo no se mueve */
+}
+.month-pill:empty{display:none}
+.month-pill-lbl{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--t3)}
+.month-pill-val{font-family:var(--an-mono);font-variant-numeric:tabular-nums;font-size:16px;font-weight:600;color:var(--t2)}
+.month-pill-val.pos{color:var(--green)}
+.month-pill-val.neg{color:var(--red)}
+.month-pill-tip{
+  position:absolute;top:calc(100% + 7px);left:0;z-index:85;pointer-events:none;
+  background:var(--an-tip-bg);border:1px solid var(--borderl);border-radius:8px;
+  padding:7px 10px;box-shadow:0 10px 30px rgba(0,0,0,.6);
+  font-size:12px;line-height:1.4;color:var(--t2);white-space:normal;width:max-content;max-width:330px;display:none;
+}
+.month-pill-tip b{color:var(--t1);font-weight:600}
+.month-pill.tip-open .month-pill-tip{display:block}
 .cal-subtitle{font-size:12px;color:var(--t2)}
 .cal-subtitle .amt{font-weight:700}
 .cal-subtitle .amt.pos{color:var(--green)}
@@ -2267,6 +2289,7 @@ body::before{
   /* — Header del calendario / selector mes-año — */
   .cal-header{gap:10px}
   .cal-title-btn{font-size:19px}
+  .month-pill-tip{max-width:min(300px, calc(100vw - 130px))}
   .cal-controls{gap:8px;flex-wrap:wrap}
   .nbtn{width:40px;height:40px}
   .year-ctrl{height:40px}
@@ -2899,11 +2922,16 @@ body::before{
             <!-- Header: selector Práctica/Fondeo + navegación -->
             <div class="cal-header">
               <div class="cal-title-group">
+                <div class="cal-title-row">
                 <div class="cal-title-wrap">
                   <button class="cal-title-btn" onclick="toggleSectionMenu(this)">Real <span class="cal-title-caret">▾</span></button>
                   <div class="cal-title-menu">
                     <button onclick="switchTab('practica');closeSectionMenus()">Práctica</button>
                   </div>
+                </div>
+                <!-- Resultado del mes abierto en el calendario (lo arma renderMonthPill) -->
+                <div class="month-pill" id="fMonthPill" tabindex="0" onclick="toggleMonthPillTip(event)"
+                     onmouseenter="this.classList.add('tip-open')" onmouseleave="this.classList.remove('tip-open')"></div>
                 </div>
                 <div class="cal-subtitle" id="fCalSubtitle"></div>
               </div>
@@ -6428,6 +6456,41 @@ function changeMonthF(dir) {
 function changeYearF(dir) { FS.y += dir; renderFondeoCal(); renderStats(); }
 function onMonthSelF(v)   { FS.m = parseInt(v); renderFondeoCal(); renderStats(); }
 
+/* ── Pastilla "resultado del mes" al lado del título Real ─────────
+   Suma el resultado de los días operados (TP / SL / BE / SP) del mes abierto
+   en el calendario, con las mismas funciones que la barra mensual del gráfico
+   de Estadísticas (anOperatedDays + anSummarize), así siempre coinciden.
+   No incluye retiros. Se redibuja desde renderFondeoCal(). */
+function renderMonthPill() {
+  const el = document.getElementById('fMonthPill');
+  if (!el || typeof anSource !== 'function') return;
+  const src = anSource('fondeo');
+  const p = mkKey(FS.y, FS.m, 1).slice(0, 7);
+  const keys = src.keys.filter(k => _isDateKey(k) && k.slice(0, 7) === p).sort();
+  const s = anSummarize(anOperatedDays(src, keys));
+  const tot = s.total;
+  const cls = tot > 0 ? 'pos' : tot < 0 ? 'neg' : '';
+  const wasOpen = el.classList.contains('tip-open');
+  el.innerHTML =
+    '<span class="month-pill-lbl">' + AN_MON[FS.m] + ' ' + FS.y + '</span>' +
+    '<span class="month-pill-val ' + cls + '">' + anFull(tot, true) + '</span>' +
+    '<span class="month-pill-tip"><b>' + AN_MON_FULL[FS.m] + ' ' + FS.y + ': ' + anFull(tot, true) + '</b>' +
+      ' · ' + s.n + (s.n === 1 ? ' día operado' : ' días operados') +
+      ' · ' + s.wins + (s.wins === 1 ? ' ganador' : ' ganadores') +
+      ' / ' + s.losses + (s.losses === 1 ? ' perdedor' : ' perdedores') + '</span>';
+  el.classList.toggle('tip-open', wasOpen);
+  el.setAttribute('aria-label', AN_MON_FULL[FS.m] + ' ' + FS.y + ': ' + anFull(tot, true));
+}
+/* Celular: tocar la pastilla abre / cierra el detalle; tocar afuera lo cierra */
+function toggleMonthPillTip(e) {
+  if (window.matchMedia && matchMedia('(hover: hover)').matches) return;   // con mouse ya abre al pasar
+  e.currentTarget.classList.toggle('tip-open');
+}
+document.addEventListener('click', e => {
+  const el = document.getElementById('fMonthPill');
+  if (el && !el.contains(e.target)) el.classList.remove('tip-open');
+});
+
 /* ── Renderizar Calendario Fondeo ────────────────────────────── */
 function renderFondeoCal() {
   const mSel = document.getElementById('monthSelF');
@@ -6435,6 +6498,7 @@ function renderFondeoCal() {
   if (!mSel || !yLbl) return;
   mSel.value = FS.m;
   yLbl.textContent = FS.y;
+  try { renderMonthPill(); } catch (e) { console.warn('renderMonthPill', e); }
 
   const grid = document.getElementById('calGridF');
   const dow  = document.getElementById('calDowF');

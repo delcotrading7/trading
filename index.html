@@ -4930,16 +4930,7 @@ function savePracticaData() {
 }
 
 function goToLastPracticaMonth() {
-  const keys = Object.keys(_practica).filter(k => {
-    const d = _practica[k];
-    return d && (d.mainResult || d.ne || d.lt || (d.missedOps && d.missedOps.length) ||
-                 (d.contextNote && d.contextNote.trim()) ||
-                 (d.contextPhotos && d.contextPhotos.length) ||
-                 (d.photos && d.photos.length));
-  });
-  if (!keys.length) return;
-  keys.sort();
-  const p = parseKey(keys[keys.length - 1]);
+  const p = initialMonthFor(_practica);
   PS.y = p.y; PS.m = p.m;
 }
 
@@ -5061,6 +5052,22 @@ function mkKey(y, m, d) {
 function parseKey(k) {
   const p = k.split('-').map(Number);
   return { y: p[0], m: p[1]-1, d: p[2] };
+}
+
+// Mes inicial al ENTRAR a una sección: el del último día con resultado operado
+// (TP/SL/BE/SP) que no sea posterior a hoy. Sin ninguno → mes actual.
+// Notas, fotos, NE/Lateral, no tomadas y feriados no cuentan.
+function initialMonthFor(days) {
+  const t = new Date();
+  const hoy = mkKey(t.getFullYear(), t.getMonth(), t.getDate());
+  let best = null;
+  Object.keys(days || {}).forEach(k => {
+    const d = days[k];
+    if (k <= hoy && d && ['tp', 'sl', 'be', 'sp'].includes(d.mainResult) && (!best || k > best)) best = k;
+  });
+  if (!best) return { y: t.getFullYear(), m: t.getMonth() };
+  const p = parseKey(best);
+  return { y: p.y, m: p.m };
 }
 function fmtPL(n) {
   if (n === 0) return '0';
@@ -5266,8 +5273,9 @@ async function clearLocalData() {
 function switchTab(name) {
   document.querySelectorAll('.tab-pane').forEach(p =>
     p.classList.toggle('active', p.id === 'pane-' + name));
-  if (name === 'fondeo')   { renderFondeoCal(); renderStats(); }
-  if (name === 'practica') { renderPracticaCal(); renderPStats(); }
+  // Entrar a la sección: el mes vuelve al del último día operado
+  if (name === 'fondeo')   { goToLastFondeoMonth();   renderFondeoCal(); renderStats(); }
+  if (name === 'practica') { goToLastPracticaMonth(); renderPracticaCal(); renderPStats(); }
 }
 
 /* ── Selector de sección (dropdown en el título del calendario) ── */
@@ -6147,16 +6155,7 @@ let fUploadTarget         = null;
 let fCtxTarget            = null;
 
 function goToLastFondeoMonth() {
-  const keys = Object.keys(_fondeo).filter(k => {
-    const d = _fondeo[k];
-    return d && (d.mainResult || (d.missedOps && d.missedOps.length) ||
-                 (d.contextNote && d.contextNote.trim()) ||
-                 (d.contextPhotos && d.contextPhotos.length) ||
-                 (d.photos && d.photos.length));
-  });
-  if (!keys.length) return;
-  keys.sort();
-  const p = parseKey(keys[keys.length - 1]);
+  const p = initialMonthFor(_fondeo);
   FS.y = p.y; FS.m = p.m;
 }
 

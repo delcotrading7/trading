@@ -125,6 +125,17 @@ b = at(RED_T - 5 * MIN);  check('Minutos editados: no avisa a los 5', b.length =
 b = at(RED_T - 2 * MIN);  check('Minutos editados: avisa a los 2', b.length === 1, b.length);
 N.settings = T.normalizeSettings({});
 
+// 10b) Varios avisos distintos en la misma revisión (abrir el journal con roja y naranja pendientes)
+localStorage.removeItem(K.shown);
+let threw2 = false;
+try { b = at(ORANGE_T - 8 * MIN); } catch (e) { threw2 = e; }
+check('Dos avisos en la misma revisión: sin error', !threw2, threw2 && threw2.message);
+clock = TRUMP_T - 25 * MIN; clearBanners();
+N.events = N.events.concat([{ id: 'x-orange', ts: TRUMP_T - 20 * MIN, title: 'Fake Orange', country: 'USD', level: 'orange', trump: false, prev: '', fc: '' }]);
+try { T.tick(); } catch (e) { threw2 = e; }
+check('Roja + naranja juntas: salen las dos', !threw2 && banners().length === 2, threw2 ? threw2.message : banners().length);
+T.loadCache();
+
 // 11) Sin conexión: no rompe y sigue con el último cache
 const cacheBefore = localStorage.getItem(K.cache);
 clock = RED_T + 4 * 3600e3;

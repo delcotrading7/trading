@@ -213,7 +213,7 @@
     if (due.length) {
       due.forEach(d => { shown[d.key] = now; d.older.forEach(k => { if (!shown[k]) shown[k] = now; }); });
       lsSet(K.shown, pruneShown(shown, now));
-      groupAlerts(due).forEach(fire);
+      groupAlerts(due).forEach(grp => fire(grp));
     }
     renderBell();
     if (N.panelOpen) renderPanel(false);
@@ -254,22 +254,27 @@
     if (autoMs) setTimeout(() => item.remove(), autoMs);
     return item;
   }
-  function fire(grp) {
+  function fire(grp, diag) {
     const now = N.now();
     const when = whenLabel(grp.ts, now);
     const red = grp.level === 'red';
+    const res = notify(grp, when);
     const head = '<span class="na-when">' + esc(when) + '</span><span class="na-at">' + esc(arTime(grp.ts)) + ' hs · Argentina</span>';
     const body = grp.items.map(e => {
       const nums = numsText(e);
       return '<div class="na-ev"><span class="news-chip ' + e.level + '">' + esc(chipWord(e)) + '</span>' + esc(e.title) +
         (nums ? '<span class="na-nums">' + esc(nums) + '</span>' : '') + '</div>';
-    }).join('');
+    }).join('') + (diag ? '<div class="na-diag">' + esc(diag(res)) + '</div>' : '');
     pushBanner((red ? 'red' : grp.level) + (grp.hot ? ' hot' : ''), head, body, red ? 0 : 45e3);
-    notify(grp, when);
     if (red && N.settings.sound) beep(grp.hot);
+    return res;
   }
+  function isFileUrl() { return typeof location !== 'undefined' && location.protocol === 'file:'; }
+  /* Notificación del sistema. Devuelve 'ok' o el motivo por el que no salió. */
   function notify(grp, when) {
-    if (!('Notification' in g) || Notification.permission !== 'granted') return;
+    if (isFileUrl()) return 'file';
+    if (!('Notification' in g)) return 'unsupported';
+    if (Notification.permission !== 'granted') return Notification.permission;
     try {
       const word = grp.level === 'red' ? (grp.items.some(e => e.trump) && grp.items.every(e => e.trump) ? 'Trump' : 'impacto alto')
         : grp.level === 'orange' ? 'impacto medio' : 'impacto bajo';
@@ -277,8 +282,10 @@
       const body = grp.items.map(e => { const n = numsText(e); return e.title + (n ? ' (' + n + ')' : ''); }).join('\n');
       const n = new Notification(title, { body, tag: 'news-' + grp.key, requireInteraction: !!grp.hot });
       n.onclick = () => { try { g.focus(); } catch (e) {} n.close(); };
+      return 'ok';
     } catch (e) {
       // Algunos navegadores de celular solo permiten notificaciones con service worker: queda el aviso en pantalla
+      return 'error: ' + ((e && e.message) || e);
     }
   }
   let actx = null;
@@ -440,6 +447,7 @@
 
   /* ── Sección en "Configurar Journal" ── */
   function permState() {
+    if (isFileUrl()) return 'file';
     if (!('Notification' in g)) return 'unsupported';
     return Notification.permission;   // default · granted · denied
   }
@@ -461,7 +469,8 @@
     const box = $('cfgNews');
     if (!box) return;
     const s = N.settings, perm = permState();
-    const permTxt = perm === 'granted' ? 'Activadas en este navegador.'
+    const permTxt = perm === 'file' ? 'Abriste el journal como archivo de la compu (file://): Chrome no permite notificaciones así. Abrilo desde la web: teal-macaron-875061.netlify.app'
+      : perm === 'granted' ? 'Activadas en este navegador.'
       : perm === 'denied' ? 'Bloqueadas en este navegador: se ven solo los avisos en pantalla. Para cambiarlo, permitilas en los permisos del sitio.'
       : perm === 'unsupported' ? 'Este navegador no las permite: se ven solo los avisos en pantalla.'
       : 'Además del aviso en pantalla, una notificación del sistema.';
@@ -518,11 +527,31 @@
         if (p && p.then) p.then(() => renderConfig(), () => renderConfig());
       } catch (e) { renderConfig(); }
     } else if (b.dataset.act === 'test') {
+      // Sale a los 5 segundos, para poder cambiar a otra ventana (NinjaTrader, etc.)
       if (N.settings.sound) unlockAudio();
-      const ts = N.now() + 5 * 60e3;
-      fire({ key: 'test-' + ts, ts, stage: 5, level: 'red', hot: true,
-             items: [{ id: 'test', ts, title: 'Aviso de prueba', country: 'USD', level: 'red', trump: false, prev: '0.3%', fc: '0.2%' }] });
+      if (b.disabled) return;
+      const label = b.textContent;
+      let left = 5;
+      const show = () => { b.textContent = 'Sale en ' + left + ' s: cambiá de ventana'; };
+      b.disabled = true; show();
+      const iv = setInterval(() => {
+        left--;
+        if (left > 0) { show(); return; }
+        clearInterval(iv);
+        b.disabled = false; b.textContent = label;
+        const ts = N.now() + 5 * 60e3;
+        fire({ key: 'test-' + ts, ts, stage: 5, level: 'red', hot: true,
+               items: [{ id: 'test', ts, title: 'Aviso de prueba', country: 'USD', level: 'red', trump: false, prev: '0.3%', fc: '0.2%' }] }, testDiag);
+      }, 1000);
     }
+  }
+  function testDiag(res) {
+    if (res === 'ok') return 'Notificación de Windows: enviada. Si no la viste, revisá en Windows → Configuración → Sistema → Notificaciones que Chrome esté activado y que "No molestar" esté apagado.';
+    if (res === 'file') return 'Notificación de Windows: no sale porque el journal está abierto como archivo (file://). Abrilo desde teal-macaron-875061.netlify.app.';
+    if (res === 'default') return 'Notificación de Windows: falta dar el permiso. Tocá "Activar notificaciones del navegador".';
+    if (res === 'denied') return 'Notificación de Windows: bloqueada en Chrome para este sitio. Tocá el ícono a la izquierda de la dirección → Notificaciones → Permitir, y recargá.';
+    if (res === 'unsupported') return 'Notificación de Windows: este navegador no las permite.';
+    return 'Notificación de Windows: el navegador dio un error (' + String(res).replace(/^error: /, '') + ').';
   }
 
   /* ── Arranque ── */

@@ -528,6 +528,112 @@ body::before{
 .topbar-menu-item.danger:hover,.topbar-menu-item.danger:focus-visible{color:#e08a93;background:rgba(244,63,94,.08)}
 .topbar-menu-sep{height:1px;background:var(--border);margin:6px 4px}
 
+/* ── Noticias económicas: campana, panel y avisos (news-alerts.js) ──
+   Únicos colores nuevos: el naranja de impacto medio. Rojo y amarillo
+   son los del journal. En compu la campana va en el margen izquierdo
+   (no corre el botón de tres barritas); en celular, en la fila. */
+:root{
+  --news-red:var(--red);
+  --news-orange:#fb923c;
+  --news-yellow:var(--yellow);
+}
+.news-wrap{position:absolute;right:calc(100% + 2px);top:0;display:flex;align-items:center}
+.news-bell{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  width:36px;height:40px;padding:0;background:transparent;
+  border:1px solid transparent;border-radius:8px;
+  color:var(--t2);cursor:pointer;transition:background .15s,color .15s,border-color .15s;
+}
+.news-bell:hover,.news-bell[aria-expanded="true"]{background:var(--bg3);border-color:var(--border);color:var(--t1)}
+.news-bell-dot{display:none;position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--app-bg-base)}
+.news-bell-dot.on{display:block}
+.news-bell-dot.red{background:var(--news-red)}
+.news-bell-dot.orange{background:var(--news-orange)}
+.news-bell-dot.yellow{background:var(--news-yellow)}
+.news-panel{
+  display:none;position:absolute;top:calc(100% + 8px);left:0;z-index:950;
+  flex-direction:column;width:min(390px,calc(100vw - 24px));max-height:min(72vh,580px);
+  background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+  box-shadow:0 14px 32px rgba(0,0,0,.6);overflow:hidden;font-family:var(--font-body);
+}
+.news-panel.open{display:flex;animation:topbarMenuIn .16s ease-out}
+.news-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 10px 14px;border-bottom:1px solid var(--border)}
+.news-panel-title{font-size:14px;font-weight:800;color:var(--t1)}
+.news-seg{display:flex;background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:2px;flex-shrink:0}
+.news-seg button{background:none;border:none;color:var(--t3);font:700 11.5px var(--font-body);padding:5px 10px;border-radius:6px;cursor:pointer}
+.news-seg button.on{background:var(--bg3);color:var(--t1)}
+.news-list{overflow-y:auto;padding:4px 6px 6px;position:relative}
+.news-day{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--t3);padding:12px 8px 4px}
+.news-day.today{color:var(--t2)}
+.news-row{display:grid;grid-template-columns:42px 1fr;gap:10px;padding:8px;border-radius:8px}
+.news-row+.news-row{border-top:1px solid var(--border);border-radius:0}
+.news-time{font:800 13px var(--an-mono);color:var(--t1);padding-top:1px}
+.news-title{font-size:13px;font-weight:700;color:var(--t1);line-height:1.35;display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap}
+.news-nums{font-size:11.5px;color:var(--t3);margin-top:3px}
+.news-nums b{color:var(--t2);font-weight:700}
+.news-live{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--news-red)}
+.news-row.past{opacity:.42}
+.news-row.past .news-chip{color:var(--t3);border-color:var(--borderl);background:transparent}
+.news-empty{padding:22px 10px;font-size:12.5px;color:var(--t3);text-align:center}
+.news-foot{border-top:1px solid var(--border);padding:8px 14px;font-size:11px;color:var(--t3);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.news-foot .err{color:var(--t2)}
+.news-chip{
+  display:inline-block;flex-shrink:0;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;
+  padding:2px 6px;border-radius:5px;border:1px solid;line-height:1.3;margin-top:1px;
+}
+.news-chip.red{color:var(--news-red);border-color:var(--redborder);background:var(--redbg)}
+.news-chip.orange{color:var(--news-orange);border-color:rgba(251,146,60,.55);background:rgba(251,146,60,.1)}
+.news-chip.yellow{color:var(--news-yellow);border-color:var(--yellowborder);background:var(--yellowbg)}
+#newsAlerts{
+  position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:1001;
+  width:min(440px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none;
+  font-family:var(--font-body);
+}
+.na-item{
+  pointer-events:auto;background:var(--bg2);border:1px solid var(--borderl);border-left:3px solid var(--news-orange);
+  border-radius:10px;padding:10px 12px 11px;box-shadow:0 14px 32px rgba(0,0,0,.6);animation:naIn .22s ease-out;
+}
+.na-item.red{border-left-color:var(--news-red)}
+.na-item.yellow{border-left-color:var(--news-yellow)}
+.na-item.info{border-left-color:var(--t3);padding:8px 12px}
+.na-item.hot{
+  background:linear-gradient(135deg,rgba(244,63,94,.24) 0%,rgba(244,63,94,.08) 100%),var(--bg2);
+  border-color:var(--redborder);border-left-color:var(--news-red);
+  animation:naIn .22s ease-out,naPulse 1.6s ease-in-out 3;
+}
+.na-head{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--t2)}
+.na-item:not(.info) .na-head{margin-bottom:6px}
+.na-when{font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--news-orange)}
+.na-item.red .na-when{color:var(--news-red)}
+.na-item.yellow .na-when{color:var(--news-yellow)}
+.na-item.hot .na-when{color:var(--t1)}
+.na-info{color:var(--t2);font-weight:600}
+.na-close{margin-left:auto;background:none;border:none;color:var(--t3);font-size:13px;cursor:pointer;padding:2px 4px;border-radius:5px;line-height:1}
+.na-close:hover{color:var(--t1);background:var(--bg3)}
+.na-ev{font-size:13px;color:var(--t1);font-weight:700;line-height:1.4;display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 7px}
+.na-ev+.na-ev{margin-top:6px}
+.na-nums{flex-basis:100%;font-size:11.5px;font-weight:500;color:var(--t3)}
+.na-item.hot .na-nums{color:var(--t2)}
+@keyframes naIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes naPulse{0%,100%{box-shadow:0 14px 32px rgba(0,0,0,.6)}50%{box-shadow:0 0 0 4px rgba(244,63,94,.35),0 14px 32px rgba(0,0,0,.6)}}
+@media (prefers-reduced-motion:reduce){.na-item,.na-item.hot{animation:none}}
+/* Configurar Journal → Noticias económicas */
+.news-cfg-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0}
+.news-cfg-row+.news-cfg-row{border-top:1px solid var(--border)}
+.news-cfg-row>div:first-child{flex:1;min-width:0}
+.news-cfg-lbl{font-size:13px;font-weight:700;color:var(--t1);display:flex;align-items:center;gap:7px}
+.news-cfg-sub{font-size:11.5px;color:var(--t3);margin-top:2px;line-height:1.45}
+.news-sw{position:relative;width:38px;height:22px;flex-shrink:0;cursor:pointer}
+.news-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.news-sw span{position:absolute;inset:0;background:var(--bg3);border:1px solid var(--borderl);border-radius:11px;transition:background .15s,border-color .15s}
+.news-sw span::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--t3);transition:transform .15s,background .15s}
+.news-sw input:checked+span{background:var(--goldbg);border-color:var(--gold)}
+.news-sw input:checked+span::after{transform:translateX(16px);background:var(--gold)}
+.news-sw input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.news-min{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.news-min .cfg-input{width:52px;font-size:14px;padding:6px 8px;text-align:center}
+.cfg-btns.news-cfg-btns{justify-content:flex-start;flex-wrap:wrap;margin-top:2px}
+
 .content{flex:1;overflow:hidden;position:relative}
 .tab-pane{position:absolute;inset:0;display:none;flex-direction:column}
 .tab-pane.active{display:flex}
@@ -2295,6 +2401,10 @@ body::before{
   .top-bar{padding:0 12px;position:sticky;top:0;z-index:500}
   .topbar-menu{min-width:240px;max-width:calc(100vw - 24px)}
   .topbar-menu-item{padding:12px 14px;min-height:44px;font-size:14px}
+  .news-wrap{position:static;order:-1;margin-right:4px}
+  .news-panel{position:fixed;top:64px;left:12px;right:12px;width:auto;max-height:calc(100vh - 80px)}
+  #newsAlerts{top:64px}
+  .news-wrap .news-bell{width:40px}
 
   /* — Layout de 2 columnas → apilado: calendario arriba, stats abajo — */
   .fondeo-body{flex-direction:column;gap:16px;padding:12px 12px 28px;overflow:visible;max-width:100%}
@@ -2846,6 +2956,13 @@ body::before{
   <!-- ── BARRA SUPERIOR ── -->
   <header class="top-bar">
     <div class="topbar-right">
+      <div class="news-wrap" id="newsWrap">
+        <button type="button" class="news-bell" id="newsBellBtn" onclick="NewsAlerts.togglePanel()" title="Noticias de hoy" aria-label="Noticias económicas" aria-haspopup="true" aria-expanded="false" aria-controls="newsPanel">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="news-bell-dot" id="newsBellDot"></span>
+        </button>
+        <div class="news-panel" id="newsPanel" role="dialog" aria-label="Noticias económicas"></div>
+      </div>
       <button class="topbar-menu-btn" id="topbarMenuBtn" onclick="toggleTopbarMenu(event)" title="Menú" aria-label="Menú" aria-haspopup="true" aria-expanded="false" aria-controls="topbarMenu">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
       </button>
@@ -3196,6 +3313,13 @@ body::before{
       <div class="cfg-hint">El setup de cada día TP, SL, SP o BE, en Práctica y Real. Los cambios se guardan solos. Renombrar un setup lo actualiza en todos los días; la sigla (hasta 5 caracteres) es la que se ve en el calendario.</div>
       <div class="slx-cfg-status" id="cfgSetupsStatus"></div>
       <div id="cfgSetups"></div>
+
+      <!-- Noticias económicas (news-alerts.js; se guarda sola, aparte de TP/SL) -->
+      <div class="cfg-sep"></div>
+      <div class="cfg-section-title">Noticias económicas</div>
+      <div class="cfg-hint">Noticias de USD del calendario de Forex Factory (las que mueven el Nasdaq), en hora de Argentina. Los avisos salen mientras el journal está abierto. Los cambios se guardan solos.</div>
+      <div class="slx-cfg-status" id="cfgNewsStatus"></div>
+      <div id="cfgNews"></div>
     </div>
 
     <!-- Paso 2: ¿aplicar solo a días nuevos o migrar históricos? -->
@@ -3285,6 +3409,7 @@ body::before{
      JAVASCRIPT
 ════════════════════════════════════════════════════════════ -->
 <script src="us-market-holidays.js"></script>
+<script src="news-alerts.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 'use strict';
@@ -7011,6 +7136,7 @@ function openConfigModal() {
   renderCfgReasons();
   if (SETUPS.listState === 'saved') SETUPS.listState = '';
   renderCfgSetups();
+  NewsAlerts.renderConfig();
   document.getElementById('cfgTpInput').value = String(journalConfig.tp);
   document.getElementById('cfgSlInput').value = String(Math.abs(journalConfig.sl));
   _cfgPending = null;
@@ -10838,6 +10964,9 @@ async function startApp() {
   renderPStats();
   initEditorUI();
   migrarDatosLocalesANube();
+  // Avisos de noticias (news-alerts.js): no bloquea el arranque
+  NewsAlerts.start({ client: sb, getUser: () => currentUser,
+                     rowExtras: () => ({ tp: journalConfig.tp, sl: journalConfig.sl }) });
 }
 
 window.onload = async function() {

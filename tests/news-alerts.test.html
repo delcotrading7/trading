@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<!-- Test de news-alerts.js: abrir este archivo en el navegador.
+     Usa eventos falsos y un reloj simulado (no llama a Supabase ni a
+     Forex Factory). Muestra PASS/FAIL de cada comprobación.
+     Borra las claves trading_news_* del localStorage de file:// (no toca
+     las del journal publicado). -->
+<html lang="es"><head><meta charset="utf-8"><title>Test avisos de noticias</title>
+<style>body{font:13px/1.5 Consolas,monospace;background:#111;color:#ddd;padding:20px}.ok{color:#22c55e}.bad{color:#f43f5e}</style>
+</head><body>
+<div id="newsWrap"><button id="newsBellBtn"></button><span id="newsBellDot"></span><div id="newsPanel"></div></div>
+<pre id="out"></pre>
+<script>
+['trading_news_settings','trading_news_cache','trading_news_shown','trading_news_fail'].forEach(k => localStorage.removeItem(k));
+</script>
+<script src="../news-alerts.js"></script>
+<script>
+(async function () {
+const lines = []; let fails = 0;
+function check(label, cond, extra) { if (!cond) fails++; lines.push((cond ? 'PASS ' : 'FAIL ') + label + (cond || extra == null ? '' : '  → ' + extra)); }
+const T = NewsAlerts._t, N = T.N, K = T.K;
+const MIN = 60e3;
+let clock = Date.parse('2026-12-10T06:00:00-05:00');
+N.now = () => clock;
+const banners = () => [...document.querySelectorAll('#newsAlerts .na-item:not(.info)')];
+const clearBanners = () => { const s = document.getElementById('newsAlerts'); if (s) s.innerHTML = ''; };
+function iso(ts) {   // ISO con offset -05:00, como el feed
+  const d = new Date(ts - 5 * 3600e3);
+  return d.toISOString().slice(0, 19) + '-05:00';
+}
+const RED_T    = Date.parse('2026-12-10T08:30:00-05:00');
+const ORANGE_T = Date.parse('2026-12-10T10:00:00-05:00');
+const YELLOW_T = Date.parse('2026-12-10T11:00:00-05:00');
+const TRUMP_T  = Date.parse('2026-12-10T13:00:00-05:00');
+const RAW = [
+  { title: 'Core CPI m/m', country: 'USD', date: iso(RED_T), impact: 'High', forecast: '0.2%', previous: '0.3%' },
+  { title: 'CPI m/m',      country: 'USD', date: iso(RED_T), impact: 'High', forecast: '-0.1%', previous: '0.4%' },
+  { title: 'Fed Waller Speaks', country: 'USD', date: iso(ORANGE_T), impact: 'Medium', forecast: '', previous: '' },
+  { title: 'Natural Gas Storage', country: 'USD', date: iso(YELLOW_T), impact: 'Low', forecast: '', previous: '-24B' },
+  { title: 'Trump Speaks', country: 'USD', date: iso(TRUMP_T), impact: 'Medium', forecast: '', previous: '' },
+  { title: 'ECB Press Conference', country: 'EUR', date: iso(RED_T), impact: 'High', forecast: '', previous: '' },
+  { title: 'Bank Holiday', country: 'USD', date: iso(RED_T), impact: 'Holiday', forecast: '', previous: '' },
+  { title: 'Trump Tariff Remarks', country: 'CNY', date: iso(TRUMP_T + 60 * MIN), impact: 'Low', forecast: '', previous: '' },
+];
+
+// 1) Filtro y prioridades
+const ev = T.normalizeEvents(RAW);
+const byTitle = t => ev.find(e => e.title === t);
+check('USD alta/media/baja entran', !!byTitle('Core CPI m/m') && !!byTitle('Fed Waller Speaks') && !!byTitle('Natural Gas Storage'));
+check('Otra moneda (EUR) queda afuera', !byTitle('ECB Press Conference'));
+check('Feriado (Holiday) queda afuera', !byTitle('Bank Holiday'));
+check('"Trump Speaks" naranja → rojo', byTitle('Trump Speaks') && byTitle('Trump Speaks').level === 'red');
+check('Trump de otra moneda y amarillo → entra como rojo', byTitle('Trump Tariff Remarks') && byTitle('Trump Tariff Remarks').level === 'red');
+check('Orden cronológico', ev.every((e, i) => !i || ev[i - 1].ts <= e.ts));
+
+// 2) Hora de Argentina con Intl (EE.UU. en horario de invierno y de verano)
+check('08:30 Nueva York (dic, EST) = 10:30 Argentina', T.arTime(Date.parse('2026-12-10T08:30:00-05:00')) === '10:30', T.arTime(Date.parse('2026-12-10T08:30:00-05:00')));
+check('08:30 Nueva York (jul, EDT) = 09:30 Argentina', T.arTime(Date.parse('2027-07-15T08:30:00-04:00')) === '09:30', T.arTime(Date.parse('2027-07-15T08:30:00-04:00')));
+check('Día de Argentina: 22:30 NY del 10/12 = 11/12 en Argentina', T.arDayKey(Date.parse('2026-12-10T22:30:00-05:00')) === '2026-12-11');
+
+// 3) Ajustes
+const s0 = T.normalizeSettings(null);
+check('Por defecto: avisos sí, amarillo no, sonido no, 30/5 y 10', s0.enabled && !s0.low && !s0.sound && s0.redMin.join() === '30,5' && s0.orangeMin === 10);
+const s1 = T.normalizeSettings({ redMin: [5, 'x', 45], orangeMin: 999, low: 'si' });
+check('Ajustes inválidos se corrigen (orden, rango, tipos)', s1.redMin.join() === '45,5' && s1.orangeMin === 10 && s1.low === false);
+
+// Carga de datos simulada (como si respondiera la Edge Function)
+N.fetcher = async () => RAW;
+await NewsAlerts.refresh(true);
+check('Cache guardado en localStorage', JSON.parse(localStorage.getItem(K.cache)).events.length === RAW.length);
+N.settings = T.normalizeSettings({});
+
+// 4) Roja: 30, 5 y 0 minutos (las dos CPI de 10:30 juntas en un solo aviso)
+function at(ts) { clock = ts; clearBanners(); T.tick(); return banners(); }
+let b;
+b = at(RED_T - 31 * MIN); check('Roja: nada a los 31 min', b.length === 0, b.length);
+b = at(RED_T - 30 * MIN); check('Roja: aviso a los 30 min (un aviso para las 2 CPI)', b.length === 1 && b[0].querySelectorAll('.na-ev').length === 2, b.length);
+check('Roja 30 min: rojo normal (no llamativo)', b[0] && b[0].classList.contains('red') && !b[0].classList.contains('hot'));
+check('Aviso muestra hora Argentina, previo y pronóstico', b[0] && /10:30 hs/.test(b[0].textContent) && /Previo 0.3%/.test(b[0].textContent) && /Pronóstico 0.2%/.test(b[0].textContent));
+b = at(RED_T - 29 * MIN); check('Roja: no repite a los 29 min', b.length === 0, b.length);
+b = at(RED_T - 5 * MIN);  check('Roja: aviso a los 5 min, llamativo', b.length === 1 && b[0].classList.contains('hot'), b.length);
+b = at(RED_T - 2 * MIN);  check('Roja: nada a los 2 min', b.length === 0, b.length);
+b = at(RED_T);            check('Roja: aviso "Ahora" en el momento, llamativo', b.length === 1 && b[0].classList.contains('hot') && /Ahora/.test(b[0].textContent), b.length);
+b = at(RED_T + 4 * MIN);  check('Roja: nada después', b.length === 0, b.length);
+
+// 5) Naranja: un solo aviso a los 10 min
+b = at(ORANGE_T - 11 * MIN); check('Naranja: nada a los 11 min', b.length === 0, b.length);
+b = at(ORANGE_T - 10 * MIN); check('Naranja: un aviso a los 10 min, discreto', b.length === 1 && b[0].classList.contains('orange') && !b[0].classList.contains('hot'), b.length);
+b = at(ORANGE_T - 5 * MIN);  check('Naranja: sin aviso a los 5 min', b.length === 0, b.length);
+b = at(ORANGE_T);            check('Naranja: sin aviso en el momento', b.length === 0, b.length);
+
+// 6) Amarillo: no avisa salvo que se active
+b = at(YELLOW_T - 10 * MIN); check('Amarillo apagado: no avisa', b.length === 0, b.length);
+N.settings = T.normalizeSettings({ low: true });
+b = at(YELLOW_T - 9 * MIN);  check('Amarillo activado: avisa', b.length === 1 && b[0].classList.contains('yellow'), b.length);
+N.settings = T.normalizeSettings({});
+
+// 7) Trump Speaks (naranja en el feed) avisa como roja: 30, 5 y 0
+b = at(TRUMP_T - 30 * MIN); check('Trump: aviso a los 30 min, rojo', b.length === 1 && b[0].classList.contains('red'), b.length);
+check('Trump: etiqueta "Trump"', b[0] && /Trump/.test(b[0].querySelector('.news-chip').textContent));
+b = at(TRUMP_T - 5 * MIN);  check('Trump: aviso a los 5 min, llamativo', b.length === 1 && b[0].classList.contains('hot'), b.length);
+b = at(TRUMP_T);            check('Trump: aviso en el momento', b.length === 1 && b[0].classList.contains('hot'), b.length);
+
+// 8) Recargar la página no repite avisos ya mostrados
+const shownBefore = Object.keys(JSON.parse(localStorage.getItem(K.shown))).length;
+N.events = []; N.fetchedAt = 0; T.loadCache();   // "recarga": vuelve a leer todo del localStorage
+check('Recarga: eventos vuelven del cache', N.events.length === ev.length, N.events.length);
+b = at(RED_T);             check('Recarga en el momento de la roja: no repite', b.length === 0, b.length);
+b = at(TRUMP_T + 1 * MIN); check('Recarga durante Trump: no repite', b.length === 0, b.length);
+check('Avisos mostrados guardados', shownBefore >= 9, shownBefore);
+
+// 9) Abrir el journal tarde: sale solo el aviso vigente, una vez
+localStorage.removeItem(K.shown);
+b = at(RED_T - 20 * MIN); check('Abierto 20 min antes: un aviso "En 20 min"', b.length === 1 && /En 20 min/.test(b[0].textContent), b.length);
+b = at(RED_T - 3 * MIN);  check('Después sale el de 5 min igual', b.length === 1 && b[0].classList.contains('hot'), b.length);
+localStorage.removeItem(K.shown);
+b = at(RED_T - 3 * MIN);  check('Abierto 3 min antes: solo el de 5 min (no el de 30)', b.length === 1 && /En 3 min/.test(b[0].textContent), b.length);
+
+// 10) Interruptor general
+localStorage.removeItem(K.shown);
+N.settings = T.normalizeSettings({ enabled: false });
+b = at(RED_T - 30 * MIN); check('Avisos apagados: nada', b.length === 0, b.length);
+N.settings = T.normalizeSettings({ redMin: [15, 2] });
+b = at(RED_T - 15 * MIN); check('Minutos editados (15): avisa a los 15', b.length === 1, b.length);
+b = at(RED_T - 5 * MIN);  check('Minutos editados: no avisa a los 5', b.length === 0, b.length);
+b = at(RED_T - 2 * MIN);  check('Minutos editados: avisa a los 2', b.length === 1, b.length);
+N.settings = T.normalizeSettings({});
+
+// 11) Sin conexión: no rompe y sigue con el último cache
+const cacheBefore = localStorage.getItem(K.cache);
+clock = RED_T + 4 * 3600e3;
+let calls = 0, threw = false;
+N.fetcher = async () => { calls++; throw new TypeError('Failed to fetch'); };
+N.started = true;
+try { clearBanners(); T.tick(); await new Promise(r => setTimeout(r, 30)); } catch (e) { threw = true; }
+check('Sin conexión: no tira error', !threw);
+check('Sin conexión: intentó actualizar (cache de más de 3 h)', calls === 1, calls);
+check('Sin conexión: aviso discreto "No se pudo actualizar las noticias"', /No se pudo actualizar las noticias/.test((document.querySelector('#newsAlerts .na-item.info') || {}).textContent || ''));
+check('Sin conexión: el cache sigue igual', localStorage.getItem(K.cache) === cacheBefore && N.events.length === ev.length);
+clock += 10 * MIN; T.tick(); await new Promise(r => setTimeout(r, 30));
+check('Sin conexión: no reintenta antes de 30 min', calls === 1, calls);
+clock += 25 * MIN; T.tick(); await new Promise(r => setTimeout(r, 30));
+check('Sin conexión: reintenta a los 30 min', calls === 2, calls);
+N.fetcher = async () => { calls++; return RAW; };
+clock += 31 * MIN; T.tick(); await new Promise(r => setTimeout(r, 30));
+check('Vuelve la conexión: actualiza', calls === 3 && !N.failAt, calls);
+clock += 2 * 3600e3; T.tick(); await new Promise(r => setTimeout(r, 30));
+check('No pide de nuevo antes de 3 horas', calls === 3, calls);
+clock += 61 * MIN; T.tick(); await new Promise(r => setTimeout(r, 30));
+check('Pide de nuevo pasadas 3 horas', calls === 4, calls);
+N.started = false;
+
+// 12) Panel "Noticias de hoy"
+clock = ORANGE_T + 5 * MIN; N.view = 'today'; T.tick(); T.setPanelOpen(true);
+const rows = [...document.querySelectorAll('#newsPanel .news-row')];
+check('Panel hoy: rojas, naranja y Trump (sin amarillo)', rows.length === 5, rows.length);
+check('Panel: las que ya pasaron en gris', rows.filter(r => r.classList.contains('past')).length === 3, rows.filter(r => r.classList.contains('past')).length);
+check('Panel: primera fila 10:30', rows[0] && rows[0].querySelector('.news-time').textContent === '10:30');
+check('Campana: puntito rojo (quedan Trump)', document.getElementById('newsBellDot').className.includes('on red'));
+N.view = 'week'; T.renderPanel(true);
+check('Panel semana: encabezado del día', !!document.querySelector('#newsPanel .news-day'));
+T.setPanelOpen(false);
+
+document.getElementById('out').innerHTML = (fails ? '<span class="bad">' + fails + ' FALLAS</span>' : '<span class="ok">TODO OK</span>') +
+  ' (' + lines.length + ' comprobaciones)\n\n' +
+  lines.map(l => '<span class="' + (l.startsWith('PASS') ? 'ok' : 'bad') + '">' + l.replace(/</g, '&lt;') + '</span>').join('\n');
+document.title = (fails ? 'FAIL ' : 'OK ') + document.title;
+['trading_news_settings','trading_news_cache','trading_news_shown','trading_news_fail'].forEach(k => localStorage.removeItem(k));
+})().catch(e => { document.getElementById('out').textContent = 'ERROR: ' + (e && e.stack || e); });
+</script>
+</body></html>

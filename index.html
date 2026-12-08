@@ -1164,6 +1164,24 @@ body::before{
   padding:8px 10px;cursor:pointer;text-align:left;font-family:var(--font-body);color:var(--t2);transition:border-color .15s,background .15s,color .15s}
 .stp-btn:hover{border-color:var(--borderl);color:var(--t1)}
 .stp-btn.active{border-color:var(--gold);background:var(--goldbg);color:var(--t1)}
+/* Selector del modal: dos cuadros (Alcista / Bajista), opciones apiladas */
+.stp-dirs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stp-dir{background:linear-gradient(135deg,var(--bg3) 0%,var(--bg2) 100%);border:1px solid var(--border);border-radius:9px;padding:10px;min-width:0}
+.stp-dir-hd{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--t2)}
+.stp-dir-ic{font-size:8px;line-height:1;opacity:.75}
+.stp-dir.up .stp-dir-ic{color:var(--green)}
+.stp-dir.down .stp-dir-ic{color:var(--red)}
+.stp-opts{display:flex;flex-direction:column;gap:6px}
+.stp-opt{width:100%;border-width:2px;border-radius:8px;padding:7px 10px}
+.stp-opt.up.active{border-color:var(--green);background:var(--greenbg)}
+.stp-opt.down.active{border-color:var(--red);background:var(--redbg)}
+.stp-opt.up.active .stp-name{color:var(--green)}
+.stp-opt.down.active .stp-name{color:var(--red)}
+.stp-other{margin-top:8px}
+@media (max-width:640px){
+  .stp-dirs{grid-template-columns:1fr}           /* Alcista arriba, Bajista abajo */
+  .stp-opt{min-height:44px}
+}
 .stp-name{font-size:12.5px;font-weight:700;line-height:1.25}
 .stp-desc{font-size:11px;color:var(--t3);line-height:1.3}
 .stp-btn.sm{padding:6px 9px}
@@ -3546,12 +3564,21 @@ async function deleteFondeoDayCloud(key) {
 const SETUPS_CACHE_KEY    = 'trading_setups';
 const SETUPS_UNSYNCED_KEY = 'trading_setups_unsynced';
 // Lista inicial. Los ids son fijos: la estadística se arma con ellos, no con el texto.
-const SETUPS_DEFAULT = { v: 1, items: [
+const SETUPS_DEFAULT = { v: 2, items: [
   { id: 'setup_1_alcista', name: 'Setup 1 Alcista', desc: 'Continúa una tendencia', abbr: 'S1 A' },
   { id: 'setup_1_bajista', name: 'Setup 1 Bajista', desc: 'Continúa una tendencia', abbr: 'S1 B' },
   { id: 'setup_2_alcista', name: 'Setup 2 Alcista', desc: 'En soporte',             abbr: 'S2 A' },
-  { id: 'setup_2_bajista', name: 'Setup 2 Bajista', desc: 'En soporte',             abbr: 'S2 B' },
+  { id: 'setup_2_bajista', name: 'Setup 2 Bajista', desc: 'En resistencia',         abbr: 'S2 B' },
 ]};
+// v1 → v2 (una sola vez): Setup 2 Bajista pasa de "En soporte" a "En resistencia"
+// si todavía tenía el texto original. Después sigue siendo editable.
+function setupsMigrate(l) {
+  if ((l.v || 1) >= 2) return false;
+  const s = l.items.find(x => x.id === 'setup_2_bajista');
+  if (s && s.desc === 'En soporte') s.desc = 'En resistencia';
+  l.v = 2;
+  return true;
+}
 const SETUP_ABBR_MAX   = 5;     // sigla del calendario
 const SETUP_MIN_TRADES = 10;    // trades mínimos de un setup para marcarlo Mejor / Peor
 const SETUP_RESULTS    = { tp: 1, sl: 1, be: 1, sp: 1 };   // resultados que llevan setup
@@ -3582,6 +3609,7 @@ function setupsNormalize(l) {
   let c = null;
   try { c = JSON.parse(localStorage.getItem(SETUPS_CACHE_KEY) || 'null'); } catch (e) {}
   SETUPS.list = setupsValid(c) ? setupsNormalize(c) : JSON.parse(JSON.stringify(SETUPS_DEFAULT));
+  if (setupsMigrate(SETUPS.list)) { try { localStorage.setItem(SETUPS_CACHE_KEY, JSON.stringify(SETUPS.list)); } catch (e) {} }
 })();
 function setupsCache() { try { localStorage.setItem(SETUPS_CACHE_KEY, JSON.stringify(SETUPS.list)); } catch (e) {} }
 
@@ -3598,7 +3626,13 @@ async function loadSetups() {
   try {
     const { data, error } = await sb.from('user_settings').select('setups').eq('user_id', currentUser.id).maybeSingle();
     if (error) { console.warn('[Setups] No se pudo leer la lista:', error); return; }
-    if (data && setupsValid(data.setups)) { SETUPS.list = setupsNormalize(data.setups); setupsCache(); return; }
+    if (data && setupsValid(data.setups)) {
+      SETUPS.list = setupsNormalize(data.setups);
+      const migrated = setupsMigrate(SETUPS.list);
+      setupsCache();
+      if (migrated) { const r = await saveSetupsCloud(); if (!r.ok) console.warn('[Setups] No se pudo guardar el texto actualizado:', r.msg); }
+      return;
+    }
     // Primera vez: se guarda la lista inicial (o la que este dispositivo ya tenía)
     setupsCache();
     const row = { user_id: currentUser.id, setups: SETUPS.list, updated_at: new Date().toISOString() };
@@ -3746,18 +3780,38 @@ function setupSelectorHTML(mode) {
   const k = setupModalKey(mode);
   if (!k || !SETUP_RESULTS[setupModalResult(mode)]) return '<div id="stpSel-' + mode + '"></div>';
   const sel = SETUPS.modal[mode], items = SETUPS.list.items;
+  // dir: 'up' / 'down' → el nombre se muestra sin "Alcista"/"Bajista" (ya lo dice el cuadro)
+  const btn = (s, dir) => {
+    const on = sel === s.id;
+    const name = dir ? (s.name.replace(/\s*\b(alcista|bajista)\b\s*/i, ' ').trim() || s.name) : s.name;
+    return '<button type="button" class="stp-btn' + (dir ? ' stp-opt ' + dir : '') + (on ? ' active' : '') + '" aria-pressed="' + on + '" data-id="' + escapeHtml(s.id) + '"' +
+      ' title="' + escapeHtml(s.name + (s.desc ? ' — ' + s.desc : '')) + '"' +
+      ' onclick="setupPick(\'' + mode + '\',this.dataset.id)"><span class="stp-name">' + escapeHtml(name) + '</span>' +
+      (s.desc ? '<span class="stp-desc">' + escapeHtml(s.desc) + '</span>' : '') + '</button>';
+  };
+  const up = items.filter(s => setupDir(s) === 'up'), down = items.filter(s => setupDir(s) === 'down');
+  const other = items.filter(s => !setupDir(s));
+  const box = (dir, lbl, ic, list) => '<div class="stp-dir ' + dir + '" role="group" aria-label="' + lbl + '">' +
+    '<div class="stp-dir-hd"><span class="stp-dir-ic" aria-hidden="true">' + ic + '</span>' + lbl + '</div>' +
+    '<div class="stp-opts">' + (list.length ? list.map(s => btn(s, dir)).join('') : '<div class="stp-empty">Sin setups</div>') + '</div>' +
+  '</div>';
   return '<div class="stp-sel" id="stpSel-' + mode + '">' +
     '<div class="stp-sel-lbl">Setup <span>(opcional)</span></div>' +
     (items.length
-      ? '<div class="stp-btns">' + items.map(s => {
-          const on = sel === s.id;
-          return '<button type="button" class="stp-btn' + (on ? ' active' : '') + '" aria-pressed="' + on + '" data-id="' + escapeHtml(s.id) + '"' +
-            ' onclick="setupPick(\'' + mode + '\',this.dataset.id)"><span class="stp-name">' + escapeHtml(s.name) + '</span>' +
-            (s.desc ? '<span class="stp-desc">' + escapeHtml(s.desc) + '</span>' : '') + '</button>';
-        }).join('') + '</div>'
+      ? ((up.length || down.length) ? '<div class="stp-dirs">' + box('up', 'Alcista', '▲', up) + box('down', 'Bajista', '▼', down) + '</div>' : '') +
+        (other.length ? '<div class="stp-btns' + ((up.length || down.length) ? ' stp-other' : '') + '">' + other.map(s => btn(s, null)).join('') + '</div>' : '')
       : '<div class="stp-empty">No hay setups cargados. Agregalos en Configurar Journal → Setups.</div>') +
     '<div class="stp-msgs">' + setupErrHTML(mode, k) + '</div>' +
   '</div>';
+}
+// Dirección de un setup para el selector del modal: por su id fijo o, si es uno
+// agregado después, por la palabra Alcista/Bajista en el nombre. Sin dirección → null.
+function setupDir(s) {
+  for (const t of [s.id || '', s.name || '']) {
+    if (/alcista/i.test(t)) return 'up';
+    if (/bajista/i.test(t)) return 'down';
+  }
+  return null;
 }
 function setupRenderModalSel(mode) {
   const el = document.getElementById('stpSel-' + mode);

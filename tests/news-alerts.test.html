@@ -136,6 +136,22 @@ try { T.tick(); } catch (e) { threw2 = e; }
 check('Roja + naranja juntas: salen las dos', !threw2 && banners().length === 2, threw2 ? threw2.message : banners().length);
 T.loadCache();
 
+// 10c) Texto de la notificación de Windows
+const cpi = T.normalizeEvents(RAW).filter(e => e.ts === RED_T);
+clock = RED_T - 5 * MIN;
+let nc = T.notifContent({ ts: RED_T, stage: 5, level: 'red', hot: true, items: cpi.slice(0, 1) }, 'En 5 min');
+check('Notificación: título con color, noticia y cuándo', nc.title === '🔴 Core CPI m/m — en 5 min', nc.title);
+check('Notificación: impacto, hora Argentina, previo y pronóstico', /^Impacto ALTO · USD · 10:30 hs Argentina\nPrevio 0.3% · Pronóstico 0.2%$/.test(nc.body), nc.body);
+check('Notificación: ícono con los minutos', nc.badge === '5', nc.badge);
+nc = T.notifContent({ ts: RED_T, stage: 5, level: 'red', hot: true, items: cpi }, 'En 5 min');
+check('Notificación: varias juntas → "+1" y una línea por noticia', nc.title === '🔴 Core CPI m/m +1 — en 5 min' && (nc.body.match(/^• /gm) || []).length === 2, nc.title + ' | ' + nc.body);
+clock = TRUMP_T;
+nc = T.notifContent({ ts: TRUMP_T, stage: 0, level: 'red', hot: true, items: [byTitle('Trump Speaks')] }, 'Ahora');
+check('Notificación: Trump en el momento', nc.title === '🔴 AHORA: Trump Speaks' && /^TRUMP \(prioridad roja\)/.test(nc.body) && nc.badge === 'YA', nc.title + ' | ' + nc.body);
+nc = T.notifContent({ ts: ORANGE_T, stage: 10, level: 'orange', hot: false, items: [byTitle('Fed Waller Speaks')] }, 'En 10 min');
+check('Notificación: naranja', nc.title === '🟠 Fed Waller Speaks — en 10 min' && /^Impacto MEDIO/.test(nc.body), nc.title);
+check('Ícono generado (PNG)', /^data:image\/png;base64,/.test(T.notifIcon('red', '5')));
+
 // 11) Sin conexión: no rompe y sigue con el último cache
 const cacheBefore = localStorage.getItem(K.cache);
 clock = RED_T + 4 * 3600e3;

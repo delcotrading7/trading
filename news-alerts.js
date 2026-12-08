@@ -276,17 +276,61 @@
     if (!('Notification' in g)) return 'unsupported';
     if (Notification.permission !== 'granted') return Notification.permission;
     try {
-      const word = grp.level === 'red' ? (grp.items.some(e => e.trump) && grp.items.every(e => e.trump) ? 'Trump' : 'impacto alto')
-        : grp.level === 'orange' ? 'impacto medio' : 'impacto bajo';
-      const title = (grp.stage === 0 ? 'Ahora' : when) + ' · ' + arTime(grp.ts) + ' hs · Noticia de ' + word;
-      const body = grp.items.map(e => { const n = numsText(e); return e.title + (n ? ' (' + n + ')' : ''); }).join('\n');
-      const n = new Notification(title, { body, tag: 'news-' + grp.key, requireInteraction: !!grp.hot });
+      const c = notifContent(grp, when);
+      const opts = { body: c.body, tag: 'news-' + grp.key, requireInteraction: !!grp.hot };
+      const icon = notifIcon(grp.level, c.badge);
+      if (icon) opts.icon = icon;
+      const n = new Notification(c.title, opts);
       n.onclick = () => { try { g.focus(); } catch (e) {} n.close(); };
       return 'ok';
     } catch (e) {
       // Algunos navegadores de celular solo permiten notificaciones con service worker: queda el aviso en pantalla
       return 'error: ' + ((e && e.message) || e);
     }
+  }
+  /* Texto de la notificación de Windows: primero color + noticia + cuándo,
+     así se entiende de qué es sin abrir el journal. */
+  const LEVEL_EMOJI = { red: '🔴', orange: '🟠', yellow: '🟡' };
+  function notifContent(grp, when) {
+    const items = grp.items;
+    const isNow = grp.stage === 0 || /^ahora$/i.test(when);
+    const name = items[0].title + (items.length > 1 ? ' +' + (items.length - 1) : '');
+    const title = LEVEL_EMOJI[grp.level] + ' ' + (isNow ? 'AHORA: ' + name : name + ' — ' + when.toLowerCase());
+    const allTrump = items.every(e => e.trump);
+    const kind = allTrump ? 'TRUMP (prioridad roja)' : 'Impacto ' + LEVEL_WORD[grp.level].toUpperCase() + ' · USD';
+    const lines = [kind + ' · ' + arTime(grp.ts) + ' hs Argentina'];
+    if (items.length === 1) { const n = numsText(items[0]); if (n) lines.push(n); }
+    else items.forEach(e => { const n = numsText(e); lines.push('• ' + e.title + (n ? ' (' + n + ')' : '')); });
+    const m = Math.round((grp.ts - N.now()) / 60e3);
+    return { title, body: lines.join('\n'), badge: isNow || m <= 0 ? 'YA' : String(m) };
+  }
+  /* Ícono: círculo del color del impacto con los minutos que faltan (o "YA") */
+  const iconCache = {};
+  function notifIcon(level, badge) {
+    const key = level + '|' + badge;
+    if (key in iconCache) return iconCache[key];
+    let url = '';
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 192;
+      const x = cv.getContext('2d');
+      x.fillStyle = { red: '#f43f5e', orange: '#fb923c', yellow: '#d4a94e' }[level] || '#f43f5e';
+      x.beginPath(); x.arc(96, 96, 92, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#ffffff';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (badge === 'YA') {
+        x.font = '800 78px Inter, "Segoe UI", Arial, sans-serif';
+        x.fillText('YA', 96, 100);
+      } else {
+        x.font = '800 ' + (badge.length > 2 ? 64 : 84) + 'px Inter, "Segoe UI", Arial, sans-serif';
+        x.fillText(badge, 96, 82);
+        x.font = '700 34px Inter, "Segoe UI", Arial, sans-serif';
+        x.fillText('min', 96, 140);
+      }
+      url = cv.toDataURL('image/png');
+    } catch (e) { url = ''; }
+    iconCache[key] = url;
+    return url;
   }
   let actx = null;
   function unlockAudio() {
@@ -604,6 +648,6 @@
   g.NewsAlerts = {
     start, togglePanel, renderConfig, refresh,
     // Para tests (tests/news-alerts.test.html)
-    _t: { N, K, DEFAULTS, normalizeSettings, normalizeEvents, dueAlerts, groupAlerts, stagesFor, arTime, arDayKey, tick, pruneShown, renderPanel, setPanelOpen, loadCache },
+    _t: { N, K, DEFAULTS, notifContent, notifIcon, normalizeSettings, normalizeEvents, dueAlerts, groupAlerts, stagesFor, arTime, arDayKey, tick, pruneShown, renderPanel, setPanelOpen, loadCache },
   };
 })(window);

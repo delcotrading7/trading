@@ -10,3 +10,9 @@
 # Backups locales
 index_backup_pre_supabase.html
 *.bak
+
+# Archivos de sistema (Mac / Windows)
+.DS_Store
+._*
+Thumbs.db
+desktop.ini

@@ -1259,8 +1259,8 @@ body::before{
 .day-amount.neu{color:var(--yellow)}
 .day-trades-mini{font-size:10px;color:var(--t3);line-height:1.3}
 .cal-setup{white-space:nowrap}   /* sigla del setup: "1 trade · S1 A" (setupCalAppend) */
-#pane-practica .cal-day{container-type:inline-size}
-@media (min-width:641px){ @container (max-width:74px){ .cal-has-setup .cal-trades,.cal-has-setup .cal-sep{display:none} } }
+#pane-practica .cal-day,#pane-fondeo .cal-day{container-type:inline-size}
+@media (min-width:641px){ @container (max-width:62px){ .cal-has-setup .cal-trades,.cal-has-setup .cal-sep{display:none} } }
 
 /* Selector "Setup" del modal del día (dentro de Resultado del Día) */
 .stp-sel{margin-top:14px}
@@ -1786,7 +1786,7 @@ body::before{
    del número en vez de al lado (sin cortarse). */
 #pane-fondeo .cal-day{container-type:inline-size}
 @container (max-width:125px){ .sl-cal-tag .long{display:none} .sl-cal-tag .short{display:inline} }
-@media (min-width:641px){ @container (max-width:95px){ .sl-cal-tag{position:static;max-width:100%} } }
+@media (min-width:641px){ @container (max-width:50px){ .sl-cal-tag{position:static;max-width:100%} } }
 @media (max-width:640px){
   .slr-modal{width:100%}
   .slr-modal .modal-head{flex-wrap:wrap}
@@ -2051,38 +2051,19 @@ body::before{
 .fondeo-risk-section .stat-divider{margin:clamp(7px,1.2vh,14px) 0}
 .fondeo-risk-section .risk-key{margin:2px 0 clamp(6px,1.1vh,12px);padding:clamp(6px,1vh,11px) 10px}
 .fondeo-risk-section .acct-wd-line{margin-bottom:clamp(4px,.8vh,8px)}
-/* ═══ Real — primera pantalla: calendario y las dos columnas con la MISMA altura ═══
-   --f-panel-h = alto visible debajo de la barra superior menos los márgenes de arriba y
-   abajo. Si el alto útil es menor que --f-min-useful-h, no se comprime más: la página
-   scrollea (nunca las columnas, salvo las listas de SL). fFitFirstScreen() solo agranda
-   la fila (--f-row-h) si lo mínimo de una columna no entra. Práctica no cambia. */
-:root{
-  --f-topbar-h:58px;
-  --f-gap-top:22px;
-  --f-gap-bottom:16px;
-  --f-min-useful-h:760px;
-  --f-panel-h:max(calc(100vh - var(--f-topbar-h) - var(--f-gap-top) - var(--f-gap-bottom)),
-                  calc(var(--f-min-useful-h) - var(--f-gap-top) - var(--f-gap-bottom)));
-}
+/* Real: columna izquierda (PNLS + riesgo) y derecha (tarjetas de SL / BE). Las proporciones
+   de la primera pantalla están al final de los estilos ("Proporciones de la primera pantalla"). */
 #pane-fondeo .fondeo-layout{height:auto}
-#pane-fondeo .fondeo-body{flex:none;overflow:visible;align-items:stretch;padding-top:var(--f-gap-top);padding-bottom:var(--f-gap-bottom)}
-#pane-fondeo .fondeo-cal-side,
-#pane-fondeo .fondeo-stats-main,
-#pane-fondeo .repaso-alerts-side{height:var(--f-row-h,var(--f-panel-h));max-height:none;align-self:stretch}
 #pane-fondeo .fondeo-stats-main,
 #pane-fondeo .repaso-alerts-side{overflow:visible}
-/* Izquierda: solo PNLS + riesgo, con el alto del calendario (el aire que sobra se reparte).
-   Derecha: Repaso SL · No estadísticos, SL del mes actual y SL del mes anterior, juntas arriba. */
+/* Izquierda: solo PNLS + riesgo; si la columna es más alta que su contenido, el aire se
+   reparte entre los bloques de PNLS (no queda un hueco en el medio). */
 #pane-fondeo .fondeo-main-card{min-height:0;flex:1 0 auto;justify-content:flex-start}
-/* Si sobra alto, se reparte entre los bloques de PNLS (no queda un hueco en el medio) */
 #pane-fondeo .fondeo-main-card .pnls-card{flex:1 0 auto;justify-content:space-between}
 /* Sin cuenta activa (no hay Gestión de riesgo) los bloques de PNLS quedan juntos arriba */
 #pane-fondeo .fondeo-main-card:has(#statRiskCard[style*="none"]) .pnls-card{flex:none;justify-content:flex-start}
-#pane-fondeo .fondeo-body.f-measure .fondeo-main-card .pnls-card{flex:none}
 
 #fRepasoAlerts .ns-card{flex:none;min-height:0}
-/* Para medir lo que necesita cada columna sin que nada se estire */
-#pane-fondeo .fondeo-body.f-measure .fondeo-main-card{flex:none}
 
 /* Tarjetas de SL en formato resumen (sin filas de días): contadores chicos */
 .slc-card .slm-head{margin-bottom:8px}
@@ -2925,6 +2906,159 @@ body::before{
   .an-slr-head .an-seg,.an-slr-sortbar .an-seg{width:100%}
   .an-slr-head .an-seg button,.an-slr-sortbar .an-seg button{flex:1}
   .an-slr-u{display:inline}
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PROPORCIONES DE LA PRIMERA PANTALLA (Real y Práctica)
+   - Celdas del calendario casi cuadradas: alto = --cal-cell-ratio × ancho (aspect-ratio).
+     Una celda con mucho texto crece (min-height:min-content) y su fila también: nunca se corta.
+   - El calendario mide lo que piden sus celdas y no se estira con las columnas de los costados.
+   - Computadora (≥1181px): grilla de 3 columnas en Real (≈22% · 54% · 24%) y de 2 en Práctica.
+     El ancho del calendario tiene tope (--cal-max-w) y otro según el alto de la pantalla
+     (--cal-hcap, calculado para un mes de 6 semanas: el ancho no cambia de un mes a otro y
+     cualquier mes entra sin scroll).
+   - Tablet (641–1180px): calendario arriba y las columnas debajo, lado a lado.
+   - Celular (≤640px): calendario, tarjetas de SL / No sé si cumplí / BE y al final PNLS + riesgo.
+═══════════════════════════════════════════════════════════ */
+:root{
+  --cal-cell-ratio:.95;   /* alto / ancho de una celda */
+  --cal-gap:6px;
+  --cal-pad-x:18px;
+  --cal-fixed-h:128px;    /* encabezado + días de la semana + padding vertical de la tarjeta */
+  --cal-max-w:880px;
+  --page-gap:20px;
+  --page-top-h:58px;      /* barra superior */
+}
+
+/* Calendario: alto natural, filas del alto de sus celdas */
+.fondeo-cal-side{flex:none;height:auto;overflow:visible;padding:16px var(--cal-pad-x) 18px}
+.fondeo-cal-side .cal-header{margin-bottom:10px;row-gap:10px}
+.fondeo-cal-side .cal-grid,.fondeo-cal-side .cal-dow{grid-template-columns:repeat(7,minmax(0,1fr))}
+.fondeo-cal-side .cal-grid{flex:none;grid-auto-rows:auto;gap:var(--cal-gap);overflow:visible}
+.fondeo-cal-side .cal-dh{padding:0 0 6px}
+.fondeo-cal-side .cal-day{aspect-ratio:1 / var(--cal-cell-ratio);min-width:0;min-height:auto;overflow:visible;overflow-x:clip;align-self:stretch;justify-self:stretch;
+  padding:6px 6px 5px 7px;gap:1px;overflow-wrap:break-word}
+.fondeo-cal-side .cal-day.empty{min-height:0}
+.fondeo-cal-side .day-num{font-size:12.5px;line-height:1.2}
+.fondeo-cal-side .sl-cal-tag{top:7px;right:17px;max-width:calc(100% - 38px)}
+.fondeo-cal-side .day-amount{font-size:12px}
+.fondeo-cal-side .day-trades-mini{font-size:9.5px;line-height:1.25}
+.fondeo-cal-side .day-amount[style*="margin-top"]{margin-top:3px!important}
+.fondeo-cal-side .day-trades-mini[style*="margin-top:6px"]{margin-top:3px!important}
+.cl-short{display:none}
+/* Celdas angostas (laptop chica): texto interno más apretado para que la celda no crezca */
+@media (min-width:641px){
+  @container (max-width:62px){
+    .fondeo-cal-side .day-trades-mini{font-size:9px;line-height:1.15}
+    .fondeo-cal-side .day-amount{font-size:11.5px}
+    .fondeo-cal-side .day-num{font-size:12px;line-height:1.1}
+  }
+}
+
+@media (min-width:1181px){
+  .fondeo-body{
+    display:grid;gap:var(--page-gap);align-items:start;justify-content:center;
+    max-width:1680px;padding:var(--page-gap) 28px 24px;overflow:visible;flex:none;
+    --cal-hcap:calc((100vh - var(--page-top-h) - 2 * var(--page-gap) - var(--cal-fixed-h) - 5 * var(--cal-gap))
+                    / (6 * var(--cal-cell-ratio)) * 7 + 6 * var(--cal-gap) + 2 * var(--cal-pad-x) + 2px);
+    --cal-hcap-floor:max(560px, var(--cal-hcap));
+  }
+  .fondeo-body > *{width:auto;min-width:0;height:auto;max-height:none}
+  #pane-fondeo .fondeo-body{
+    --l:min(380px, max(285px, calc((100% - 2 * var(--page-gap)) * .22)));
+    --r:min(400px, max(300px, calc((100% - 2 * var(--page-gap)) * .24)));
+    grid-template-columns:var(--l)
+      min(calc(100% - var(--l) - var(--r) - 2 * var(--page-gap)), var(--cal-max-w), var(--cal-hcap-floor))
+      var(--r);
+  }
+  #pane-practica .fondeo-body{
+    grid-template-columns:min(360px, max(270px, calc((100% - var(--page-gap)) * .26)))
+      min(calc(100% - 270px - var(--page-gap)), var(--cal-max-w), var(--cal-hcap-floor));
+  }
+  .fondeo-cal-side{align-self:start}
+  #pane-fondeo .fondeo-stats-main,#pane-fondeo .repaso-alerts-side{align-self:stretch;width:auto}
+  .fondeo-stats-side{align-self:start;max-height:none;overflow:visible;gap:16px}
+  .repaso-ns-mobile{display:none}
+  /* La zona de estadísticas de abajo con los mismos bordes que la grilla */
+  .an-zone{max-width:1680px;padding:0 28px 40px}
+}
+
+/* Columnas de los costados más compactas (mismo contenido) */
+@media (min-width:1181px) and (max-width:1366px){
+  #fRepasoAlerts .slc-lbl{font-size:10px;hyphens:manual}
+  #pane-fondeo .fondeo-main-card .pnl-pill{font-size:12.5px;padding:3px 9px}
+}
+.fondeo-main-card{padding:clamp(18px,2.2vh,24px) 22px}
+.fondeo-main-card .pnls-card{gap:clamp(5px,1vh,10px)}
+.fondeo-risk-section{margin-top:clamp(10px,1.6vh,16px);padding-top:clamp(10px,1.6vh,16px)}
+.fondeo-risk-section .stat-card-title{margin-bottom:clamp(6px,1vh,10px)}
+.fondeo-risk-section .stat-divider{margin:clamp(6px,1vh,10px) 0}
+.fondeo-risk-section .risk-key{padding:clamp(5px,.8vh,8px) 10px}
+.fondeo-risk-section .risk-key-val{font-size:23px}
+#pane-practica .stat-card{padding:24px 22px}
+#pane-practica .stats-card{padding-bottom:18px}
+
+/* Tablet: calendario arriba (ancho completo, con tope) y las columnas debajo, lado a lado */
+@media (min-width:641px) and (max-width:1180px){
+  .fondeo-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;
+    padding:16px 20px 28px;overflow:visible;flex:none;max-width:none}
+  .fondeo-body > *{width:auto;min-width:0;height:auto;max-height:none}
+  .fondeo-cal-side{grid-column:1 / -1;grid-row:1;justify-self:center;width:min(100%, 900px)}
+  #pane-fondeo .fondeo-stats-main{grid-column:1;grid-row:2;align-self:stretch}
+  #pane-fondeo .repaso-alerts-side{grid-column:2;grid-row:2;align-self:start;width:auto}
+  #pane-practica .fondeo-stats-side{grid-column:1 / -1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    align-self:start;max-height:none;overflow:visible;gap:16px}
+  .repaso-ns-mobile{display:none}
+  .an-zone{padding:0 20px 40px}
+}
+
+/* Celular */
+@media (max-width:640px){
+  /* Orden: calendario, aviso semanal + tarjetas de SL / No sé si cumplí / BE, PNLS + riesgo */
+  .fondeo-cal-side{order:1;padding:12px 10px 12px}
+  #pane-fondeo .repaso-alerts-side{order:2}
+  .repaso-ns-mobile{order:3}
+  #pane-fondeo .fondeo-stats-main{order:4}
+  .fondeo-body{gap:12px}
+  /* Celdas cuadradas y solo lo esencial: número, resultado y etiqueta Est./No est.
+     (el detalle completo está al abrir el día) */
+  .fondeo-cal-side .cal-grid{gap:4px}
+  .fondeo-cal-side .cal-day{aspect-ratio:1 / 1;padding:3px 3px 4px;border-radius:7px;gap:0}
+  .fondeo-cal-side .day-num{font-size:10.5px}
+  .fondeo-cal-side .day-amount{font-size:10px;letter-spacing:-.4px;margin-top:2px!important}
+  .fondeo-cal-side .day-trades-mini{font-size:8px;line-height:1.15;margin-top:2px!important;overflow-wrap:anywhere}
+  .fondeo-cal-side .cal-detail{display:none}
+  .fondeo-cal-side .cl-long{display:none}
+  .fondeo-cal-side .cl-short{display:inline}
+  .fondeo-cal-side .day-count{font-size:8px}
+  .fondeo-cal-side .cal-day svg{width:11px;height:11px}
+  /* Etiqueta Est./No est.: corta y debajo del número, sin cortarse */
+  .fondeo-cal-side .sl-cal-tag{position:static;order:2;max-width:100%;font-size:7.5px;margin-top:1px;letter-spacing:0}
+  .fondeo-cal-side .sl-cal-tag .long{display:none}
+  .fondeo-cal-side .sl-cal-tag .short{display:inline}
+  .fondeo-cal-side .day-num{order:0}
+  .fondeo-cal-side .day-amount{order:1}
+  .fondeo-cal-side .day-trades-mini,.fondeo-cal-side .day-count{order:3}
+  .fondeo-cal-side .p-reviewed-mark{top:3px;right:3px;font-size:7.5px}
+  .fondeo-cal-side .cal-dh{font-size:9px;letter-spacing:.5px}
+  /* Paneles compactos */
+  .fondeo-main-card{padding:16px 14px}
+  .fondeo-main-card .pnl-lbl{font-size:13px}
+  .fondeo-main-card .pnl-big{font-size:20px}
+  .fondeo-main-card .pnl-pill{font-size:12.5px}
+  .fondeo-risk-section .risk-key-lbl{font-size:13px}
+  .fondeo-risk-section .risk-key-val{font-size:20px}
+  #pane-practica .stat-card{padding:16px 14px}
+  /* Tarjetas de SL / BE en grilla de 2 columnas cuando entran */
+  .repaso-ns-mobile{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;align-items:start}
+  .repaso-ns-mobile .rc-sec{grid-column:1 / -1;margin-top:4px}
+  .repaso-ns-mobile .ns-card{padding:10px 11px}
+  .repaso-ns-mobile .ns-title{font-size:9px;white-space:normal}
+  .repaso-ns-mobile .slc-counters{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:8px}
+  .repaso-ns-mobile .slc-cell{padding:4px 2px}
+  .repaso-ns-mobile .slc-val{font-size:15px}
+  .repaso-ns-mobile .slc-lbl{font-size:10px}
+  .repaso-ns-mobile .ns-all-btn{padding:6px 8px;font-size:11px}
 }
 </style>
 </head>
@@ -3860,6 +3994,23 @@ function setupCalAppend(trEl, d) {
   trEl.appendChild(tr);
   trEl.appendChild(sp);
 }
+
+/* Celda del calendario: texto completo y, para celular, una forma corta (el completo queda
+   en el title y al abrir el día). El CSS muestra una u otra (.cl-long / .cl-short). */
+function calLabel(el, long, short) {
+  if (!short || short === long) { el.textContent = long; return; }
+  el.textContent = '';
+  el.title = long;
+  const a = document.createElement('span'); a.className = 'cl-long'; a.textContent = long;
+  const b = document.createElement('span'); b.className = 'cl-short'; b.textContent = short;
+  el.appendChild(a); el.appendChild(b);
+}
+function calHolidayShort(info) {
+  if (!info) return 'Feriado';
+  if (info.type === 'early') { const t = /\d{1,2}:\d{2}/.exec(info.label || ''); return t ? 'Cierre ' + t[0] : 'Cierre'; }
+  return info.type === 'quiet' ? 'Baja act.' : 'Feriado';
+}
+function calTagShort(d) { return d.ne && d.lt ? 'SE · Lat' : (d.ne ? 'Sin ent.' : 'Lateral'); }
 
 /* ── Guardar el setup de un día (local + nube) ── */
 const SETUP_ERR_NOCOL = 'Falta correr el script supabase/sql/011_setups.sql en Supabase: el setup quedó guardado solo en este dispositivo.';
@@ -5599,14 +5750,14 @@ function renderPracticaCal() {
       el.appendChild(lockEl);
     } else if (dr === 'fe') {
       const feLbl = document.createElement('div');
-      feLbl.className = 'day-trades-mini'; feLbl.textContent = (autoHol && autoHol.label) || 'Día feriado';
+      feLbl.className = 'day-trades-mini'; calLabel(feLbl, (autoHol && autoHol.label) || 'Día feriado', calHolidayShort(autoHol));
       feLbl.style.cssText = 'margin-top:6px;color:var(--fe);font-weight:700';
       el.appendChild(feLbl);
       const holInfo = typeof usMarketDayInfo === 'function' ? usMarketDayInfo(key) : null;
       const holName = holInfo ? holInfo.name : null;
       if (holName) {
         const hEl = document.createElement('div');
-        hEl.className = 'day-trades-mini'; hEl.textContent = holName;
+        hEl.className = 'day-trades-mini cal-detail'; hEl.textContent = holName;
         hEl.style.cssText = 'margin-top:2px;color:var(--t3)';
         el.appendChild(hEl);
       }
@@ -5619,24 +5770,24 @@ function renderPracticaCal() {
       amtEl.textContent = (pl > 0 ? '+' : '') + pl.toLocaleString('es-AR');
       el.appendChild(amtEl);
       const trEl = document.createElement('div');
-      trEl.className = 'day-trades-mini'; trEl.textContent = '1 trade';
+      trEl.className = 'day-trades-mini cal-detail'; trEl.textContent = '1 trade';
       setupCalAppend(trEl, data);
       el.appendChild(trEl);
       if (calMT) {
         const mEl = document.createElement('div');
-        mEl.className = 'day-trades-mini'; mEl.textContent = 'MT: ' + calMT;
+        mEl.className = 'day-trades-mini cal-detail'; mEl.textContent = 'MT: ' + calMT;
         el.appendChild(mEl);
       }
       if (data.ne || data.lt) {
         const tagEl = document.createElement('div');
-        tagEl.className = 'day-trades-mini';
+        tagEl.className = 'day-trades-mini cal-detail';
         tagEl.textContent = '+ ' + [data.ne?'NE':null, data.lt?'Lateral':null].filter(Boolean).join(' · ');
         el.appendChild(tagEl);
       }
     } else if (data.ne || data.lt) {
       const tagLbl = document.createElement('div');
       tagLbl.className = 'day-trades-mini';
-      tagLbl.textContent = data.ne && data.lt ? 'Sin entrada · Lateral' : (data.ne ? 'Sin entrada' : 'Día lateral');
+      calLabel(tagLbl, data.ne && data.lt ? 'Sin entrada · Lateral' : (data.ne ? 'Sin entrada' : 'Día lateral'), calTagShort(data));
       tagLbl.style.cssText = 'margin-top:6px;color:' + (data.lt ? 'var(--lt)' : 'var(--ne)') + ';font-weight:700';
       el.appendChild(tagLbl);
     } else if (hasData) {
@@ -6766,14 +6917,14 @@ function renderFondeoCal() {
       el.appendChild(lockEl);
     } else if (dr === 'fe') {
       const feLbl = document.createElement('div');
-      feLbl.className = 'day-trades-mini'; feLbl.textContent = (autoHol && autoHol.label) || 'Día feriado';
+      feLbl.className = 'day-trades-mini'; calLabel(feLbl, (autoHol && autoHol.label) || 'Día feriado', calHolidayShort(autoHol));
       feLbl.style.cssText = 'margin-top:6px;color:var(--fe);font-weight:700';
       el.appendChild(feLbl);
       const holInfo = typeof usMarketDayInfo === 'function' ? usMarketDayInfo(key) : null;
       const holName = holInfo ? holInfo.name : null;
       if (holName) {
         const hEl = document.createElement('div');
-        hEl.className = 'day-trades-mini'; hEl.textContent = holName;
+        hEl.className = 'day-trades-mini cal-detail'; hEl.textContent = holName;
         hEl.style.cssText = 'margin-top:2px;color:var(--t3)';
         el.appendChild(hEl);
       }
@@ -6784,27 +6935,27 @@ function renderFondeoCal() {
       amtEl.textContent = (pl > 0 ? '+' : '') + pl.toLocaleString('es-AR');
       el.appendChild(amtEl);
       const trEl = document.createElement('div');
-      trEl.className = 'day-trades-mini';
+      trEl.className = 'day-trades-mini cal-detail';
       trEl.textContent = '1 trade';
       setupCalAppend(trEl, data);
       el.appendChild(trEl);
       const calMT = (data.missedOps || []).filter(op => op.type === 'mt').length;
       if (calMT) {
         const mEl = document.createElement('div');
-        mEl.className = 'day-trades-mini';
+        mEl.className = 'day-trades-mini cal-detail';
         mEl.textContent = 'MT: ' + calMT;
         el.appendChild(mEl);
       }
       if (data.ne || data.lt) {
         const tagEl = document.createElement('div');
-        tagEl.className = 'day-trades-mini';
+        tagEl.className = 'day-trades-mini cal-detail';
         tagEl.textContent = '+ ' + [data.ne?'NE':null, data.lt?'Lateral':null].filter(Boolean).join(' · ');
         el.appendChild(tagEl);
       }
     } else if (data.ne || data.lt) {
       const tagLbl = document.createElement('div');
       tagLbl.className = 'day-trades-mini';
-      tagLbl.textContent = data.ne && data.lt ? 'Sin entrada · Lateral' : (data.ne ? 'Sin entrada' : 'Día lateral');
+      calLabel(tagLbl, data.ne && data.lt ? 'Sin entrada · Lateral' : (data.ne ? 'Sin entrada' : 'Día lateral'), calTagShort(data));
       tagLbl.style.cssText = 'margin-top:6px;color:' + (data.lt ? 'var(--lt)' : 'var(--ne)') + ';font-weight:700';
       el.appendChild(tagLbl);
     } else if (hasData) {
@@ -8993,44 +9144,11 @@ function renderSlAlerts() {
   // En computadora el aviso Semanal va dentro del bloque STOP LOSS, debajo de su título
   el.innerHTML = mobile ? html : sec('Stop Loss') + html + slCards + beCards;
   if (mob) mob.innerHTML = mobile ? cards : '';
-  fFitFirstScreen();
   renderSlReview();          // si la pantalla Repaso SL está abierta, se actualiza
 }
 const SL_MOBILE_MQ = window.matchMedia('(max-width:640px)');
 SL_MOBILE_MQ.addEventListener('change', () => renderSlAlerts());
 
-/* Primera pantalla de Real: calendario, columna izquierda y derecha con la misma altura
-   (--f-panel-h, en CSS). Si el contenido de alguna columna no entra, la fila crece
-   (--f-row-h) y la página scrollea; nunca las columnas. */
-const F_CAL_MIN_CELL = 64;     // alto mínimo de una celda del calendario (número, resultado, etiquetas)
-function fFitFirstScreen() {
-  const pane = document.getElementById('pane-fondeo');
-  if (!pane || !pane.classList.contains('active')) return;
-  const body = pane.querySelector('.fondeo-body');
-  body.style.removeProperty('--f-row-h');
-  if (SL_MOBILE_MQ.matches) return;
-  const cal = pane.querySelector('.fondeo-cal-side');
-  const left = pane.querySelector('.fondeo-stats-main');
-  const right = document.getElementById('fRepasoAlerts');
-  const panelH = cal.getBoundingClientRect().height;
-  body.classList.add('f-measure');
-  const gap = el => parseFloat(getComputedStyle(el).rowGap) || 0;
-  const colNeed = (col, kids) => kids.reduce((t, k) => t + k.offsetHeight, 0) + gap(col) * Math.max(0, kids.length - 1);
-  const leftKids = [...left.children].filter(k => k.offsetParent !== null);
-  const rightKids = [...right.children].filter(k => k.offsetParent !== null);
-  // calendario: encabezado + días de la semana + semanas con celdas de alto mínimo
-  const grid = cal.querySelector('.cal-grid');
-  const weeks = Math.ceil(grid.children.length / 7) || 6;
-  const cs = getComputedStyle(cal);
-  const calMin = (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth)) +
-    cal.querySelector('.cal-header').offsetHeight + (parseFloat(getComputedStyle(cal.querySelector('.cal-header')).marginBottom) || 0) +
-    cal.querySelector('.cal-dow').offsetHeight + weeks * F_CAL_MIN_CELL + (weeks - 1) * (parseFloat(getComputedStyle(grid).rowGap) || 0);
-  const need = Math.ceil(Math.max(colNeed(left, leftKids), colNeed(right, rightKids), calMin));
-  body.classList.remove('f-measure');
-  if (need > panelH + 0.5) body.style.setProperty('--f-row-h', need + 'px');
-}
-window.addEventListener('resize', fFitFirstScreen);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fFitFirstScreen());
 
 /* ── Tarjetas "SL de [mes anterior]" y "SL de [mes actual]" ─────
    Mes real según la fecha de hoy (no el mes abierto en el calendario).

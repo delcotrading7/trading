@@ -2910,7 +2910,7 @@ body::before{
 
 /* ═══════════════════════════════════════════════════════════
    PROPORCIONES DE LA PRIMERA PANTALLA (Real y Práctica)
-   - Celdas del calendario casi cuadradas: alto = --cal-cell-ratio × ancho (aspect-ratio).
+   - Celdas del calendario cuadradas: alto = --cal-cell-ratio × ancho (aspect-ratio 1 / 1).
      Una celda con mucho texto crece (min-height:min-content) y su fila también: nunca se corta.
    - El calendario mide lo que piden sus celdas y no se estira con las columnas de los costados.
    - Computadora (≥1181px): grilla de 3 columnas en Real (≈22% · 54% · 24%) y de 2 en Práctica.
@@ -2921,9 +2921,9 @@ body::before{
    - Celular (≤640px): calendario, tarjetas de SL / No sé si cumplí / BE y al final PNLS + riesgo.
 ═══════════════════════════════════════════════════════════ */
 :root{
-  --cal-cell-ratio:.95;   /* alto / ancho de una celda */
+  --cal-cell-ratio:1;     /* alto / ancho de una celda */
   --cal-gap:6px;
-  --cal-pad-x:18px;
+  --cal-pad-x:20px;
   --cal-fixed-h:128px;    /* encabezado + días de la semana + padding vertical de la tarjeta */
   --cal-max-w:880px;
   --page-gap:20px;
@@ -2931,7 +2931,11 @@ body::before{
 }
 
 /* Calendario: alto natural, filas del alto de sus celdas */
-.fondeo-cal-side{flex:none;height:auto;overflow:visible;padding:16px var(--cal-pad-x) 18px}
+.fondeo-cal-side{flex:none;height:auto;overflow:visible;padding:20px var(--cal-pad-x)}   /* mismo padding arriba y abajo */
+/* Computadora y tablet: todas las semanas del MISMO alto. 1fr en una grilla de alto automático no
+   llena nada: hace que cada fila mida lo que la fila más alta (normalmente el ancho de la celda,
+   por el aspect-ratio). Si una celda necesita más lugar, crecen todas las filas por igual. */
+@media (min-width:641px){ .fondeo-cal-side .cal-grid{grid-auto-rows:minmax(min-content,1fr)} }
 .fondeo-cal-side .cal-header{margin-bottom:10px;row-gap:10px}
 .fondeo-cal-side .cal-grid,.fondeo-cal-side .cal-dow{grid-template-columns:repeat(7,minmax(0,1fr))}
 .fondeo-cal-side .cal-grid{flex:none;grid-auto-rows:auto;gap:var(--cal-gap);overflow:visible}
@@ -2949,7 +2953,9 @@ body::before{
 /* Celdas angostas (laptop chica): texto interno más apretado para que la celda no crezca */
 @media (min-width:641px){
   @container (max-width:62px){
-    .fondeo-cal-side .day-trades-mini{font-size:9px;line-height:1.15}
+    .fondeo-cal-side .day-trades-mini{font-size:8.5px;line-height:1.12}
+    .fondeo-cal-side .day-trades-mini[style*="margin-top"]{margin-top:2px!important}
+    .fondeo-cal-side .day-amount[style*="margin-top"]{margin-top:2px!important}
     .fondeo-cal-side .day-amount{font-size:11.5px}
     .fondeo-cal-side .day-num{font-size:12px;line-height:1.1}
   }
@@ -2975,24 +2981,10 @@ body::before{
     grid-template-columns:min(360px, max(270px, calc((100% - var(--page-gap)) * .26)))
       min(calc(100% - 270px - var(--page-gap)), var(--cal-max-w), var(--cal-hcap-floor));
   }
-  /* El calendario se estira hasta el borde inferior de la columna más alta o, si las columnas
-     son más bajas, hasta el borde de la pantalla. Ese alto extra lo toman las filas de semanas
-     (la grilla crece hasta que cada celda mide --cal-cell-max-h: 1,15 × su ancho); lo que sobre queda
-     como margen interno parejo arriba y abajo (justify-content:center), no como hueco abajo. */
-  .fondeo-cal-side{align-self:stretch;min-height:calc(100vh - var(--page-top-h) - var(--page-gap) - 24px);
-    container-type:inline-size;justify-content:center}
-  .fondeo-cal-side .cal-header,.fondeo-cal-side .cal-dow{flex:none}
-  .fondeo-cal-side .cal-grid{
-    --wk:5;
-    --cal-cell-max-h:calc((100cqw - 6 * var(--cal-gap)) / 7 * 1.15);
-    flex:1 1 0;grid-auto-rows:auto;align-content:stretch;   /* las semanas se estiran parejo con el lugar que hay */
-    max-height:calc(var(--wk) * var(--cal-cell-max-h) + (var(--wk) - 1) * var(--cal-gap));
-    min-height:min-content;   /* una semana con mucho texto puede pasar el tope: nunca se corta */
-  }
-  .fondeo-cal-side .cal-grid:has(> :nth-child(36)){--wk:6}
-  .fondeo-cal-side .cal-grid:not(:has(> :nth-child(29))){--wk:4}
-  #pane-fondeo .fondeo-stats-main{align-self:stretch;width:auto}
-  #pane-fondeo .repaso-alerts-side{align-self:start;width:auto}
+  /* El calendario toma el alto de su contenido (encabezado + semanas): no se estira con las
+     columnas de los costados, y ninguna columna se estira con él. */
+  .fondeo-cal-side{align-self:start}
+  #pane-fondeo .fondeo-stats-main,#pane-fondeo .repaso-alerts-side{align-self:start;width:auto}
   .fondeo-stats-side{align-self:start;max-height:none;overflow:visible;gap:16px}
   .repaso-ns-mobile{display:none}
   /* La zona de estadísticas de abajo con los mismos bordes que la grilla */

@@ -3068,6 +3068,92 @@ body::before{
   .repaso-ns-mobile .slc-lbl{font-size:10px}
   .repaso-ns-mobile .ns-all-btn{padding:6px 8px;font-size:11px}
 }
+/* ═══════════════════════════════════════════════════════════
+   TELÉFONO (≤480px) — todo en una columna, espacios parejos y nada cortado.
+   Solo presentación: va al final para pisar las reglas de ≤640px sin tocarlas.
+═══════════════════════════════════════════════════════════ */
+.lb-short,.xl-mon{display:none}  /* etiquetas cortas (contadores y meses del gráfico): solo teléfono */
+.an-xlabels i{font-style:normal}
+@media (max-width:480px){
+  :root{--m-gap:12px;--m-pad:14px}   /* entre tarjetas · padding a los lados de cada tarjeta */
+
+  /* — Calendario: los controles ocupan justo el ancho de la tarjeta, en una fila — */
+  .fondeo-cal-side .cal-title-group{min-width:0;max-width:100%}
+  .fondeo-cal-side .cal-controls{width:100%;flex-wrap:nowrap;gap:6px}
+  .fondeo-cal-side .nbtn{width:36px}
+  .fondeo-cal-side .month-sel{flex:1 1 0;min-width:0;height:40px;padding:0 24px 0 10px;background-position:right 9px center}
+  .fondeo-cal-side .y-btn{width:29px}
+
+  /* — STOP LOSS / BREAK EVEN: una columna, ancho completo — */
+  .repaso-ns-mobile{grid-template-columns:minmax(0,1fr);gap:10px}
+  .repaso-ns-mobile .ns-card{padding:11px 12px 12px}
+  .repaso-ns-mobile .ns-card:has(.ns-empty){padding:9px 12px}        /* vacía: título + una línea */
+  .repaso-ns-mobile .ns-card:has(.ns-empty) .slm-head,
+  .repaso-ns-mobile .ns-card:has(.ns-empty) > .ns-title{margin-bottom:4px}
+  .repaso-ns-mobile .ns-empty{line-height:1.35;font-size:min(12px,3.1vw)}   /* una sola línea también en 360px */
+  .repaso-ns-mobile .ns-title{font-size:10px}
+  .repaso-ns-mobile .slm-count{font-size:10px}
+  .repaso-ns-mobile .slc-counters{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+  .repaso-ns-mobile .slc-cell{padding:6px 2px}
+  .repaso-ns-mobile .slc-val{font-size:17px}
+  .repaso-ns-mobile .slc-lbl{font-size:10.5px;hyphens:none;overflow-wrap:normal;white-space:nowrap}
+  .repaso-ns-mobile .lb-long{display:none}
+  .repaso-ns-mobile .lb-short{display:inline}
+  .repaso-ns-mobile .ns-all-btn{width:100%;padding:9px 10px;font-size:12px}
+
+  /* — PNLS / Gestión de riesgo / Statistics — */
+  .fondeo-main-card,#pane-practica .stat-card{padding:16px var(--m-pad)}
+  .fondeo-body .fondeo-stats-side{gap:var(--m-gap)}
+  .fondeo-main-card .pnl-block .acct-stage-sub,.fondeo-main-card .pnl-block .acct-stage-risk{margin-top:0;line-height:1.4}
+  .fondeo-main-card .pnl-block .acct-progress{margin:2px 0}
+  .fondeo-main-card .pnl-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .fondeo-risk-section .acct-wd-line{margin-bottom:0}
+  .stats-card .stat-label .res-dot{margin-right:7px}
+
+  /* — Estadísticas: mismo aire arriba del título que entre secciones — */
+  .fondeo-body{padding-bottom:0}
+  #pane-fondeo .fondeo-body{padding-bottom:0}
+  .an-divider{margin:20px 0 14px}
+  .an-header{flex-wrap:nowrap;gap:10px}
+  .an-seg button{padding:0 9px;font-size:12px;white-space:nowrap}
+
+  /* Estadística del mes: flechas a los dos bordes y título al medio */
+  .stm{padding:12px var(--m-pad)}
+  .stm-head .an-lbl{flex:1;text-align:center;letter-spacing:.3px;font-size:10.5px}
+
+  /* — Gráfico de P&L: sin valores sobre las barras (se ven al tocar cada una) — */
+  .an-perf{padding:12px var(--m-pad)}
+  .an-perf-head{gap:8px 16px;margin-bottom:8px}
+  .an-bval{display:none}
+  .an-bars,.an-xlabels{gap:0}
+  .an-bar{width:min(24px,66%)}
+  .an-bcol{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .an-bcol.sel{background:rgba(255,255,255,.07);border-radius:4px}
+  .an-bars:has(.sel) .an-bcol:not(.sel) .an-bar{opacity:.4}
+  .an-tip{top:auto!important;bottom:calc(100% - 8px)}               /* arriba del gráfico: no tapa la barra tocada */
+  .an-xlabels span{display:flex;justify-content:center;overflow:visible;font-size:9.5px}
+  .an-xlabels span.skip{visibility:hidden}                         /* no entran todas: una de cada dos (anFitXLabels) */
+  .an-xlabels .xl-long{display:none}
+  .an-xlabels .xl-mon{display:inline}
+
+  /* — Pestañas: completas, mismo margen a los dos lados; si no entran, scroll horizontal — */
+  .an-tabbar{display:flex;justify-content:space-between;gap:10px;padding:0 var(--m-pad);overflow-x:auto;overflow-y:hidden;
+    scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .an-tabbar::-webkit-scrollbar{display:none}
+  .an-tabbar button{flex:0 0 auto;height:40px;margin-bottom:0;padding:0 2px;font-size:12px;white-space:nowrap}
+  /* La tarjeta mide lo que su pestaña activa (antes, lo que la más alta: quedaba un hueco enorme) */
+  .an-tabpane{padding:0 var(--m-pad) 4px}
+  .an-tabpane:not(.active){display:none}
+
+  /* — Métricas: 3 columnas; en cada fila los números quedan a la misma altura aunque un título ocupe dos líneas — */
+  .an-ov,.an-slr-sum{column-gap:12px}
+  .an-ov-cell{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;padding:11px 0}
+  .an-ov-cell .an-lbl{align-self:end;font-size:10.5px;letter-spacing:.2px;line-height:1.3}
+  .an-ov-sub{line-height:1.35}
+  .an-slr{padding:14px var(--m-pad)}
+  .an-slr-sum{padding-bottom:0}
+  .an-slr-sum .an-ov-cell{border-bottom:none;margin-bottom:0}      /* la línea ya la dibuja el resumen */
+}
 </style>
 </head>
 <body>
@@ -9176,10 +9262,16 @@ function slMonthCounts(y, m) {
   keys.forEach(k => { const g = slGroupOf(_fondeo[k]); c[g === 'stat' ? 'stat' : g === 'nostat' ? 'nostat' : 'pending']++; });
   return c;
 }
-// Fila de contadores chicos: [valor, etiqueta, clase]
+// Fila de contadores chicos: [valor, etiqueta, clase]. En teléfono, las largas van abreviadas
+// (SL_LBL_SHORT) para que los 4 entren en una fila sin partir palabras.
+const SL_LBL_SHORT = { 'Estadísticos': 'Estad.', 'No estadísticos': 'No est.', 'Pendientes': 'Pend.' };
+function slLblHTML(l) {
+  const s = SL_LBL_SHORT[l];
+  return s ? '<span class="lb-long">' + l + '</span><span class="lb-short">' + s + '</span>' : l;
+}
 function slCountersHTML(items) {
   return '<div class="slc-counters">' + items.map(([v, l, cls]) =>
-    '<div class="slc-cell"><div class="slc-val' + (cls ? ' ' + cls : '') + '">' + v + '</div><div class="slc-lbl">' + l + '</div></div>').join('') + '</div>';
+    '<div class="slc-cell"><div class="slc-val' + (cls ? ' ' + cls : '') + '">' + v + '</div><div class="slc-lbl">' + slLblHTML(l) + '</div></div>').join('') + '</div>';
 }
 function slMonthCardHTML(off) {
   const { y, m } = slMonthOf(off);
@@ -11273,6 +11365,7 @@ function anChartBuckets(days) {
     const p = parseKey(byMonth ? id + '-01' : id);
     return {
       label: byMonth ? AN_MON[p.m] + ' ' + String(p.y).slice(2) : String(p.d),
+      mon: byMonth ? AN_MON[p.m] : null,
       title: byMonth ? AN_MON_FULL[p.m] + ' ' + p.y : anDateLong(id),
       pl: s.total, n: s.n, wr: s.wr,
     };
@@ -11305,7 +11398,7 @@ function anChartHTML(days) {
   b.forEach((x, i) => {
     const hPct = Math.abs(x.pl) / range * 100;
     const tip = anEsc(JSON.stringify({ t: x.title, pl: x.pl, n: x.n, wr: x.wr }));
-    h += '<div class="an-bcol" data-tip="' + tip + '" onmouseenter="anTipShow(this)" onmouseleave="anTipHide(this)">';
+    h += '<div class="an-bcol" data-tip="' + tip + '" onmouseenter="anTipShow(this)" onmouseleave="anTipHide(this)" onclick="anTipTap(this)">';
     if (x.pl > 0) {
       h += '<div class="an-bar pos" style="bottom:' + (100 - zero) + '%;height:' + hPct + '%"></div>' +
            '<div class="an-bval an-pos" style="bottom:calc(' + (100 - zero + hPct) + '% + 2px)">' + anAbbr(x.pl, true) + '</div>';
@@ -11319,10 +11412,41 @@ function anChartHTML(days) {
     h += '</div>';
   });
   h += '</div></div><div class="an-tip"></div></div>';
-  h += '<div class="an-xlabels' + (b.length > 14 ? ' dense' : '') + '">' +
-       b.map(x => '<span>' + anEsc(x.label) + '</span>').join('') + '</div>';
+  // Mes + año ("Ago 25"); en teléfono el año no se muestra (está en el globito de la barra)
+  const step = anXLabelStep(b.length, !!b[0].mon);
+  h += '<div class="an-xlabels' + (b.length > 14 ? ' dense' : '') + '"' + (b[0].mon ? ' data-mon="1"' : '') + '>' +
+       b.map((x, i) => '<span' + ((b.length - 1 - i) % step ? ' class="skip"' : '') + '>' +
+         (x.mon ? '<i class="xl-long">' + anEsc(x.label) + '</i><i class="xl-mon">' + x.mon + '</i>' : anEsc(x.label)) + '</span>').join('') + '</div>';
   return h;
 }
+/* Teléfono: cada cuántas barras va una etiqueta para que ninguna se corte ni se pise (la última
+   siempre se ve). La clase "skip" solo tiene efecto en el CSS de teléfono. */
+const AN_PHONE_MQ = window.matchMedia('(max-width:480px)');
+const AN_XL = { chrome: 96, month: 21, day: 14 };   // px fuera del gráfico · ancho mínimo por etiqueta
+function anXLabelStep(n, byMonth) {
+  if (!AN_PHONE_MQ.matches) return 1;
+  const plot = document.documentElement.clientWidth - AN_XL.chrome;
+  return Math.max(1, Math.ceil(n * (byMonth ? AN_XL.month : AN_XL.day) / plot));
+}
+window.addEventListener('resize', () => {
+  document.querySelectorAll('.an-xlabels').forEach(el => {
+    const sp = [...el.children], step = anXLabelStep(sp.length, !!el.dataset.mon);
+    sp.forEach((x, i) => x.classList.toggle('skip', (sp.length - 1 - i) % step !== 0));
+  });
+});
+/* Teléfono: tocar una barra la resalta y muestra su valor; tocarla de nuevo o tocar afuera lo cierra */
+function anTipTap(col) {
+  if (!AN_PHONE_MQ.matches) return;
+  const was = col.classList.contains('sel');
+  anTipClear();
+  if (!was) { col.classList.add('sel'); anTipShow(col); }
+}
+function anTipClear() {
+  document.querySelectorAll('.an-bcol.sel').forEach(c => { c.classList.remove('sel'); anTipHide(c); });
+}
+document.addEventListener('pointerdown', e => {
+  if (!(e.target.closest && e.target.closest('.an-bcol'))) anTipClear();
+});
 function anTipShow(col) {
   const chart = col.closest('.an-chart');
   const tip = chart && chart.querySelector('.an-tip');
@@ -11583,7 +11707,17 @@ function anTabsHTML(s, days, mode, src, keys) {
     '</div>' +
   '</div>';
 }
-function setAnTab(t) { AN.tab = t; renderAllAnalytics(); }
+function setAnTab(t) {
+  const bars = [...document.querySelectorAll('.an-tabbar')].map(b => b.scrollLeft);
+  AN.tab = t; renderAllAnalytics();
+  // Si las pestañas scrollean (teléfono angosto), la activa queda siempre a la vista
+  document.querySelectorAll('.an-tabbar').forEach((b, i) => {
+    if (b.scrollWidth <= b.clientWidth) return;
+    const a = b.querySelector('button.active');
+    b.scrollTo({ left: bars[i] || 0, behavior: 'instant' });
+    if (a) b.scrollTo({ left: a.offsetLeft - b.offsetLeft - (b.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
+  });
+}
 
 /* ── Columna derecha: Trading Score, Quick Stats e Insights ──
    Constantes del puntaje en un solo lugar para poder ajustarlas. */

@@ -2072,7 +2072,7 @@ body::before{
 .slc-val{font-size:17px;font-weight:800;color:var(--t1);line-height:1.1}
 .slc-val.neg{color:var(--red);opacity:.85}
 .slc-val.warn{color:var(--yellow)}
-.slc-lbl{font-size:11px;font-weight:600;color:var(--t3);margin-top:2px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
+.slc-lbl{font-size:11px;font-weight:600;color:var(--t3);margin-top:2px;line-height:1.2;hyphens:none}
 /* Columna derecha: mismo ancho que la izquierda (340px), contadores en UNA fila y espacios
    internos compactos para que los dos bloques (STOP LOSS / BREAK EVEN) entren en el alto
    del calendario. */
@@ -2567,8 +2567,13 @@ body::before{
 .an-col-c > .an-ins{position:absolute;inset:0}
 .an-ins-list{flex:1 1 auto}
 @media (max-width:1440px){
-  /* Dos columnas: A | B arriba y C debajo, en la misma columna */
-  .an-body{grid-template-columns:var(--an-col-a2) var(--an-col-bc2);grid-template-areas:"a b" "a c";grid-template-rows:auto 1fr}
+  /* Dos columnas: A | B arriba y C (Observaciones) debajo, de ancho completo y en fila */
+  .an-body{grid-template-columns:var(--an-col-a2) var(--an-col-bc2);grid-template-areas:"a b" "c c"}
+  .an-col-c{min-height:0}
+  .an-col-c > .an-ins{position:static}
+}
+@media (min-width:641px) and (max-width:1440px){
+  .an-col-c .an-ins-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--an-gap);overflow:visible}
 }
 
 .an-card{background:var(--an-card-bg);border:1px solid var(--an-card-border);border-radius:var(--an-radius)}
@@ -2615,7 +2620,7 @@ body::before{
 .an-tabbar button.active{color:#fff;border-bottom-color:rgba(255,255,255,.75);font-weight:600}
 .an-tabpanes{display:grid}
 .an-tabpane{grid-area:1/1;padding:0 calc(var(--an-pad) + 4px) 6px;min-width:0}
-.an-tabpane:not(.active){visibility:hidden;pointer-events:none}
+.an-tabpane:not(.active){display:none}   /* la tarjeta mide lo que su pestaña activa */
 .an-ov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;overflow:hidden}
 .an-ov-cell{padding:var(--an-cell-pad) 0;border-bottom:1px solid var(--an-line);margin-bottom:-1px;min-width:0}
 .an-ov-val{font-family:var(--an-mono);font-variant-numeric:tabular-nums;font-size:var(--an-cell-num);font-weight:500;margin-top:4px;line-height:1.15;white-space:nowrap}
@@ -2913,7 +2918,7 @@ body::before{
    - Celdas del calendario cuadradas: alto = --cal-cell-ratio × ancho (aspect-ratio 1 / 1).
      Una celda con mucho texto crece (min-height:min-content) y su fila también: nunca se corta.
    - El calendario mide lo que piden sus celdas y no se estira con las columnas de los costados.
-   - Computadora (≥1181px): grilla de 3 columnas en Real (≈22% · 54% · 24%) y de 2 en Práctica.
+   - Computadora (≥1181px): grilla de 3 columnas en Real y Práctica (≈22% · 54% · 24%).
      El ancho del calendario tiene tope (--cal-max-w) y otro según el alto de la pantalla
      (--cal-hcap, calculado para un mes de 6 semanas: el ancho no cambia de un mes a otro y
      cualquier mes entra sin scroll).
@@ -2970,17 +2975,20 @@ body::before{
     --cal-hcap-floor:max(560px, var(--cal-hcap));
   }
   .fondeo-body > *{width:auto;min-width:0;height:auto;max-height:none}
-  #pane-fondeo .fondeo-body{
+  /* Real y Práctica: la misma grilla (mismo ancho y márgenes) */
+  #pane-fondeo .fondeo-body,#pane-practica .fondeo-body{
     --l:min(380px, max(285px, calc((100% - 2 * var(--page-gap)) * .22)));
     --r:min(400px, max(300px, calc((100% - 2 * var(--page-gap)) * .24)));
     grid-template-columns:var(--l)
       min(calc(100% - var(--l) - var(--r) - 2 * var(--page-gap)), var(--cal-max-w), var(--cal-hcap-floor))
       var(--r);
   }
-  #pane-practica .fondeo-body{
-    grid-template-columns:min(360px, max(270px, calc((100% - var(--page-gap)) * .26)))
-      min(calc(100% - 270px - var(--page-gap)), var(--cal-max-w), var(--cal-hcap-floor));
-  }
+  /* Práctica: PNLS a la izquierda, calendario al medio y Statistics a la derecha */
+  #pane-practica .fondeo-stats-side{display:contents}
+  #pStatPnlCard,#pane-practica .fondeo-cal-side,#pStatMonthCard{grid-row:1;align-self:start;min-width:0}
+  #pStatPnlCard{grid-column:1}
+  #pane-practica .fondeo-cal-side{grid-column:2}
+  #pStatMonthCard{grid-column:3}
   /* El calendario toma el alto de su contenido (encabezado + semanas): no se estira con las
      columnas de los costados, y ninguna columna se estira con él. */
   .fondeo-cal-side{align-self:start}
@@ -2991,12 +2999,18 @@ body::before{
   .an-zone{max-width:1680px;padding:0 28px 40px}
 }
 
+@media (min-width:1181px) and (max-width:1600px){ #pStatPnlCard .pnl-pill{font-size:12.5px;padding:3px 9px} }   /* mes + días en una línea */
 /* Columnas de los costados más compactas (mismo contenido) */
 @media (min-width:1181px) and (max-width:1366px){
-  #fRepasoAlerts .slc-lbl{font-size:10px;hyphens:manual}
+  #fRepasoAlerts .slc-lbl{font-size:10px}
   #pane-fondeo .fondeo-main-card .pnl-pill{font-size:12.5px;padding:3px 9px}
+  #pane-practica #pStatPnlCard,#pane-practica #pStatMonthCard{padding-left:18px;padding-right:18px}
+  #pStatMonthCard .stat-toggle button{font-size:12.5px}
+  #pStatMonthCard .stat-value{font-size:15.5px;white-space:nowrap}
+  #pStatMonthCard .stat-label{white-space:nowrap}
 }
 .fondeo-main-card{padding:clamp(18px,2.2vh,24px) 22px}
+.fondeo-main-card .pnl-lbl-acct{font-size:13px;letter-spacing:0}   /* nombre de la cuenta en una línea */
 .fondeo-main-card .pnls-card{gap:clamp(5px,1vh,10px)}
 .fondeo-risk-section{margin-top:clamp(10px,1.6vh,16px);padding-top:clamp(10px,1.6vh,16px)}
 .fondeo-risk-section .stat-card-title{margin-bottom:clamp(6px,1vh,10px)}
@@ -3074,6 +3088,9 @@ body::before{
 ═══════════════════════════════════════════════════════════ */
 .lb-short,.xl-mon{display:none}  /* etiquetas cortas (contadores y meses del gráfico): solo teléfono */
 .an-xlabels i{font-style:normal}
+/* Muchos meses: "Ago 25" no entra en su columna → solo "Ago" (el año está en el globito). Lo decide anFitXLabels */
+.an-xlabels.tight .xl-long{display:none}
+.an-xlabels.tight .xl-mon{display:inline}
 @media (max-width:480px){
   :root{--m-gap:12px;--m-pad:14px}   /* entre tarjetas · padding a los lados de cada tarjeta */
 
@@ -3141,9 +3158,7 @@ body::before{
     scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .an-tabbar::-webkit-scrollbar{display:none}
   .an-tabbar button{flex:0 0 auto;height:40px;margin-bottom:0;padding:0 2px;font-size:12px;white-space:nowrap}
-  /* La tarjeta mide lo que su pestaña activa (antes, lo que la más alta: quedaba un hueco enorme) */
   .an-tabpane{padding:0 var(--m-pad) 4px}
-  .an-tabpane:not(.active){display:none}
 
   /* — Métricas: 3 columnas; en cada fila los números quedan a la misma altura aunque un título ocupe dos líneas — */
   .an-ov,.an-slr-sum{column-gap:12px}
@@ -9264,7 +9279,7 @@ function slMonthCounts(y, m) {
 }
 // Fila de contadores chicos: [valor, etiqueta, clase]. En teléfono, las largas van abreviadas
 // (SL_LBL_SHORT) para que los 4 entren en una fila sin partir palabras.
-const SL_LBL_SHORT = { 'Estadísticos': 'Estad.', 'No estadísticos': 'No est.', 'Pendientes': 'Pend.' };
+const SL_LBL_SHORT = { 'Pendientes': 'Pend.' };
 function slLblHTML(l) {
   const s = SL_LBL_SHORT[l];
   return s ? '<span class="lb-long">' + l + '</span><span class="lb-short">' + s + '</span>' : l;
@@ -9291,8 +9306,8 @@ function slMonthCardHTML(off) {
   }
   h += slCountersHTML([
     [c.total, 'Total'],
-    [c.stat, 'Estadísticos'],
-    [c.nostat, 'No estadísticos', c.nostat ? 'neg' : ''],
+    [c.stat, 'Est.'],
+    [c.nostat, 'No est.', c.nostat ? 'neg' : ''],
     [c.pending, 'Pendientes', c.pending ? 'warn' : ''],
   ]) +
   '<button type="button" class="ns-all-btn" onclick="openSlReview(' + y + ',' + m + ')">Ver todos los SL del mes</button></div>';
@@ -9359,8 +9374,8 @@ function slNoSeCardHTML() {
   return h + slCountersHTML([
     [keys.length, 'Total'],
     [c.pending, 'Por decidir', c.pending ? 'warn' : ''],
-    [c.stat, 'Estadísticos'],
-    [c.nostat, 'No estadísticos', c.nostat ? 'neg' : ''],
+    [c.stat, 'Est.'],
+    [c.nostat, 'No est.', c.nostat ? 'neg' : ''],
   ]) +
   '<button type="button" class="ns-all-btn" onclick="openSlReviewNoSe()">Ver todos</button></div>';
 }
@@ -9388,7 +9403,7 @@ function beNoStatCardHTML() {
     [months[0].keys.length, MONTHS[months[0].m], months[0].keys.length ? 'be' : ''],
     [months[1].keys.length, MONTHS[months[1].m], months[1].keys.length ? 'be' : ''],
     [unrev, 'Sin revisar', unrev ? 'warn' : ''],
-    [stat, 'Estadísticos'],
+    [stat, 'Est.'],
   ]) +
   '<button type="button" class="ns-all-btn" onclick="openBeReviewNoStat()">Ver todos</button></div>';
 }
@@ -10023,9 +10038,9 @@ function renderFondeoPnl() {
   const ai = activeStageIndex(acc);
   html +=
     '<div class="pnl-block">'+
-      '<div class="pnl-lbl">Balance de cuenta · '+escapeHtml(accountDisplayName(acc))+'</div>'+
+      '<div class="pnl-lbl pnl-lbl-acct">Balance de cuenta · '+escapeHtml(accountDisplayName(acc))+'</div>'+
       '<div class="pnl-row"><div class="pnl-big">'+balance.toLocaleString('es-AR')+'</div>'+   // balance y ganancia en una fila
-      '<div class="pnl-pill '+(profit>0?'pos':profit<0?'neg':'')+'">Ganancia '+_signedES(profit)+' · '+accSt.tradingDays+' operaciones</div></div>'+
+      '<div class="pnl-pill '+(profit>0?'pos':profit<0?'neg':'')+'">Resultado '+_signedES(profit)+' · '+accSt.tradingDays+' operaciones</div></div>'+
       (ser.withdrawn ? '<div class="acct-stage-sub">Retirado '+ser.withdrawn.toLocaleString('es-AR')+' · P&L de trading '+_signedES(accSt.totalPL)+'</div>' : '')+
       (acc.maxDailyProfit
         ? '<div class="acct-stage-risk">Máx. por día +'+acc.maxDailyProfit.toLocaleString('es-AR')+
@@ -10103,7 +10118,7 @@ function renderFondeoRisk() {
     html += key('RR', rs.sl.toLocaleString('es-AR')+'<span class="rr-sep rr-sep-white"> – </span>'+rs.tp.toLocaleString('es-AR'));
     // SL sugerido: solo como aviso cuando no coincide con el SL en uso
     const sug = Math.floor(rs.suggestedSl);
-    if (sug !== rs.sl) html += '<div class="risk-suggest">Sugerido: <b>'+sug.toLocaleString('es-AR')+'</b>'+(rs.suggestedCapped ? ' (tope de etapa)' : '')+'</div>';
+    if (sug !== rs.sl) html += '<div class="risk-suggest">SL sugerido: <b>'+sug.toLocaleString('es-AR')+'</b>'+(rs.suggestedCapped ? ' (tope de etapa)' : '')+'</div>';
   }
   if (rs.ladderWarnings.length) {
     html += '<div class="acct-risk-warn">Escalones con menos de '+MIN_SL_BACKUP+' SL de respaldo: '+
@@ -11422,18 +11437,21 @@ function anChartHTML(days) {
 /* Teléfono: cada cuántas barras va una etiqueta para que ninguna se corte ni se pise (la última
    siempre se ve). La clase "skip" solo tiene efecto en el CSS de teléfono. */
 const AN_PHONE_MQ = window.matchMedia('(max-width:480px)');
-const AN_XL = { chrome: 96, month: 21, day: 14 };   // px fuera del gráfico · ancho mínimo por etiqueta
+const AN_XL = { chrome: 96, month: 21, day: 14, monthYear: 47 };   // px fuera del gráfico · ancho mínimo por etiqueta
 function anXLabelStep(n, byMonth) {
   if (!AN_PHONE_MQ.matches) return 1;
   const plot = document.documentElement.clientWidth - AN_XL.chrome;
   return Math.max(1, Math.ceil(n * (byMonth ? AN_XL.month : AN_XL.day) / plot));
 }
-window.addEventListener('resize', () => {
+function anFitXLabels() {
   document.querySelectorAll('.an-xlabels').forEach(el => {
-    const sp = [...el.children], step = anXLabelStep(sp.length, !!el.dataset.mon);
+    const sp = [...el.children];
+    el.classList.toggle('tight', !!el.dataset.mon && el.clientWidth > 0 && el.clientWidth / sp.length < AN_XL.monthYear);
+    const step = anXLabelStep(sp.length, !!el.dataset.mon);
     sp.forEach((x, i) => x.classList.toggle('skip', (sp.length - 1 - i) % step !== 0));
   });
-});
+}
+window.addEventListener('resize', anFitXLabels);
 /* Teléfono: tocar una barra la resalta y muestra su valor; tocarla de nuevo o tocar afuera lo cierra */
 function anTipTap(col) {
   if (!AN_PHONE_MQ.matches) return;
@@ -11486,8 +11504,7 @@ function anPerfHTML(s, days) {
 
 
 /* ── Tarjeta de métricas con pestañas (Overview / By Strategy / By Weekday) ──
-   Las tres pestañas se apilan en la misma celda de la grilla y solo se ve
-   la activa: así la tarjeta siempre mide lo que la más alta y no salta. */
+   Solo se muestra la pestaña activa y la tarjeta mide lo que su contenido. */
 const AN_TABS = [['overview','Resumen'],['strategy','Por estrategia'],['weekday','Por día'],['setup','Por setup']];
 const AN_STRATEGY_GROUPS = [
   { val: true,     label: 'Sí cumplí',      color: 'var(--green)'  },
@@ -12386,6 +12403,7 @@ function renderAnalytics(mode) {
         '<div class="an-col-c">' + anInsightsHTML(anInsightsList(days, s, anMissTrades(src, keys))) + '</div>' +
         (slr ? '<div class="an-row-full">' + slr + '</div>' : '') +   // Razones de SL (solo Real): fila de ancho completo
       '</div>';
+    anFitXLabels();
   } catch (e) {
     console.error('Analytics:', e);
   }

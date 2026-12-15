@@ -2612,6 +2612,42 @@ body::before{
 .an-tip-row{display:flex;justify-content:space-between;gap:14px;line-height:1.6}
 .an-tip-row b{font-family:var(--an-mono);font-weight:500;color:var(--t1)}
 
+/* Curva de balance (solo Real): mismo alto y mismos ejes que el gráfico de barras */
+.an-perf-head.has-view .an-perf-kpis{margin-left:auto;padding-top:5px}
+.an-perf-head.has-view .an-seg{flex:none}
+.an-bal svg{position:absolute;left:52px;top:0;width:calc(100% - 52px);height:100%;overflow:visible;pointer-events:none}
+.an-bal svg path,.an-bal svg line{vector-effect:non-scaling-stroke;fill:none}
+.an-bal-line{stroke:url(#anBalStroke);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.an-bal svg .an-bal-area{fill:url(#anBalFill)}
+.an-bal-base{stroke:var(--an-zero-line);stroke-width:1}
+.an-bal-goal{stroke:var(--green);stroke-width:1;stroke-dasharray:4 4;opacity:.6}
+.an-bal-lim{stroke:var(--red);stroke-width:1;stroke-dasharray:4 4;opacity:.6}
+.an-bal .an-bars{gap:0}
+.an-bal-tag{position:absolute;left:54px;font-size:11px;line-height:1;color:var(--t3);white-space:nowrap;pointer-events:none}
+.an-bal-tag.goal{transform:translateY(calc(-100% - 3px))}
+.an-bal-tag.right,.an-bal-tag.lim{left:auto;right:2px}
+.an-bal-tag.lim{transform:translateY(4px)}
+.an-bal .an-tip{width:max-content}
+.an-bal-dot{position:absolute;left:50%;width:8px;height:8px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--an-card-bg);box-sizing:content-box;opacity:0;pointer-events:none;z-index:1}
+.an-bal-dot.pos{background:var(--green)} .an-bal-dot.neg{background:var(--red)}
+.an-bcol:hover .an-bal-dot,.an-bcol.sel .an-bal-dot,.an-bal-dot.solo{opacity:1}
+.an-bal-x{position:relative;height:var(--an-xlabel-h);margin-left:52px;font-size:11px;color:var(--t2)}
+.an-bal-x span{position:absolute;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.an-bal-x span:first-child:not(:last-child){left:0!important;transform:translate(0,-50%)}
+.an-bal-x span:last-child:not(:first-child){left:auto!important;right:0;transform:translate(0,-50%)}
+/* Angosto: total y selector arriba, Trades / Win rate debajo */
+@media (max-width:1180px){
+  .an-perf-head.has-view{flex-wrap:wrap;row-gap:6px}
+  .an-perf-head.has-view .an-perf-kpis{order:3;flex-basis:100%;margin-left:0;padding-top:0}
+}
+@media (max-width:640px){
+  .an-bal svg{left:42px;width:calc(100% - 42px)}
+  .an-bal-tag{font-size:10px}
+  .an-bal-tag.goal:not(.right){left:44px}
+  .an-bal-x{margin-left:42px;font-size:10px}
+  .an-bal-x .mid{display:none}
+}
+
 /* Tarjeta de métricas con pestañas (pestaña activa: texto blanco + subrayado fino) */
 .an-tabs-card{overflow:hidden}
 .an-tabbar{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--an-line)}
@@ -11470,6 +11506,7 @@ function anTipShow(col) {
   const tip = chart && chart.querySelector('.an-tip');
   if (!tip) return;
   let d; try { d = JSON.parse(col.dataset.tip); } catch (e) { return; }
+  if (d.bal !== undefined) { anBalTip(chart, tip, col, d); return; }
   tip.innerHTML =
     '<div class="an-tip-title">' + anEsc(d.t) + '</div>' +
     '<div class="an-tip-row"><span>Resultado</span><b class="' + anCls(d.pl) + '">' + anMoney(d.pl, true) + '</b></div>' +
@@ -11487,16 +11524,116 @@ function anTipHide(col) {
   if (tip) tip.classList.remove('show');
 }
 
+/* ── Curva de balance (solo Real, cuenta activa) ──────────────
+   Usa los mismos cálculos que PNLS y Gestión de riesgo, sin fórmulas propias:
+   - balance y pico de cada día: accountSeries (tamaño + P&L − retiros)
+   - límite de la cuenta: drawdownThreshold con el pico de ese día (el último punto es
+     el mismo límite con el que el panel calcula "SL que quedan")
+   - objetivo y balance inicial: los de la etapa vigente en el último día mostrado
+   Un punto por día operado, más los días con retiro (si no, la curva no cerraría con el
+   balance del panel) y un punto "Inicio" con el balance previo al primer día. */
+AN.perfView = 'bars';      // 'bars' | 'curve'
+function setAnPerfView(v) { AN.perfView = v; renderAnalytics('fondeo'); }
+function anBalanceData(acc, src) {
+  const wd = {};
+  const end = accountEndKey(acc);
+  (acc.withdrawals || []).forEach(w => { if (w.date >= acc.startDate && w.date <= end) wd[w.date] = (wd[w.date] || 0) + (Number(w.amount) || 0); });
+  const days = accountKeys(acc).filter(k => AN_OPERATED[src.res(_fondeo[k])] || getDayPL(_fondeo[k]));
+  const all = [...new Set(days.concat(Object.keys(wd)))].sort();
+  const keys = anPeriodKeys(Object.assign({}, src, { keys: all }));
+  if (!keys.length) return null;
+  const risk = accountRisk(acc);
+  const at = k => {
+    const ser = accountSeries(acc, k);
+    return { key: k, bal: ser.balance, lim: drawdownThreshold(acc.size, Math.max(ser.peak, acc.size), risk) };
+  };
+  const pts = [Object.assign(at(keyAddDays(keys[0], -1)), { start: true, next: keys[0] })]
+    .concat(keys.map(k => Object.assign(at(k), { pl: _fondeo[k] ? getDayPL(_fondeo[k]) : 0, wd: wd[k] || 0 })));
+  // Etapa vigente en el último día mostrado (si es el último de la cuenta, la misma que usa el panel)
+  const last = keys[keys.length - 1];
+  const stage = last === all[all.length - 1] ? currentRiskStage(acc) : stageForDate(acc, last);
+  const rg = stage ? stageRanges(acc)[acc.stages.indexOf(stage)] : null;
+  return { pts, base: rg ? accountBalanceAt(acc, keyAddDays(rg.start, -1)) : acc.size, goal: (stage && stage.target) || null };
+}
+function anBalanceHTML(b) {
+  if (!b) return '<div class="an-empty">Sin datos de la cuenta activa en este período</div>';
+  const { pts, base, goal } = b, n = pts.length;
+  const vals = pts.flatMap(p => [p.bal, p.lim]).concat(base, goal || base);
+  const max = Math.max(...vals), min = Math.min(...vals), range = (max - min) || 1;
+  const y = v => (max - v) / range * 100, x = i => (i + .5) / n * 100;
+  const f = v => v.toFixed(3);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + f(x(i)) + ' ' + f(y(p.bal))).join('');
+  const lim = 'M0 ' + f(y(pts[0].lim)) + pts.map((p, i) => 'L' + f(x(i)) + ' ' + f(y(p.lim))).join('') + 'L100 ' + f(y(pts[n - 1].lim));
+  const y0 = f(y(base));
+  const grad = (id, up, down) => '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">' +
+    [[0, 'green', up[0]], [y0, 'green', up[1]], [y0, 'red', down[0]], [100, 'red', down[1]]].map(([o, c, a]) =>
+      '<stop offset="' + o + '%" style="stop-color:var(--' + c + ');stop-opacity:' + a + '"/>').join('') + '</linearGradient>';
+  // Eje Y: objetivo, límite actual y balance inicial; un número que se pisaría con otro no se dibuja
+  const marks = [], addMark = v => { if (v != null && !marks.some(m => Math.abs(y(m) - y(v)) < AN_CHART_LABEL_GAP)) marks.push(v); };
+  [goal, pts[n - 1].lim, base].forEach(addMark);
+  // "Objetivo" va a la izquierda; si la curva pasa por ahí, a la derecha (donde quede más lejos de la línea)
+  const room = pred => Math.min(...pts.filter((p, i) => pred(x(i))).map(p => Math.abs(y(p.bal) - (y(goal) - 10))), 100);
+  const goalRight = goal && room(v => v < 22) < 14 && room(v => v > 78) > room(v => v < 22);
+  let h = '<div class="an-chart an-bal"><div class="an-chart-inner">' +
+    marks.map(v => '<div class="an-yl" style="top:' + f(y(v)) + '%">' + anFull(v) + '</div>').join('') +
+    '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+      grad('anBalStroke', [1, 1], [1, 1]) + grad('anBalFill', [.28, .04], [.04, .28]) + '</defs>' +
+      '<path class="an-bal-area" d="' + line + 'L' + f(x(n - 1)) + ' ' + y0 + 'L' + f(x(0)) + ' ' + y0 + 'Z"/>' +
+      '<line class="an-bal-base" x1="0" x2="100" y1="' + y0 + '" y2="' + y0 + '"/>' +
+      (goal ? '<line class="an-bal-goal" x1="0" x2="100" y1="' + f(y(goal)) + '" y2="' + f(y(goal)) + '"/>' : '') +
+      '<path class="an-bal-lim" d="' + lim + '"/>' +
+      '<path class="an-bal-line" d="' + line + '"/></svg>' +
+    (goal ? '<div class="an-bal-tag goal' + (goalRight ? ' right' : '') + '" style="top:' + f(y(goal)) + '%">Objetivo</div>' : '') +
+    '<div class="an-bal-tag lim" style="top:' + f(y(pts[n - 1].lim)) + '%">Límite</div><div class="an-bars">';
+  pts.forEach((p, i) => {
+    const tip = p.start ? { t: 'Antes del ' + anDateShort(p.next), bal: p.bal }
+                        : { t: anDateLong(p.key), bal: p.bal, pl: p.pl, wd: p.wd };
+    h += '<div class="an-bcol" data-tip="' + anEsc(JSON.stringify(tip)) + '" onmouseenter="anTipShow(this)" onmouseleave="anTipHide(this)" onclick="anTipTap(this)">' +
+      '<span class="an-bal-dot ' + (p.bal >= base ? 'pos' : 'neg') + '" style="top:' + f(y(p.bal)) + '%"></span></div>';
+  });
+  h += '</div></div><div class="an-tip"></div></div>';
+  // Eje X: hasta 5 fechas repartidas (en celular, la primera, la del medio y la última)
+  const m = Math.min(5, n), idx = [...Array(m).keys()].map(j => Math.round(j * (n - 1) / (m - 1 || 1)));
+  return h + '<div class="an-bal-x">' + idx.map((i, j) => '<span' + (m > 3 && j !== 0 && j !== m - 1 && !(m === 5 && j === 2) ? ' class="mid"' : '') +
+    ' style="left:' + f(x(i)) + '%">' + (pts[i].start ? 'Inicio' : anDateShort(pts[i].key).replace(/ \d+$/, '')) + '</span>').join('') + '</div>';
+}
+// Globito de la curva: en computadora va al costado del punto (no lo tapa); en teléfono, arriba del gráfico
+function anBalTip(chart, tip, col, d) {
+  const row = (l, v, c) => '<div class="an-tip-row"><span>' + l + '</span><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b></div>';
+  tip.innerHTML = '<div class="an-tip-title">' + anEsc(d.t) + '</div>' +
+    (d.pl !== undefined ? row('Resultado del día', anFull(d.pl, true), anCls(d.pl)) : '') +
+    (d.wd ? row('Retiro', anFull(-d.wd)) : '') + row('Balance', anFull(d.bal));
+  tip.classList.add('show');
+  const cr = chart.getBoundingClientRect(), r = col.getBoundingClientRect();
+  const half = tip.offsetWidth / 2, px = r.left - cr.left + r.width / 2;
+  let x = px;
+  if (!AN_PHONE_MQ.matches) x = px + 14 + 2 * half <= cr.width ? px + 14 + half : px - 14 - half;
+  tip.style.left = Math.min(Math.max(x, half), cr.width - half) + 'px';
+  tip.style.top = '0px';
+}
+
 /* ── Tarjeta P&L PERFORMANCE ── */
-function anPerfHTML(s, days) {
+function anPerfHTML(s, days, mode, src) {
+  // Selector Barras | Curva: solo en Real y con cuenta activa (la curva es el balance de esa cuenta)
+  const acc = mode === 'fondeo' ? getActiveAccount() : null;
+  const seg = !acc ? '' : '<div class="an-seg" role="tablist" aria-label="Tipo de gráfico">' +
+    [['bars', 'Barras'], ['curve', 'Curva']].map(([v, l]) => '<button type="button" role="tab" aria-selected="' + (AN.perfView === v) + '" class="' +
+      (AN.perfView === v ? 'active' : '') + '" onclick="setAnPerfView(\'' + v + '\')">' + l + '</button>').join('') + '</div>';
+  if (acc && AN.perfView === 'curve') {
+    const b = anBalanceData(acc, src);
+    return '<div class="an-card an-perf"><div class="an-perf-head has-view">' +
+      '<div><div class="an-lbl">Balance · ' + anEsc(accountDisplayName(acc)) + '</div>' +
+      '<div class="an-perf-total an-zero">' + (b ? anFull(b.pts[b.pts.length - 1].bal) : '—') + '</div></div>' + seg + '</div>' +
+      anBalanceHTML(b) + '</div>';
+  }
   return '<div class="an-card an-perf">' +
-    '<div class="an-perf-head">' +
+    '<div class="an-perf-head' + (seg ? ' has-view' : '') + '">' +
       '<div><div class="an-lbl">Rendimiento P&amp;L</div>' +
         '<div class="an-perf-total ' + anCls(s.total) + '">' + anFull(s.total, true) + '</div></div>' +
       '<div class="an-perf-kpis">' +   // en línea: etiqueta chica + valor
         '<div class="an-kpi"><span class="an-lbl">Trades</span><span class="an-perf-kpi-val an-zero">' + s.trades + '</span></div>' +
         '<div class="an-kpi"><span class="an-lbl">Win rate</span><span class="an-perf-kpi-val an-pos">' + anPct(s.wr) + '</span></div>' +
-      '</div>' +
+      '</div>' + seg +
     '</div>' +
     anChartHTML(days) +
   '</div>';
@@ -12398,7 +12535,7 @@ function renderAnalytics(mode) {
       '</div>' +
       (mode === 'fondeo' ? '<div class="stm-wrap">' + stmCardSafe() + '</div>' : '') +   // Estadística del mes (solo Real)
       '<div class="an-body">' +
-        '<div class="an-col-a">' + anPerfHTML(s, days) + anTabsHTML(s, days, mode, src, keys) + '</div>' +
+        '<div class="an-col-a">' + anPerfHTML(s, days, mode, src) + anTabsHTML(s, days, mode, src, keys) + '</div>' +
         '<div class="an-col-b">' + anScoreHTML(anScore(days, s)) + anQuickHTML(s) + '</div>' +
         '<div class="an-col-c">' + anInsightsHTML(anInsightsList(days, s, anMissTrades(src, keys))) + '</div>' +
         (slr ? '<div class="an-row-full">' + slr + '</div>' : '') +   // Razones de SL (solo Real): fila de ancho completo

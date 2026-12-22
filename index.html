@@ -3135,6 +3135,51 @@ body{
 .stat-card-title,.rc-sec,.cfg-section-title{letter-spacing:.2em;font-weight:600}
 .fondeo-cal-side,.stat-card,.ns-card{-webkit-backdrop-filter:blur(var(--surface-blur));backdrop-filter:blur(var(--surface-blur))}
 @media (max-width:900px){:root{--surface-blur:8px}}
+/* ═══ PIEL · etapa 2 · componentes ═══
+   Solo colores, bordes y radios (los anchos de borde, paddings y tamaños quedan iguales: no mueve el layout).
+   Acento de interfaz (--accent) = botones principales, foco, pestaña activa y enlaces. Nunca P&L. */
+/* Tarjetas: esquinas de 16 px, fondo translúcido oscuro, borde tenue */
+.stat-card,.ns-card,.slr-counter,.acct-card,.acct-hist{border-radius:16px}
+.stat-card,.ns-card{border-color:var(--surface-border)}
+.acct-card,.acct-hist{background:var(--surface);border-color:var(--surface-border)}
+.acct-card.active{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+/* Ventanas (día, Nueva cuenta, Gestionar cuenta, Configurar, etc.) */
+.modal,.share-box{background:rgba(16,16,15,.94);border-color:var(--surface-border);border-radius:16px;
+  -webkit-backdrop-filter:blur(var(--surface-blur));backdrop-filter:blur(var(--surface-blur))}
+.cfg-box{border-color:var(--surface-border)}
+.modal-head{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,transparent) 0%,transparent 60%)}
+/* Botón principal: acento + texto bold oscuro (contraste 6,4:1) */
+.btn-new-trade,.f-save-btn:not(.saved),.cfg-btn.primary:not(.acct-danger),.acct-gen-btn,.ie-path-finish{
+  background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:800;
+  box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 28%,transparent)}
+.btn-new-trade:hover,.f-save-btn:not(.saved):hover,.cfg-btn.primary:not(.acct-danger):hover,.acct-gen-btn:hover,.ie-path-finish:hover{
+  background:var(--accent-hi);border-color:var(--accent-hi);color:var(--bg);opacity:1;
+  box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 38%,transparent)}
+.acct-gen-btn{box-shadow:none}
+/* Botón secundario: fantasma (transparente, borde fino) */
+.cfg-btn:not(.primary){background:transparent;border-color:var(--input-border);color:var(--text-1)}
+.cfg-btn:not(.primary):hover{border-color:var(--accent);color:var(--accent-hi);background:var(--accent-soft)}
+.nbtn{background:transparent;border-color:var(--input-border)}
+.nbtn:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-hi)}
+.acct-link-btn{color:var(--accent-hi)}
+/* Inputs y selectores: oscuros, borde fino, foco en el acento */
+.cfg-input,.f-textarea,.f-amt-input,.slx-select,.slx-note,.month-sel,.share-link-input{
+  background-color:var(--input-bg);border-color:var(--input-border)}
+.cfg-input:focus,.f-textarea:focus,.f-amt-input:focus,.slx-select:focus,.slx-note:focus,.month-sel:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.cfg-input.invalid{border-color:var(--loss)}
+.slx-select.missing{border-color:var(--yellow)}
+.acct-chk-field input,.news-sw input{accent-color:var(--accent)}
+.news-sw input:checked+span{background:var(--accent-soft);border-color:var(--accent)}
+.news-sw input:checked+span::after{background:var(--accent-hi)}
+.news-sw input:focus-visible+span{outline-color:var(--accent)}
+/* Pestañas y segmentos: activa con el acento */
+.an-seg{background:var(--surface);border-color:var(--surface-border)}
+.an-seg button.active{background:var(--accent-soft);color:var(--accent-hi)}
+.an-tabbar button.active{border-bottom-color:var(--accent);color:var(--text-1)}
+.stp-btn.active{border-color:var(--accent);background:var(--accent-soft)}
+.share-perm-btn.active{border-color:var(--accent);color:var(--accent-hi);background:var(--accent-soft)}
+.stat-toggle button.active{background:var(--accent-soft);color:var(--accent-hi)}
 </style>
 </head>
 <body>
@@ -5480,7 +5525,7 @@ function togglePReviewed(key) {
   if (btn) {
     btn.textContent = d.reviewed ? '✔ Revisado' : '○ Marcar revisado';
     btn.style.cssText = d.reviewed
-      ? 'background:var(--goldbg);border-color:var(--gold);color:var(--gold)'
+      ? 'background:var(--accent-soft);border-color:var(--accent);color:var(--accent-hi)'
       : 'background:var(--bg3);border-color:var(--border);color:var(--t3)';
   }
 }
@@ -5960,7 +6005,7 @@ function openPracticaModal(key) {
     if (rvBtn) {
       rvBtn.textContent = d.reviewed ? '✔ Revisado' : '○ Marcar revisado';
       rvBtn.style.cssText = d.reviewed
-        ? 'background:var(--goldbg);border:1px solid var(--gold);color:var(--gold);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s'
+        ? 'background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent-hi);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s'
         : 'background:var(--bg3);border:1px solid var(--border);color:var(--t3);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s';
     }
   }
@@ -6904,7 +6949,7 @@ function toggleFReviewed(key) {
   if (btn) {
     btn.textContent = d.reviewed ? '✔ Revisado' : '○ Marcar revisado';
     btn.style.cssText = d.reviewed
-      ? 'background:var(--goldbg);border:1px solid var(--gold);color:var(--gold);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.2px;'
+      ? 'background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent-hi);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.2px;'
       : 'background:var(--bg3);border:1px solid var(--border);color:var(--t3);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.2px;';
   }
   renderSlAlerts();
@@ -7126,7 +7171,7 @@ function openFondeoModal(key) {
     if (rvBtn) {
       rvBtn.textContent = d.reviewed ? '✔ Revisado' : '○ Marcar revisado';
       rvBtn.style.cssText = d.reviewed
-        ? 'background:var(--goldbg);border:1px solid var(--gold);color:var(--gold);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.2px;'
+        ? 'background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent-hi);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.2px;'
         : 'background:var(--bg3);border:1px solid var(--border);color:var(--t3);padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.2px;';
     }
   }

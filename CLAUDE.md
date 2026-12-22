@@ -57,6 +57,13 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
   "Trading Journal" (Barlow 600, sin itálica), línea fina con un brillo que la recorre y "Cargando Trading Journal…".
   Al terminar, `hideAuthOverlay()` la desvanece en 300 ms. Con `prefers-reduced-motion`: fondo quieto y sin fundido.
   `showAuthLogin()` muestra el login; `showAuthLoading()` vuelve a la carga.
+- **Componentes** (bloque "PIEL · etapa 2" al final del CSS; solo colores, bordes y radios, nunca medidas):
+  tarjetas con esquinas de 16 px, fondo `--surface` y borde `--surface-border`; ventanas (`.modal`, `.share-box`) casi
+  opacas con blur. **Botón principal** = fondo `--accent`, texto `--bg` en bold (6,4:1; texto blanco no llega a 4,5:1),
+  hover `--accent-hi`. El botón rojo de eliminar (`.acct-danger`) sigue rojo. **Secundario** = fantasma (transparente,
+  borde `--input-border`). **Inputs** con `--input-bg` / `--input-border` y foco en el acento. Pestañas, segmentos y
+  selectores (`.an-seg`, `.an-tabbar`, `.stat-toggle`, `.share-perm-btn`, "Marcar revisado") activos con `--accent-soft`
+  + `--accent-hi`. Enlaces-botón (`.acct-link-btn`) en `--accent-hi`.
 - **Tipografía**: Barlow (SIL OFL) en `assets/fonts/` (woff2 latino 400–900 + itálica 400/600/700, `font-display: swap`),
   `--font-ui`; `--font-body`, `--font-serif`, `--an-mono` y `--an-title-font` apuntan a ella. `size-adjust: 111.8%` y
   ascent/descent-override para ocupar lo mismo que Inter (la anterior) y no mover el layout. `font-variant-numeric:

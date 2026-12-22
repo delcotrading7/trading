@@ -2224,6 +2224,23 @@ body::before{
 .acct-wd-row{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--t2);padding:4px 0}
 .acct-wd-row b{color:var(--red);margin-left:auto}
 .acct-risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.auto-tag{display:inline-block;margin-left:6px;font-size:9.5px;font-weight:800;color:#6EA8FF;background:rgba(110,168,255,.10);border:1px solid rgba(110,168,255,.45);border-radius:6px;padding:0 5px;text-transform:none;letter-spacing:0;vertical-align:1px;white-space:nowrap}
+.acct-firm-row{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:8px 0 4px}
+.acct-firm-src{font-size:11.5px;color:var(--t3);line-height:1.45;margin:0 0 10px}
+.acct-firm-src a{color:#6EA8FF}
+.acct-firm-src b{color:var(--t2)}
+.dd-dep-note{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.45;color:var(--t2);background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 10px}
+.dd-dep-note b{color:var(--t1)}
+.dd-dep-warn{color:var(--yellow);font-weight:700}
+.firm-check{margin-top:10px;padding-top:8px;border-top:1px solid var(--border)}
+.firm-check-title{font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.firm-check-item{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--t2);line-height:1.4;padding:3px 0;cursor:pointer}
+.firm-check-item input{margin:2px 0 0;flex:none;accent-color:var(--green)}
+.firm-check-item span{flex:1}
+.firm-check-item em{flex:none;font-style:normal;font-size:10.5px;font-weight:700;color:var(--t3)}
+.firm-check-item.done span{color:var(--t3)}
+.firm-check-item.done em{color:var(--green)}
+@media (max-width:520px){.acct-firm-row{grid-template-columns:1fr}}
 .acct-risk-field{display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-weight:800;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
 .acct-risk-field .cfg-input{width:100%;font-size:13px;padding:7px 9px;text-align:left}
 .acct-risk-field em,.acct-stage-grid em{font-style:normal;font-size:10.5px;font-weight:600;color:var(--t3);text-transform:none;letter-spacing:0}
@@ -8970,6 +8987,13 @@ function _startAccountForm(acc) {
     riskRaw: { ...riskRaw, drawdown: '' },   // el drawdown se copia de la ficha (sin el 2.000 de ejemplo)
     allowedDefaultRaw: globalDefaultAllowedSl().join(', '),
   };
+  // Firma / autocompletado / lista de chequeo (guardados en risk solo si se usaron)
+  draft.firm = FIRM_PRESETS[r.firm] ? r.firm : '';
+  draft.program = draft.firm ? (r.program || '') : '';
+  draft.autoKeys = draft.firm && Array.isArray(r.autoKeys) ? r.autoKeys.slice() : [];
+  draft.manualKeys = [];
+  draft.checks = {};
+  if (Array.isArray(r.checks)) r.checks.forEach(k => { draft.checks[k] = true; });
   _acctView = { mode: 'form', draft };
   if (!acc) _autoFillDraft(draft);
 }
@@ -9070,15 +9094,197 @@ function _ddGuideHTML(d) {
     item('PA (Performance Account):', 'cuenta fondeada que conseguís después de pasar una evaluación. En el journal es una etiqueta: sale en el nombre (ej. "PA 50k") y no cambia ningún cálculo.') +
     item('Directa (Instant / Direct Funded):', 'cuenta fondeada sin evaluación. En el journal también es solo una etiqueta.');
 }
+/* ══════════════════════════════════════════════════════════════
+   PRESETS POR FIRMA (autocompletado del formulario de cuentas)
+   REGLA: solo valores VERIFICADOS en la ayuda oficial de cada firma.
+   Lo que no se pudo verificar NO se autocompleta (queda vacío).
+   Si una firma cambia sus reglas, actualizar acá con la nueva fuente y fecha.
+   Campos: category (PA/Directa, solo si la página lo deja claro), ddMode, ddType,
+   lockExtra (traba = inicial + extra), drawdownBySize / dailyLossBySize ({tamaño: USD}),
+   consistency (%), maxMinis / maxMicros / maxAccounts, cutoff (hora de corte), notes.
+══════════════════════════════════════════════════════════════ */
+const FIRM_PRESETS = {
+  toponefutures: {
+    name: 'Top One Futures',
+    programs: [{
+      id: 'isf', name: 'Instant Sim Funded', category: 'Directa',
+      // Fuentes (verificado 2026-12-22; páginas fechadas 27 Oct 2026):
+      //   https://help.toponefutures.com/en/articles/10908119-trailing-drawdown-on-instant-sim-funded-accounts-how-it-works
+      //   https://help.toponefutures.com/en/articles/11020805-overview-of-the-instant-sim-funded-program
+      // EOD (máximo de cierre, 5:00 pm EST), se traba en inicial + $100 cuando la ganancia llega a drawdown + $100.
+      // Montos "2.0" (cuentas compradas desde el 27/7/2026). La ayuda dice "3% a 4%": se usa su tabla exacta
+      // (150K = 5.250, no es 4%). Legacy (antes del 27/7/2026): 100K 3.000 · 150K 4.500 · DLL 150K 3.750.
+      // Consistencia 20% para cobrar. Contratos y cuentas máximas: no figuran en esas páginas → no se completan.
+      ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 100,
+      drawdownBySize:  { 25000: 1000, 50000: 2000, 100000: 4000, 150000: 5250 },
+      dailyLossBySize: { 25000: 625,  50000: 1250, 100000: 2500, 150000: 3000 },
+      consistency: 20,
+      cutoff: '5:00 pm hora de Nueva York (EST)',
+      source: 'https://help.toponefutures.com/en/articles/10908119-trailing-drawdown-on-instant-sim-funded-accounts-how-it-works',
+      notes: ['Top One: la traba también se activa después del primer retiro.',
+              'Top One: los montos son de cuentas compradas desde el 27/7/2026; las anteriores (legacy) tienen otro drawdown en 100K y 150K.'],
+    }],
+  },
+  topstep: {
+    name: 'Topstep',
+    programs: [{
+      id: 'xfa', name: 'Express Funded Account (XFA)', category: 'PA',
+      // Fuentes (verificado 2026-12-22):
+      //   https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit
+      //   https://help.topstep.com/en/articles/8284215-express-funded-account-parameters
+      //   https://help.topstep.com/en/articles/10490293-daily-loss-limit-in-the-trading-combine-and-express-funded-account
+      // MLL trailing por balance de cierre; se traba en el balance inicial (extra 0). Hasta 5 XFA activas.
+      // El límite diario es opcional (se elige al comprar) y los contratos dependen del Scaling Plan → no se completan.
+      // La consistencia depende del camino de retiro elegido (Standard sin %, Consistency 40%) → no se completa.
+      ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 0,
+      drawdownBySize: { 50000: 2000, 100000: 3000, 150000: 4500 },
+      maxAccounts: 5,
+      cutoff: 'el día va de 5:00 pm a 3:10 pm hora de Chicago (CT)',
+      source: 'https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit',
+      notes: ['Topstep: después del primer retiro el MLL pasa a $0 (queda trabado en el balance inicial).',
+              'Topstep: el límite diario es opcional y se elige al comprar; si lo tenés, cargalo a mano.'],
+    }],
+  },
+  tradeify: {
+    name: 'Tradeify',
+    // Fuente (verificado 2026-12-22): https://intercom.help/tradeify/en/articles/10495897-rules-trailing-max-drawdowns
+    // Todas sus cuentas: drawdown EOD trailing. En cuentas Sim Funded se traba en inicial + $100 cuando la ganancia
+    // supera el drawdown en $100. El drawdown de cada programa sale de su tabla oficial de "balance que dispara la
+    // traba" (= tamaño + drawdown + 100). Límite diario, contratos, consistencia y cuentas máximas: no figuran → vacíos.
+    // La página no dice si Lightning es fondeo directo → no se elige PA/Directa para ese programa.
+    programs: [
+      { id: 'growth', name: 'Growth (Gauntlet / Legacy)', category: 'PA', ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 100,
+        drawdownBySize: { 10000: 600, 25000: 1000, 50000: 2000, 100000: 3500, 150000: 5000 } },
+      { id: 'select_flex', name: 'Select Flex', category: 'PA', ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 100,
+        drawdownBySize: { 25000: 1000, 50000: 2000, 100000: 3000, 150000: 4500 } },
+      { id: 'select_daily', name: 'Select Daily', category: 'PA', ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 100,
+        drawdownBySize: { 25000: 1000, 50000: 2000, 100000: 2500, 150000: 3500 } },
+      { id: 'lightning', name: 'Lightning', category: null, ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 100,
+        drawdownBySize: { 25000: 1000, 50000: 2000, 100000: 4000, 150000: 5250 } },
+    ].map(p => ({ ...p, source: 'https://intercom.help/tradeify/en/articles/10495897-rules-trailing-max-drawdowns',
+      notes: ['Tradeify: el drawdown se mide al cierre pero se controla en tiempo real (si lo tocás durante el día, se pierde la cuenta).'] })),
+  },
+  // Apex Trader Funding y My Funded Futures: no se pudieron verificar en su ayuda oficial
+  // (Apex bloquea la lectura automática; MFF tiene datos contradictorios) → no hay preset.
+};
+const PRESET_VERIFIED_ON = '22/12/2026';
+/* Campos que un preset puede completar → id del input */
+const FIRM_FIELD_IDS = { ddMode: 'rkDdMode', ddType: 'rkDdType', lockExtra: 'rkLockExtra', drawdown: 'rkDrawdown',
+  dailyLossLimit: 'rkDailyLoss', consistency: 'rkConsistency', maxMinis: 'rkMaxMinis', maxMicros: 'rkMaxMicros', maxAccounts: 'rkMaxAccounts' };
+const FIRM_FIELD_DEFAULTS = { ddMode: 'eod', ddType: 'trailing_lock' };   // al volver a "Otra": lo demás queda vacío
+
+function firmProgram(d) {
+  const f = FIRM_PRESETS[d.firm];
+  if (!f) return null;
+  return f.programs.find(p => p.id === d.program) || (f.programs.length === 1 ? f.programs[0] : null);
+}
+/* Valores del preset para este borrador. '' = la firma no tiene dato verificado para ese tamaño. */
+function _presetValues(d) {
+  const p = firmProgram(d);
+  if (!p) return null;
+  const size = parseAccountSize(d.sizeRaw);
+  const bySize = t => (size.ok && t[size.value] != null ? String(t[size.value]) : '');
+  const v = {};
+  if (p.ddMode) v.ddMode = p.ddMode;
+  if (p.ddType) v.ddType = p.ddType;
+  if (p.lockExtra != null) v.lockExtra = String(p.lockExtra);
+  if (p.drawdownBySize) v.drawdown = bySize(p.drawdownBySize);
+  if (p.dailyLossBySize) v.dailyLossLimit = bySize(p.dailyLossBySize);
+  if (p.consistency) v.consistency = String(p.consistency);
+  ['maxMinis', 'maxMicros', 'maxAccounts'].forEach(k => { if (p[k]) v[k] = String(p[k]); });
+  return v;
+}
+/* Completa lo que dice el preset, salvo lo que el usuario editó a mano (manda lo suyo). */
+function applyFirmPreset(d) {
+  const v = _presetValues(d);
+  if (!v) return false;
+  const p = firmProgram(d);
+  const auto = new Set(d.autoKeys || []), manual = new Set(d.manualKeys || []);
+  let changed = false;
+  Object.keys(v).forEach(k => {
+    if (manual.has(k)) return;
+    if (v[k] === '') {                       // sin dato para este tamaño: se saca lo que había puesto el preset
+      if (auto.has(k)) { d.riskRaw[k] = ''; auto.delete(k); changed = true; }
+      return;
+    }
+    if (d.riskRaw[k] !== v[k]) { d.riskRaw[k] = v[k]; changed = true; }
+    auto.add(k);
+  });
+  if (p.category && !manual.has('category')) {
+    if (d.category !== p.category) { d.category = p.category; changed = true; }
+    auto.add('category');
+  }
+  d.autoKeys = [...auto];
+  if (changed) _writeFirmFieldsToDOM(d);
+  return changed;
+}
+function _writeFirmFieldsToDOM(d) {
+  Object.keys(FIRM_FIELD_IDS).forEach(k => { const el = document.getElementById(FIRM_FIELD_IDS[k]); if (el && el.value !== d.riskRaw[k]) el.value = d.riskRaw[k] || (FIRM_FIELD_DEFAULTS[k] || ''); });
+  document.querySelectorAll('.acct-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === d.category));
+}
+/* Elegir firma / programa */
+function setAcctFirm(firm) {
+  _syncAcctFormFromDOM();
+  const d = _acctView.draft;
+  // Lo que había completado el preset anterior se limpia (lo escrito a mano queda)
+  (d.autoKeys || []).forEach(k => { if (k !== 'category') d.riskRaw[k] = FIRM_FIELD_DEFAULTS[k] || ''; });
+  d.autoKeys = [];
+  d.firm = FIRM_PRESETS[firm] ? firm : '';
+  const f = FIRM_PRESETS[d.firm];
+  d.program = f ? ((f.programs.find(p => p.category === d.category) || f.programs[0]).id) : '';
+  applyFirmPreset(d);
+  _autoFillDraft(d);
+  renderAccountsModal();
+}
+function setAcctProgram(id) {
+  _syncAcctFormFromDOM();
+  const d = _acctView.draft;
+  (d.autoKeys || []).forEach(k => { if (k !== 'category') d.riskRaw[k] = FIRM_FIELD_DEFAULTS[k] || ''; });
+  d.autoKeys = [];
+  d.program = id;
+  applyFirmPreset(d);
+  _autoFillDraft(d);
+  renderAccountsModal();
+}
+function _autoTag(key) { return '<span class="auto-tag" data-auto="' + key + '">Auto · confirmá con tu ficha</span>'; }
+function _firmSelectorHTML(d) {
+  const f = FIRM_PRESETS[d.firm];
+  let h = '<div class="acct-firm-row"><label class="acct-risk-field"><span>Firma <span class="acct-opt">(opcional)</span></span>' +
+    '<select class="cfg-input" id="acctFirm" onchange="setAcctFirm(this.value)">' +
+      '<option value="">Otra / no sé</option>' +
+      Object.keys(FIRM_PRESETS).map(k => '<option value="' + k + '"' + (d.firm === k ? ' selected' : '') + '>' + escapeHtml(FIRM_PRESETS[k].name) + '</option>').join('') +
+    '</select></label>';
+  if (f && f.programs.length > 1) {
+    h += '<label class="acct-risk-field"><span>Programa</span><select class="cfg-input" id="acctProgram" onchange="setAcctProgram(this.value)">' +
+      f.programs.map(p => '<option value="' + p.id + '"' + (d.program === p.id ? ' selected' : '') + '>' + escapeHtml(p.name) + (p.category ? ' · ' + p.category : '') + '</option>').join('') +
+      '</select></label>';
+  }
+  h += '</div><div class="acct-firm-src" id="acctFirmSrc"></div>';
+  return h;
+}
+function _firmSourceHTML(d) {
+  const p = firmProgram(d);
+  if (!d.firm) return 'Elegí tu firma para completar solo las reglas verificadas en su ayuda oficial, o dejá "Otra / no sé" y copiá la ficha a mano.';
+  if (!p) return '';
+  const size = parseAccountSize(d.sizeRaw);
+  let h = 'Reglas verificadas en la <a href="' + p.source + '" target="_blank" rel="noopener">ayuda oficial de ' + escapeHtml(FIRM_PRESETS[d.firm].name) + '</a> el ' + PRESET_VERIFIED_ON + '. Lo que no está verificado queda vacío.';
+  if (p.drawdownBySize && size.ok && p.drawdownBySize[size.value] == null) {
+    h += ' <b>Sin dato verificado para ' + size.value.toLocaleString('es-AR') + ':</b> tamaños con dato: ' + Object.keys(p.drawdownBySize).map(s => Number(s).toLocaleString('es-AR')).join(', ') + '.';
+  }
+  if (p.category && d.category !== p.category) h += ' <b style="color:var(--yellow)">Este programa es ' + p.category + '; elegiste ' + escapeHtml(d.category) + '.</b>';
+  return h;
+}
+
 function _firmField(id, label, en, val, hint) {
-  return '<label class="acct-risk-field"><span>' + label + ' <i class="acct-en">' + en + '</i></span><input class="cfg-input" id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + escapeHtml(val == null ? '' : val) + '" oninput="onAcctFormInput()">' +
+  const key = Object.keys(FIRM_FIELD_IDS).find(k => FIRM_FIELD_IDS[k] === id);
+  return '<label class="acct-risk-field"><span>' + label + ' <i class="acct-en">' + en + '</i>' + (key ? _autoTag(key) : '') + '</span><input class="cfg-input" id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + escapeHtml(val == null ? '' : val) + '" oninput="onAcctFormInput()">' +
     (hint ? '<em>' + hint + '</em>' : '') + '</label>';
 }
 
 function _acctFormHTML() {
   const d = _acctView.draft;
   const rr = d.riskRaw;
-  let h = '<div class="cfg-section-title">Tipo de cuenta</div>' +
+  let h = '<div class="cfg-section-title">Tipo de cuenta' + _autoTag('category') + '</div>' +
     '<div class="share-perm-toggle">' +
       ['PA', 'Directa'].map(c => '<button type="button" class="share-perm-btn acct-cat-btn' + (d.category === c ? ' active' : '') + '" data-cat="' + c + '" onclick="setAcctCategory(\'' + c + '\')">' + c + '</button>').join('') +
     '</div>' +
@@ -9092,22 +9298,24 @@ function _acctFormHTML() {
 
     '<div class="cfg-section-title" style="margin-top:16px">Reglas de la firma <span class="acct-opt" style="text-transform:none;letter-spacing:0">(copiá la ficha)</span></div>' +
     '<div class="cfg-hint">Copiá estos datos de la ficha de la firma y el journal arma el resto solo. Todo opcional salvo el drawdown; en gris, el nombre en inglés como aparece en la ficha.</div>' +
+    _firmSelectorHTML(d) +
     '<div class="acct-risk-grid">' +
       _firmField('rkDailyLoss', 'Límite de pérdida diaria', 'Daily Loss Limit', rr.dailyLossLimit, 'USD · vacío = sin límite') +
       _firmField('rkDrawdown', 'Drawdown máximo', 'Trailing max drawdown', rr.drawdown, 'USD') +
-      '<label class="acct-risk-field"><span>Modo del drawdown <i class="acct-en">Drawdown mode</i>' + _ddGuideBtn() + '</span><select class="cfg-input" id="rkDdMode" onchange="onAcctFormInput()">' +
+      '<label class="acct-risk-field"><span>Modo del drawdown <i class="acct-en">Drawdown mode</i>' + _ddGuideBtn() + _autoTag('ddMode') + '</span><select class="cfg-input" id="rkDdMode" onchange="onAcctFormInput()">' +
         Object.keys(DD_MODE_NAMES)
           .map(k => '<option value="' + k + '"' + (rr.ddMode === k ? ' selected' : '') + '>' + ddModeName(k) + '</option>').join('') +
       '</select></label>' +
-      '<label class="acct-risk-field"><span>Tipo de drawdown <i class="acct-en">Drawdown type</i>' + _ddGuideBtn() + '</span><select class="cfg-input" id="rkDdType" onchange="onAcctFormInput()">' +
+      '<label class="acct-risk-field"><span>Tipo de drawdown <i class="acct-en">Drawdown type</i>' + _ddGuideBtn() + _autoTag('ddType') + '</span><select class="cfg-input" id="rkDdType" onchange="onAcctFormInput()">' +
         Object.keys(DD_TYPE_NAMES)
           .map(k => '<option value="' + k + '"' + (rr.ddType === k ? ' selected' : '') + '>' + ddTypeName(k) + '</option>').join('') +
       '</select></label>' +
       '<div class="dd-guide' + (d.guideOpen ? ' open' : '') + '" id="ddGuide">' + (d.guideOpen ? _ddGuideHTML(d) : '') + '</div>' +
-      '<label class="acct-risk-field" id="rkLockWrap"' + (rr.ddType === 'trailing_lock' ? '' : ' style="display:none"') + '><span>Traba: balance inicial + <i class="acct-en">Lock (+ extra)</i></span>' +
+      '<label class="acct-risk-field" id="rkLockWrap"' + (rr.ddType === 'trailing_lock' ? '' : ' style="display:none"') + '><span>Traba: balance inicial + <i class="acct-en">Lock (+ extra)</i>' + _autoTag('lockExtra') + '</span>' +
         '<input class="cfg-input" id="rkLockExtra" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + escapeHtml(rr.lockExtra || '') + '" oninput="onAcctFormInput()">' +
         '<em>USD · 0 = se traba en el balance inicial</em></label>' +
-      '<label class="acct-risk-field"><span>Contratos máximos <i class="acct-en">Max contracts</i></span><span class="acct-pair">' +
+      '<div class="dd-dep-note" id="rkDdNote"></div>' +
+      '<label class="acct-risk-field"><span>Contratos máximos <i class="acct-en">Max contracts</i>' + _autoTag('maxMinis') + '</span><span class="acct-pair">' +
         '<input class="cfg-input" id="rkMaxMinis" type="text" inputmode="numeric" placeholder="minis" value="' + escapeHtml(rr.maxMinis) + '" oninput="onAcctFormInput()">' +
         '<input class="cfg-input" id="rkMaxMicros" type="text" inputmode="numeric" placeholder="micros" value="' + escapeHtml(rr.maxMicros) + '" oninput="onAcctFormInput()"></span>' +
         '<em>minis / micros · informativo</em></label>' +
@@ -9199,6 +9407,13 @@ function _syncAcctFormFromDOM() {
                rkMaxMinis:'maxMinis', rkMaxMicros:'maxMicros', rkMaxAccounts:'maxAccounts', rkLockExtra:'lockExtra' };
   // Colchón del plan: si lo escribís a mano deja de ser automático
   if (g('rkPlanCushion') && d.cushionAuto && g('rkPlanCushion').value !== d.riskRaw.planCushion) d.cushionAuto = false;
+  // Campo de la ficha editado a mano: pierde la etiqueta "Auto" y manda lo escrito
+  Object.keys(FIRM_FIELD_IDS).forEach(k => {
+    const el = g(FIRM_FIELD_IDS[k]);
+    if (!el || el.value === (d.riskRaw[k] || (FIRM_FIELD_DEFAULTS[k] || ''))) return;
+    d.autoKeys = (d.autoKeys || []).filter(x => x !== k);
+    if (!(d.manualKeys || []).includes(k)) (d.manualKeys = d.manualKeys || []).push(k);
+  });
   Object.keys(rk).forEach(id => { if (g(id)) d.riskRaw[rk[id]] = g(id).value; });
   // Editar una etapa: esa etapa deja de ser "sugerida" y el plan deja de recalcularse solo
   const touched = s => { s.suggested = false; d.stagesAuto = false; };
@@ -9234,6 +9449,16 @@ function _updateAcctPreview() {
   if (gd && d.guideOpen) gd.innerHTML = _ddGuideHTML(d);
   const md = document.getElementById('acctMaxDaily');
   if (md) md.placeholder = String(d.riskRaw.consistency || '').trim() ? 'Por consistencia' : 'Sin límite';
+  // Etiquetas "Auto · confirmá con tu ficha" (solo en lo que completó la firma y no se editó)
+  const auto = new Set(d.autoKeys || []);
+  document.querySelectorAll('.auto-tag').forEach(t => {
+    const k = t.dataset.auto;
+    t.style.display = auto.has(k) || (k === 'maxMinis' && auto.has('maxMicros')) ? '' : 'none';
+  });
+  const fs = document.getElementById('acctFirmSrc');
+  if (fs) fs.innerHTML = _firmSourceHTML(d);
+  const dn = document.getElementById('rkDdNote');
+  if (dn) { dn.innerHTML = _ddDepNoteHTML(d); dn.style.display = dn.innerHTML ? '' : 'none'; }
   const size = parseAccountSize(d.sizeRaw);
   if (!size.ok) { el.innerHTML = 'Ingresá el tamaño para ver el nombre de la cuenta (ej. 50000 o 50k).'; }
   else {
@@ -9260,9 +9485,62 @@ function _updateAcctPreview() {
     em.title = 'Colchón a ese balance: ' + chk.cushion.toLocaleString('es-AR') + ' ÷ SL ' + chk.sl.toLocaleString('es-AR');
   });
 }
+/* Notas que dependen del tipo y modo del drawdown (debajo de los selectores) */
+function _ddDepNoteHTML(d) {
+  const n = v => Number(v).toLocaleString('es-AR');
+  const rr = d.riskRaw;
+  const size = parseAccountSize(d.sizeRaw), dd = parseConfigAmount(rr.drawdown);
+  const ok = size.ok && dd.ok;
+  const lines = [];
+  if (rr.ddType === 'static') {
+    lines.push('<span>El piso queda fijo en tamaño − drawdown' + (ok ? ' = <b>' + n(size.value - dd.value) + '</b>' : '') + '.</span>');
+    lines.push('<span class="acct-opt">Con Estático, Fin de día o Intradía no cambian el piso: nunca se mueve.</span>');
+  } else if (rr.ddType === 'trailing') {
+    lines.push('<span class="dd-dep-warn">El colchón nunca supera el drawdown: el SL no va a poder subir.</span>');
+  } else if (rr.ddType === 'trailing_lock') {
+    const lx = String(rr.lockExtra || '').trim();
+    const ex = lx === '' || lx === '0' ? { ok: true, value: 0 } : parseConfigAmount(lx);
+    if (ok && ex.ok) lines.push('<span>Se traba cuando el balance de cierre llega a <b>' + n(size.value + dd.value + ex.value) + '</b> y el piso queda en <b>' + n(size.value + ex.value) + '</b>.</span>');
+    else lines.push('<span class="acct-opt">Completá tamaño y drawdown para ver a qué balance se traba y dónde queda el piso.</span>');
+  }
+  if (rr.ddMode === 'intraday' && rr.ddType !== 'static') {
+    lines.push('<span class="dd-dep-warn">Intradía: el piso puede subir con ganancias de operaciones abiertas que el journal no ve. Dejá margen extra.</span>');
+  }
+  return lines.join('');
+}
+/* Lista "Revisá en la web de la firma": cambia con lo elegido; cada punto con su "confirmado" */
+function _firmChecklistItems(d) {
+  const rr = d.riskRaw, p = firmProgram(d);
+  const items = [];
+  if (rr.ddType === 'trailing_lock') items.push(['lock', 'Confirmá el extra de la traba (muchas firmas usan +100) y a qué balance se dispara.']);
+  if (String(rr.dailyLossLimit || '').trim()) items.push(['dll', 'Confirmá si cerrar el día en el límite solo pausa hasta mañana o cierra la cuenta.']);
+  if (String(rr.consistency || '').trim()) items.push(['consistency', 'Confirmá si el % se calcula sobre la ganancia total o desde el último retiro, y si aplica en cada retiro.']);
+  if (rr.ddMode !== 'intraday') items.push(['eod', 'Confirmá la hora de corte del día de la firma.' + (p && p.cutoff ? ' <span class="acct-opt">(según su ayuda: ' + escapeHtml(p.cutoff) + ')</span>' : '')]);
+  items.push(['payouts', 'Los requisitos de retiro (días mínimos, ganancia mínima) están en la página de pagos de la firma.']);
+  return items;
+}
+function _firmChecklistHTML(d) {
+  const checks = d.checks || {};
+  return '<div class="firm-check"><div class="firm-check-title">Revisá en la web de la firma</div>' +
+    _firmChecklistItems(d).map(([k, txt]) =>
+      '<label class="firm-check-item' + (checks[k] ? ' done' : '') + '"><input type="checkbox" data-check="' + k + '"' + (checks[k] ? ' checked' : '') +
+      ' onchange="toggleFirmCheck(\'' + k + '\', this.checked)"><span>' + txt + '</span><em>confirmado</em></label>').join('') +
+    '</div>';
+}
+function toggleFirmCheck(k, on) {
+  const d = _acctView.draft;
+  if (!d) return;
+  d.checks = d.checks || {};
+  d.checks[k] = !!on;
+  const el = document.querySelector('.firm-check-item input[data-check="' + k + '"]');
+  if (el) el.closest('.firm-check-item').classList.toggle('done', !!on);
+}
+function _rulesPreviewHTML(d) {
+  return _rulesPreviewBody(d) + _firmChecklistHTML(d);
+}
 /* Tarjeta "Así queda con estas reglas": mismo cálculo que el panel de riesgo,
    con el balance de hoy (cuenta existente) o el tamaño (cuenta nueva). */
-function _rulesPreviewHTML(d) {
+function _rulesPreviewBody(d) {
   const n = v => Number(v).toLocaleString('es-AR');
   const title = '<div class="acct-rules-preview-title">Así queda con estas reglas</div>';
   const size = parseAccountSize(d.sizeRaw);
@@ -9317,6 +9595,7 @@ function _consTpWarnText(rs) {
 function onAcctFormInput() {
   _syncAcctFormFromDOM();
   const d = _acctView.draft;
+  if (d && d.firm) applyFirmPreset(d);   // p. ej. cambió el tamaño: drawdown de la firma para ese tamaño
   if (d && _autoFillDraft(d)) {   // etapas sugeridas / colchón recalculados con la ficha
     const box = document.getElementById('acctStagesBox');
     if (box) box.innerHTML = _acctStagesHTML(d);
@@ -9327,7 +9606,12 @@ function onAcctFormInput() {
 }
 function setAcctCategory(c) {
   _syncAcctFormFromDOM();
-  _acctView.draft.category = c;
+  const d = _acctView.draft;
+  if (d.category !== c) {   // elegido a mano: pierde la etiqueta "Auto"
+    d.autoKeys = (d.autoKeys || []).filter(x => x !== 'category');
+    if (!(d.manualKeys || []).includes('category')) (d.manualKeys = d.manualKeys || []).push('category');
+  }
+  d.category = c;
   document.querySelectorAll('.acct-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === c));
   _updateAcctPreview();
 }
@@ -9515,6 +9799,14 @@ function _validateAccountDraft(d) {
   const account = existing ? _cloneAccount(existing) : { id: _newId(), status: 'active', endDate: null, closeReason: '', withdrawals: [] };
   Object.assign(account, { category: d.category, size: size.value, nickname: (d.nickname || '').trim(), startDate: d.startDate, stages,
     maxDailyProfit: maxDaily.value || null, risk });
+  // Firma elegida, campos autocompletados y lista "Revisá en la web de la firma": solo si se usan
+  if (FIRM_PRESETS[d.firm]) {
+    risk.firm = d.firm;
+    if (d.program) risk.program = d.program;
+    if ((d.autoKeys || []).length) risk.autoKeys = d.autoKeys.slice();
+  }
+  const checks = Object.keys(d.checks || {}).filter(k => d.checks[k]);
+  if (checks.length) risk.checks = checks;
   return { ok:true, account };
 }
 

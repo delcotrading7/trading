@@ -125,6 +125,27 @@ Todas opcionales: vacías = comportamiento de siempre.
 5. En Gestión de riesgo, línea **"Hoy:"**: SL/TP automáticos de hoy, cuánto falta para el máximo del día
    y cuánto queda del límite de pérdida diaria.
 
+### Firma (presets) y dependencias del formulario
+- Selector **"Firma" (opcional)** arriba de las reglas; `FIRM_PRESETS` en `index.html`. **Solo reglas verificadas en la
+  ayuda oficial de la firma**, con la URL y la fecha en un comentario. Lo no verificado no se autocompleta (queda vacío).
+  Verificado el 22/12/2026:
+  - **Top One Futures · Instant Sim Funded** (Directa): EOD (corte 5 pm Nueva York), trailing con traba +100.
+    Drawdown 25K 1.000 · 50K 2.000 · 100K 4.000 · 150K 5.250 (montos "2.0", tabla oficial; 150K no es 4%).
+    Límite diario 625 / 1.250 / 2.500 / 3.000 · consistencia 20%. Contratos y cuentas máximas: sin dato.
+  - **Topstep · XFA** (PA): EOD trailing que se traba en el balance inicial (extra 0). 50K 2.000 · 100K 3.000 · 150K 4.500.
+    Máx. 5 cuentas. Límite diario opcional (al comprar) y consistencia según el camino de retiro → no se completan.
+  - **Tradeify** (Growth, Select Flex, Select Daily = PA; Lightning sin PA/Directa): EOD trailing con traba +100;
+    drawdown por programa y tamaño, sacado de su tabla oficial de balance que dispara la traba.
+  - **Apex y My Funded Futures: sin preset** (no se pudo verificar). "Otra / no sé" no completa nada.
+- Cada campo completado por la firma muestra **"Auto · confirmá con tu ficha"**. Si lo editás a mano, pierde la etiqueta
+  y manda lo tuyo (aunque cambie el tamaño). Al cambiar el tamaño se recalcula lo que sigue en Auto; si no hay dato para ese tamaño, se vacía.
+- Se guarda en `risk` solo si se usó: `firm`, `program`, `autoKeys`, `checks`. Las cuentas sin firma (Apex) quedan igual.
+- Notas según tipo y modo (debajo de los selectores): Estático → piso fijo en tamaño − drawdown (EOD/intradía no lo cambian);
+  Trailing sin traba → "El colchón nunca supera el drawdown: el SL no va a poder subir"; Trailing con traba → balance
+  que dispara la traba y piso trabado; Intradía → aviso de ganancias abiertas que el journal no ve.
+- Lista **"Revisá en la web de la firma"** al final de "Así queda", con "confirmado": traba (si hay traba), límite diario
+  (si hay), consistencia (si hay), hora de corte (si es EOD) y, siempre, requisitos de retiro en la página de pagos.
+
 ### Retiros (no cambiar sin pedido)
 La firma habilita retiros desde `firmMinProfit`, entre `firmMin` y `firmMax`, dejando `firmMinCushion`.
 Plan de Benja: dejar `planCushion` de colchón al retirar.

@@ -9,37 +9,54 @@
 <style id="critical-bg">
 :root{
   --bg:#0b0c0c;                         /* fondo casi negro */
-  /* Rayo de luz del fondo. --glow-intensity regula todo el brillo (0 = apagado, 1 = máximo). */
-  --glow-intensity:.84;
+  /* Rayo de luz del fondo, en dos niveles (0 = apagado, 1 = máximo):
+     completo = pantalla de carga y login; suave = el journal (resplandor ambiente que no compite con el contenido). */
+  --glow-intensity-full:1;
+  --glow-intensity-soft:.46;
   --beam-warm:#fff1d2;                  /* blanco cálido (núcleo) */
   --beam-amber:#f0a45a;                 /* naranja suave */
   --beam-blue:#a3d3f2;                  /* azul pálido debajo */
   --beam-teal:#2ff7ef;                  /* verde azulado (núcleo) */
   --beam-teal-deep:#0bb08a;             /* halo verde azulado */
-  --beam-blur:26px;
+  --beam-blur-full:16px;
+  --beam-blur-soft:44px;
 }
-@media (max-width:900px){:root{--glow-intensity:.6;--beam-blur:18px}}
+@media (max-width:900px){:root{--glow-intensity-full:.92;--glow-intensity-soft:.34;--beam-blur-full:12px;--beam-blur-soft:28px}}
 body{background:var(--bg)} /* en body (no en html): así se propaga al lienzo y el rayo queda visible */
-/* El rayo son dos capas fijas detrás del contenido: la luz cálida (izquierda) y la verde azulada (derecha).
-   Estáticas en el journal; en la pantalla de carga las mismas capas se mueven (ver .boot-*). */
-.glow-warm,.glow-teal,body::before,body::after{content:'';position:fixed;inset:-8%;pointer-events:none;
-  filter:blur(var(--beam-blur)) saturate(1.25);opacity:var(--glow-intensity)}
-body::before,body::after{z-index:-1}
-.glow-warm,body::before{background:
+/* NIVEL SUAVE · journal: dos capas fijas detrás del contenido, más difuminadas y menos saturadas. */
+body::before,body::after{content:'';position:fixed;inset:-8%;pointer-events:none;z-index:-1;
+  filter:blur(var(--beam-blur-soft)) saturate(.85);opacity:var(--glow-intensity-soft)}
+body::before{background:
   radial-gradient(ellipse 17% 1.3% at 36% 50%, #fffdf6 0%, transparent 100%),
   radial-gradient(ellipse 31% 2.8% at 34% 50%, var(--beam-warm) 0%, transparent 100%),
   radial-gradient(ellipse 42% 7.5% at 41% 47.5%, color-mix(in srgb,var(--beam-amber) 78%,transparent) 0%, transparent 72%),
   radial-gradient(ellipse 44% 8.5% at 28% 56%, color-mix(in srgb,var(--beam-blue) 58%,transparent) 0%, transparent 72%)}
-.glow-teal,body::after{background:
+body::after{background:
   radial-gradient(ellipse 14% 1.2% at 89% 51%, #e9fffd 0%, transparent 100%),
   radial-gradient(ellipse 27% 2.6% at 90% 51%, var(--beam-teal) 0%, transparent 100%),
   radial-gradient(ellipse 35% 12% at 86% 50%, color-mix(in srgb,var(--beam-teal-deep) 70%,transparent) 0%, transparent 72%)}
+/* NIVEL COMPLETO · carga y login: núcleo blanco cálido brillante → naranja suave, azul pálido debajo;
+   a la derecha un resplandor verde azulado amplio. Todo se funde en negro hacia arriba y hacia abajo. */
+.glow-warm,.glow-teal{position:absolute;inset:-8%;pointer-events:none;
+  filter:blur(var(--beam-blur-full)) saturate(1.3);opacity:var(--glow-intensity-full)}
+.glow-warm{background:
+  radial-gradient(ellipse 26% 2.2% at 37% 50%, #ffffff 0%, #ffffff 30%, #fff6e4 60%, transparent 100%),
+  radial-gradient(ellipse 40% 5% at 37% 50%, rgba(255,246,228,.75) 0%, rgba(255,236,205,.35) 45%, transparent 100%),
+  radial-gradient(ellipse 34% 3.6% at 36% 50%, var(--beam-warm) 0%, color-mix(in srgb,var(--beam-warm) 60%,transparent) 40%, transparent 100%),
+  radial-gradient(ellipse 46% 9% at 41% 47.5%, color-mix(in srgb,var(--beam-amber) 92%,transparent) 0%, color-mix(in srgb,var(--beam-amber) 40%,transparent) 45%, transparent 75%),
+  radial-gradient(ellipse 48% 10.5% at 29% 56.5%, color-mix(in srgb,var(--beam-blue) 78%,transparent) 0%, color-mix(in srgb,var(--beam-blue) 30%,transparent) 45%, transparent 75%),
+  radial-gradient(ellipse 70% 24% at 38% 51%, color-mix(in srgb,var(--beam-amber) 16%,transparent) 0%, transparent 70%)}
+.glow-teal{background:
+  radial-gradient(ellipse 20% 1.9% at 88% 51%, #f2fffe 0%, #e6fffc 40%, transparent 100%),
+  radial-gradient(ellipse 33% 3.8% at 88% 51%, var(--beam-teal) 0%, color-mix(in srgb,var(--beam-teal) 45%,transparent) 45%, transparent 100%),
+  radial-gradient(ellipse 46% 16% at 85% 50%, color-mix(in srgb,var(--beam-teal-deep) 85%,transparent) 0%, color-mix(in srgb,var(--beam-teal-deep) 30%,transparent) 50%, transparent 75%),
+  radial-gradient(ellipse 62% 28% at 84% 50%, color-mix(in srgb,var(--beam-teal-deep) 20%,transparent) 0%, transparent 70%)}
 
 /* ── Pantalla de carga / verificación de sesión / login (#authOverlay) ── */
 #authOverlay{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;align-items:center;justify-content:center;
-  padding:20px;overflow:hidden;transition:opacity .3s ease}
+  padding:20px;overflow:hidden;transition:opacity .6s ease-in-out}
 #authOverlay.is-hiding{opacity:0;pointer-events:none}
-#authOverlay > .glow-warm,#authOverlay > .glow-teal{position:absolute;z-index:0}
+#authOverlay > .glow-warm,#authOverlay > .glow-teal{z-index:0}
 #authOverlay > :not(.glow-warm):not(.glow-teal){position:relative;z-index:1}
 /* Animación: la luz cálida viaja hacia el centro y la derecha; la verde azulada hace el camino inverso. Solo transform. */
 #authOverlay.is-loading .glow-warm{will-change:transform;animation:bootWarm 7s ease-in-out infinite alternate}
@@ -47,6 +64,10 @@ body::before,body::after{z-index:-1}
 @keyframes bootWarm{from{transform:translate3d(0,0,0)}to{transform:translate3d(46vw,0,0)}}
 @keyframes bootTeal{from{transform:translate3d(0,0,0)}to{transform:translate3d(-48vw,0,0)}}
 .boot-card{text-align:center;width:min(360px,100%)}
+/* Velo oscuro detrás del texto: se lee aunque el núcleo blanco pase por atrás */
+.boot-card::before{content:"";position:absolute;inset:-46px -70px;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(11,12,12,.82),rgba(11,12,12,.55) 55%,rgba(11,12,12,0))}
+@media (max-width:600px){.boot-card::before{inset:-22px -8px}}
 .boot-title{font-family:'Barlow','Segoe UI',system-ui,sans-serif;font-weight:600;font-style:normal;font-size:30px;
   letter-spacing:.04em;color:#f4f4f2;margin-bottom:18px}
 .boot-bar{position:relative;height:2px;width:200px;margin:0 auto 14px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.12)}
@@ -110,7 +131,7 @@ body::before,body::after{z-index:-1}
   --loss:#f43f5e;                       /* solo pérdidas */
   --warn:#f5b942;                       /* advertencias */
   --tag-live:#e0457b;                   /* etiqueta LIVE */
-  /* Rayo de luz del fondo: variables --glow-intensity y --beam-* en <style id="critical-bg"> */
+  /* Rayo de luz del fondo: variables --glow-intensity-full / --glow-intensity-soft y --beam-* en <style id="critical-bg"> */
   --font-ui:'Barlow','Segoe UI',system-ui,-apple-system,sans-serif;
 
   /* ── Fondos ── */
@@ -3847,14 +3868,14 @@ function showAuthLogin() {
   if (loading) loading.style.display = 'none';
   if (card) card.style.display = 'block';
 }
-/* Terminó de cargar: la pantalla se desvanece (300 ms) y deja ver el journal con el mismo fondo */
+/* Terminó de cargar: la pantalla se desvanece (600 ms) y el rayo baja del nivel completo al suave del journal */
 function hideAuthOverlay() {
   const ov = document.getElementById('authOverlay');
   if (!ov) return;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { ov.style.display = 'none'; ov.classList.remove('is-loading'); return; }
   ov.classList.add('is-hiding');
-  setTimeout(() => { ov.style.display = 'none'; ov.classList.remove('is-loading', 'is-hiding'); }, 320);
+  setTimeout(() => { ov.style.display = 'none'; ov.classList.remove('is-loading', 'is-hiding'); }, 620);
 }
 
 async function handleLogout() {

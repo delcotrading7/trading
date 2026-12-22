@@ -48,14 +48,18 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
 - **Fondo**: está en `<style id="critical-bg">`, el **primer** bloque del `<head>` (CSS inline, sin JS ni archivos externos,
   para que el fondo esté desde el primer instante). `--bg` va ahí y se pinta en `body` (no en `html`: si no, tapa el rayo).
   Rayo = dos capas fijas detrás del contenido: `body::before` (blanco cálido/naranja/azul pálido, izquierda) y
-  `body::after` (verde azulado, derecha), colores `--beam-*`, desenfoque `--beam-blur`.
-  **`--glow-intensity`** regula todo el brillo (0,84; 0,6 en ≤ 900 px). El journal no tiene animaciones. Las estrellas se sacaron.
+  `body::after` (verde azulado, derecha), colores `--beam-*`, desenfoque `--beam-blur-soft` / `--beam-blur-full`.
+  **Dos niveles de brillo**: `--glow-intensity-soft` (0,46; 0,34 en ≤ 900 px) = el journal y `compartir.html`, resplandor
+  ambiente más difuminado y menos saturado que no compite con el contenido; `--glow-intensity-full` (1; 0,92) = pantalla de
+  carga y login (`.glow-warm` / `.glow-teal`, núcleo blanco cálido brillante, naranja, azul pálido debajo y verde azulado
+  amplio). En celular el blur es menor. El journal no tiene animaciones. Las estrellas se sacaron.
   Contraste: el texto (incluido `--text-3`) tiene que dar ≥ 4,5:1 también sobre la parte más brillante del rayo
   (medido con píxeles de una captura).
 - **Pantalla de carga** (`#authOverlay.is-loading`, la misma para verificar la sesión al abrir): mismo fondo con las capas
   `.glow-warm` / `.glow-teal`, que se cruzan y vuelven (7 s, ease-in-out, alternate; solo `transform`). Texto-logo
   "Trading Journal" (Barlow 600, sin itálica), línea fina con un brillo que la recorre y "Cargando Trading Journal…".
-  Al terminar, `hideAuthOverlay()` la desvanece en 300 ms. Con `prefers-reduced-motion`: fondo quieto y sin fundido.
+  Al terminar, `hideAuthOverlay()` la desvanece en 600 ms (el rayo baja del nivel completo al suave). Un velo oscuro
+  (`.boot-card::before`) mantiene el texto legible cuando el núcleo pasa por atrás. Con `prefers-reduced-motion`: fondo quieto y sin fundido.
   `showAuthLogin()` muestra el login; `showAuthLoading()` vuelve a la carga.
 - **Componentes** (bloque "PIEL · etapa 2" al final del CSS; solo colores, bordes y radios, nunca medidas):
   tarjetas con esquinas de 16 px, fondo `--surface` y borde `--surface-border`; ventanas (`.modal`, `.share-box`) casi

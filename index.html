@@ -2191,6 +2191,19 @@ body::before{
 .acct-plan-title{font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
 .acct-plan-line{font-size:13px;color:var(--t2);line-height:1.5}
 .acct-plan-line b{color:var(--t1)}
+.acct-plan-phase{padding:6px 0;border-bottom:1px dashed var(--border)}
+.acct-plan-phase:last-of-type{border-bottom:0}
+.acct-plan-why{margin-top:3px;font-size:12.5px;color:var(--t3)}
+.acct-compare{margin-top:10px;overflow-x:auto}
+.acct-compare table{border-collapse:collapse;font-size:12px;color:var(--t2);min-width:100%}
+.acct-compare th{font-size:10.5px;font-weight:700;color:var(--t3);text-align:right;padding:3px 8px 3px 0;vertical-align:bottom;line-height:1.2}
+.acct-compare td{text-align:right;padding:3px 8px 3px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acct-compare tr.cur td{color:var(--t1);font-weight:800}
+.acct-compare tr.out td{opacity:.55}
+.acct-compare td.ok{color:var(--green)}
+.acct-compare td.warn{color:var(--yellow)}
+.acct-compare td.acct-compare-note{text-align:left;font-size:11px;color:var(--t3);white-space:normal}
+@media (max-width:520px){.acct-compare th:last-child,.acct-compare td.acct-compare-note{display:none}.acct-compare table{font-size:11.5px}.acct-compare th,.acct-compare td{padding-right:5px}.acct-compare th{font-size:9.5px}}
 .dd-guide-btn{font-family:inherit;font-style:normal;margin-left:5px;vertical-align:0}
 .dd-guide{display:none;grid-column:1/-1;position:relative;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 34px 10px 12px;
   font-size:12px;line-height:1.45;color:var(--t2);text-transform:none;letter-spacing:0;font-weight:500}
@@ -2249,6 +2262,11 @@ body::before{
 .acct-wd-unit{font-size:11px;color:var(--t3)}
 .acct-wd-ns{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--t2);cursor:pointer;margin-left:auto}
 .acct-wd-ns input{accent-color:var(--yellow)}
+.acct-wd-where{font-size:11.5px;color:var(--t3);line-height:1.4;margin:-2px 0 5px}
+.acct-wd-list{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.acct-wdl-name{font-size:12px;font-weight:700;color:var(--t2);min-width:58px}
+@media (max-width:520px){.acct-wdl-row .cfg-input{width:78px}.acct-wdl-name{min-width:0}}
+.acct-wd-qinputs .acct-link-btn:disabled{opacity:.45;cursor:default}
 .acct-pending{margin-top:8px;padding-top:6px;border-top:1px solid var(--border)}
 .acct-pending-title{font-size:11px;font-weight:800;color:var(--yellow);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
 .acct-pending-item{font-size:12.5px;color:var(--t2);line-height:1.6}
@@ -3679,7 +3697,7 @@ body::before{
       <div class="cfg-sep"></div>
       <div class="cfg-section-title">Mi estrategia de retiro</div>
       <div class="cfg-hint">Con esto el journal elige el SL de las cuentas sin escalera manual y calcula cuándo retirar: el colchón que queda después de retirar tiene que alcanzar para operar con un buen SL. Se guarda solo, en este navegador.</div>
-      <div class="cfg-row"><label class="cfg-label" for="cfgWsSlMin">SL mínimo aceptable para retirar</label>
+      <div class="cfg-row"><label class="cfg-label" for="cfgWsSlMin">SL mínimo después de hacer el colchón</label>
         <div class="cfg-input-wrap"><input class="cfg-input" id="cfgWsSlMin" type="text" inputmode="numeric" autocomplete="off" onchange="saveWithdrawStrategyFromConfig()"><span class="cfg-unit">USD</span></div></div>
       <div class="cfg-row"><label class="cfg-label" for="cfgWsSlIdeal">SL ideal</label>
         <div class="cfg-input-wrap"><input class="cfg-input" id="cfgWsSlIdeal" type="text" inputmode="numeric" autocomplete="off" onchange="saveWithdrawStrategyFromConfig()"><span class="cfg-unit">USD</span></div></div>
@@ -3689,6 +3707,8 @@ body::before{
         <div class="cfg-input-wrap"><input class="cfg-input" id="cfgWsRr" type="text" inputmode="decimal" autocomplete="off" onchange="saveWithdrawStrategyFromConfig()"><span class="cfg-unit">: 1</span></div></div>
       <div class="cfg-row"><label class="cfg-label" for="cfgWsMaxTp">Máximo de TP para llegar al retiro</label>
         <div class="cfg-input-wrap"><input class="cfg-input" id="cfgWsMaxTp" type="text" inputmode="decimal" autocomplete="off" onchange="saveWithdrawStrategyFromConfig()"><span class="cfg-unit">TP</span></div></div>
+      <div class="cfg-row"><label class="cfg-label" for="cfgWsWdMax">Retirar siempre el máximo permitido <span class="acct-opt">(para no gastar un retiro)</span></label>
+        <div class="cfg-input-wrap"><input id="cfgWsWdMax" type="checkbox" style="width:18px;height:18px;accent-color:var(--green)" onchange="saveWithdrawStrategyFromConfig()"></div></div>
       <div class="slx-cfg-status" id="cfgWsStatus"></div>
 
       <!-- Razones de SL (lista editable; se guarda sola, aparte de TP/SL) -->
@@ -8241,19 +8261,23 @@ const RISK_DEFAULTS = {
   ddMode: 'eod',           // 'eod' (fin de día) | 'intraday' — el journal solo ve cierres de día
   // Reglas de la firma opcionales (se guardan dentro de risk solo si se cargan;
   // vacías = comportamiento de siempre): dailyLossLimit (USD), consistency (%),
-  // maxMinis, maxMicros, maxAccounts (estos tres son informativos).
+  // maxMinis, maxMicros, maxAccounts: ya no se preguntan ni se usan; si una cuenta vieja los tiene, se conservan.
 };
 /* ── Mi estrategia de retiro (global, Configurar Journal) ─────────
    Se guarda en este navegador (localStorage), como los SL por defecto: no hay columna en Supabase.
-   slMin = SL mínimo aceptable para retirar · slIdeal = SL ideal · backup = respaldo mínimo en SL
-   rr = TP : SL de las cuentas nuevas · maxTp = máximo de TP para llegar al retiro. */
+   slMin = SL mínimo después de hacer el colchón · slIdeal = SL ideal · backup = respaldo mínimo en SL
+   rr = TP : SL de las cuentas nuevas · maxTp = máximo de TP para llegar al retiro (más, aviso)
+   wdMax = retirar siempre el MÁXIMO permitido en cada retiro (para no gastar un retiro). */
 const WITHDRAW_STRATEGY_KEY = 'trading_withdraw_strategy';
-const WITHDRAW_STRATEGY_DEFAULTS = { slMin: 450, slIdeal: 600, backup: 8, rr: 2, maxTp: 8 };
+const WITHDRAW_STRATEGY_DEFAULTS = { slMin: 450, slIdeal: 600, backup: 8, rr: 2, maxTp: 8, wdMax: true };
 function withdrawStrategy() {
   const out = { ...WITHDRAW_STRATEGY_DEFAULTS };
   try {
     const v = JSON.parse(localStorage.getItem(WITHDRAW_STRATEGY_KEY) || 'null');
-    if (v && typeof v === 'object') Object.keys(out).forEach(k => { if (Number(v[k]) > 0) out[k] = Number(v[k]); });
+    if (v && typeof v === 'object') Object.keys(out).forEach(k => {
+      if (k === 'wdMax') { if (typeof v.wdMax === 'boolean') out.wdMax = v.wdMax; }
+      else if (Number(v[k]) > 0) out[k] = Number(v[k]);
+    });
   } catch (e) {}
   return out;
 }
@@ -8508,88 +8532,120 @@ function autoLadderFor(size, risk, stage, cons) {
   return { steps, never, fixed: risk.ddType === 'trailing', lock };
 }
 
-/* ── Hitos de retiro ─────────────────────────────────────────
-   No se retira apenas se llega al mínimo de la firma, sino cuando el colchón que queda DESPUÉS de
-   retirar alcanza para operar con un buen SL.
-   Balance para retirar = max( piso + colchón necesario + retiro mínimo , tamaño + ganancia mínima de la firma )
-   - colchón necesario: mínimo aceptable = "Colchón a dejar al retirar" (risk.planCushion, por defecto
-     8 × SL 450 = 3.600); ideal = 8 × SL ideal (600 → 4.800).
-   - piso = el más alto que puede tener el drawdown después del retiro (supuesto conservador):
-       con traba → tamaño + extra (muchas firmas traban el drawdown en el primer retiro);
-       estático → tamaño − drawdown;
-       trailing sin traba → el piso sigue al pico: después de retirar W el colchón queda en drawdown − W,
-       así que solo hay hito si drawdown ≥ colchón + retiro mínimo.
-   - retiro mínimo y ganancia mínima de la firma: solo si están cargados (null = "Todavía no lo sé").
-   - nunca menos que tamaño + retiro mínimo (no se puede retirar sin ganancia).
-   Devuelve { min, ideal, pending:[...], minProfitKnown, minWdKnown } o min = null si no hay hito. */
+/* ── Plan de retiro (modo básico) ────────────────────────────
+   Datos de la página de retiros de la firma (dentro de risk; null / sin cargar = "Todavía no lo sé"):
+     firmMinProfit  = ganancia mínima para poder retirar
+     firmMinCushion = colchón mínimo que tiene que quedar al retirar
+     wdCount        = cantidad de retiros que permite la firma
+     withdrawPlan   = [{min, max}, …] retiro 1, 2… (si hay uno solo se guarda en firmMin / firmMax)
+   Para cada SL candidato s (SL permitidos de la etapa):
+     a) respaldo = colchón actual / s; con menos de 8 se descarta.
+     b) TP = RR × s.
+     c) K = max(colchón a dejar al retirar [8 × SL mínimo después del colchón = 3.600], colchón mínimo de la firma).
+     d) G(s) = ganancia necesaria para retirar (desde el inicio del ciclo) =
+          max( piso después del retiro + K + retiro del ciclo − inicio del ciclo, ganancia mínima de la firma,
+               TP / consistencia )
+        · piso después del retiro: con traba = tamaño + extra (muchas firmas traban en el primer retiro);
+          estático = tamaño − drawdown; trailing sin traba: el colchón queda en drawdown − retiro.
+        · retiro del ciclo = el MÁXIMO del retiro (estrategia "retirar siempre el máximo"), si se sabe; si no, 0.
+        · TP / C: para que un solo TP no pase el C% de la ganancia total al retirar.
+     e) n(s) = TP necesarios = ceil((inicio del ciclo + G(s) − balance) / TP).
+   Se elige el s con menor n(s); empate → menor G(s); empate → menor s.
+   Ciclo = el tramo entre dos retiros. El primero arranca en el tamaño (o en el balance después del último
+   retiro registrado); si hay retiros escalonados cargados, se repite para los siguientes. */
 function _wdKnown(v) { return v != null && v !== '' && isFinite(Number(v)) && Number(v) >= 0; }
-function _hitoBalance(size, risk, need) {
-  const W = _wdKnown(risk.firmMin) ? Number(risk.firmMin) : 0;
-  const dd = risk.drawdown;
-  let b;
-  if (risk.ddType === 'static') b = size - dd + need + W;
-  else if (risk.ddType === 'trailing') { if (dd < need + W - 1e-9) return null; b = size + W; }
-  else b = size + lockExtraOf(risk) + need + W;
-  b = Math.max(b, size + W);
-  if (_wdKnown(risk.firmMinProfit)) b = Math.max(b, size + Number(risk.firmMinProfit));
-  return b > size ? b : null;
+function firmWithdrawList(risk) {
+  const num = v => (_wdKnown(v) ? Number(v) : null);
+  if (Array.isArray(risk.withdrawPlan) && risk.withdrawPlan.length) return risk.withdrawPlan.map(w => ({ min: num(w && w.min), max: num(w && w.max) }));
+  if (_wdKnown(risk.firmMin) || _wdKnown(risk.firmMax)) return [{ min: num(risk.firmMin), max: num(risk.firmMax) }];
+  return [];
 }
-function withdrawMilestones(size, risk, stage) {
-  const st = withdrawStrategy();
-  const pending = [];
-  if (!_wdKnown(risk.firmMinProfit)) pending.push('Ganancia mínima para retirar');
-  if (!_wdKnown(risk.firmMin)) pending.push('Retiro mínimo');
-  if (!_wdKnown(risk.firmMinDays)) pending.push('Días operados para retirar');
-  const out = { min: null, ideal: null, pending, minProfitKnown: _wdKnown(risk.firmMinProfit), minWdKnown: _wdKnown(risk.firmMin), strategy: st };
-  if (!(size > 0) || !(risk.drawdown > 0)) return out;
-  const needMin = risk.planCushion > 0 ? risk.planCushion : st.backup * st.slMin;
-  const bMin = _hitoBalance(size, risk, needMin);
-  if (bMin == null) { out.reason = risk.ddType === 'trailing' ? 'trailing' : 'nodata'; return out; }
-  out.min = { balance: bMin, need: needMin, sl: Math.round(needMin / st.backup), isStrategySl: Math.abs(needMin - st.backup * st.slMin) < 1e-9 };
-  const maxSl = stage && stage.maxSl ? stage.maxSl : null;
-  const needIdeal = st.backup * st.slIdeal;
-  if (needIdeal > needMin && (!maxSl || maxSl >= st.slIdeal)) {
-    const bIdeal = _hitoBalance(size, risk, needIdeal);
-    if (bIdeal != null && bIdeal > bMin) out.ideal = { balance: bIdeal, need: needIdeal, sl: st.slIdeal };
+function _wdAmountFor(list, i, strat) {
+  const w = list[i] || list[list.length - 1];
+  if (!w) return null;
+  return strat.wdMax ? (w.max != null ? w.max : w.min) : (w.min != null ? w.min : w.max);
+}
+/* Datos de la página de retiros que faltan (cuenta en borrador / todavía no comprada) */
+function firmPendingList(risk) {
+  const p = [];
+  if (!_wdKnown(risk.firmMinProfit) && !_wdKnown(risk.firmMinCushion)) p.push('Ganancia o colchón mínimo para retirar');
+  if (!(Number(risk.wdCount) > 0)) p.push('Cantidad de retiros que permite la firma');
+  if (!firmWithdrawList(risk).some(w => w.max != null)) p.push('Mínimo y máximo de cada retiro');
+  return p;
+}
+function _planCycle(o) {
+  const { size, risk, strat } = o;
+  const dd = risk.drawdown, C = risk.consistency > 0 ? risk.consistency / 100 : null;
+  const K = Math.max(risk.planCushion > 0 ? risk.planCushion : strat.backup * strat.slMin, _wdKnown(risk.firmMinCushion) ? Number(risk.firmMinCushion) : 0);
+  const W0 = o.W != null ? o.W : 0;
+  let hb, fixedCushion = null, floorAfter = null;
+  if (risk.ddType === 'trailing') {
+    if (dd - W0 < K - 1e-9) return { impossible: true, K, W: o.W, S: o.S, idx: o.idx };
+    hb = o.S + W0; fixedCushion = dd - W0;
+  } else {
+    floorAfter = risk.ddType === 'static' ? size - dd : size + lockExtraOf(risk);
+    hb = floorAfter + K + W0;
+  }
+  hb = Math.max(hb, o.S + W0);
+  if (_wdKnown(risk.firmMinProfit)) hb = Math.max(hb, size + Number(risk.firmMinProfit));
+  const H = Math.max(0, hb - o.S);
+  const cushionNow = o.B - o.F;
+  const evalSl = sl => {
+    const tp = Math.round(risk.rr * sl);
+    const consG = C ? Math.ceil(tp / C - 1e-6) : 0;
+    const G = Math.max(H, consG);
+    let n;
+    if (o.ladderFn) {           // escalera manual: el SL cambia según el balance
+      let b = o.B; n = 0;
+      while (b < o.S + G - 1e-9 && n < 2000) { b += Math.round(risk.rr * o.ladderFn(b)); n++; }
+    } else n = Math.ceil(Math.max(0, o.S + G - o.B) / tp - 1e-9);
+    return { sl, tp, count: cushionNow / sl, ok8: cushionNow / sl >= MIN_SL_BACKUP - 1e-9, G, n, consBound: consG > H };
+  };
+  const rows = o.cands.map(evalSl);
+  let pick;
+  if (o.forcedSl != null) pick = evalSl(o.forcedSl);
+  else {
+    const ok = rows.filter(r => r.ok8);
+    pick = ok.length ? ok.slice().sort((a, b) => a.n - b.n || a.G - b.G || a.sl - b.sl)[0] : rows[0];
+  }
+  if (!pick) return { impossible: true, nodata: true, K, W: o.W, S: o.S, idx: o.idx };
+  const retiroAt = o.S + pick.G;
+  const after = retiroAt - W0;
+  const cushionAfter = fixedCushion != null ? fixedCushion : after - floorAfter;
+  return { idx: o.idx, S: o.S, B: o.B, F: o.F, W: o.W, K, H, rows, pick, forced: o.forcedSl != null,
+    noneOk: o.forcedSl == null && !rows.some(r => r.ok8), retiroAt, after, cushionAfter, floorNext: after - cushionAfter };
+}
+/* p = { size, risk, stage, balance, threshold, cycle:{index, start} } */
+function buildWithdrawPlan(p) {
+  const strat = withdrawStrategy();
+  const risk = p.risk;
+  const pending = firmPendingList(risk);
+  const list = firmWithdrawList(risk);
+  const count = Number(risk.wdCount) > 0 ? Number(risk.wdCount) : null;
+  const out = { cycles: [], strat, list, count, pending };
+  if (!(p.size > 0) || !(risk.drawdown > 0)) return out;
+  let i = p.cycle ? p.cycle.index : 0;
+  if (count != null && i >= count) { out.done = true; return out; }
+  const stage = p.stage || {};
+  const cands = stageAllowedSl(stage);
+  const ladderFn = stageLadder(stage).length ? b => ladderSlFor(stage, b) : null;
+  let S = p.cycle ? p.cycle.start : p.size, B = p.balance, F = p.threshold;
+  for (let guard = 0; guard < 12; guard++) {
+    const W = _wdAmountFor(list, i, strat);
+    const c = _planCycle({ size: p.size, risk, strat, cands, S, B, F, W, idx: i, forcedSl: ladderFn ? ladderFn(B) : null, ladderFn });
+    out.cycles.push(c);
+    if (c.impossible || W == null) break;
+    const next = i + 1;
+    if (next >= list.length || (count != null && next >= count)) break;   // solo los retiros cargados
+    S = c.after; B = c.after; F = c.floorNext; i = next;
   }
   return out;
 }
-/* Elección del SL (cuando la etapa no tiene escalera manual): el mayor SL permitido que cumple
-   a) respaldo ≥ 8 SL con el colchón actual,
-   b) TP = RR × SL ≤ máximo por día de la consistencia (si la cuenta tiene consistencia),
-   c) TP que faltan para el hito de retiro ≤ máximo de TP de la estrategia.
-   c pide un SL GRANDE y a/b lo topean: si el mayor que cumple a y b no cumple c, ninguno más chico la
-   cumple. Así que se elige el mayor que cumple a y b (si ninguno, el más chico) y c solo avisa. */
-function pickPlanSl(cushion, stage, risk, consMax, toHito, maxTp) {
-  const allowed = stageAllowedSl(stage);
-  if (!allowed.length) return null;
-  const check = sl => {
-    const tp = Math.round(risk.rr * sl);
-    return { sl, tp, a: cushion / sl >= MIN_SL_BACKUP - 1e-9, b: consMax == null || tp <= consMax + 1e-9,
-      tpCount: toHito != null ? Math.max(0, toHito) / tp : null, count: cushion / sl };
-  };
-  const all = allowed.map(check);
-  const ab = all.filter(x => x.a && x.b);
-  const pick = ab.length ? ab[ab.length - 1] : all[0];
-  pick.c = pick.tpCount == null || pick.tpCount <= maxTp + 1e-9;
-  pick.reaches8 = pick.a;
-  pick.next = all.find(x => x.sl > pick.sl) || null;   // el siguiente SL (para explicar qué cambiaría)
-  return pick;
-}
-/* Aviso amarillo cuando el SL elegido no cumple "máximo de TP para llegar al retiro" */
-function _planTpWarnText(rs) {
-  const p = rs.pick;
-  if (!p || p.c || rs.slSource !== 'rule8' || !rs.hitos || !rs.hitos.min) return '';
-  const n = v => Number(v).toLocaleString('es-AR');
-  let t = 'Con SL ' + n(p.sl) + ' necesitás ' + fmtCount(p.tpCount) + ' TP para llegar al retiro (' + n(rs.hitos.min.balance) + '); tu máximo es ' + fmtNum(rs.strategy.maxTp) + '.';
-  const nx = p.next;
-  if (nx) {
-    const why = [];
-    if (!nx.a) why.push('el respaldo (quedarían ' + fmtCount(nx.count) + ' SL)');
-    if (!nx.b) why.push('la consistencia (TP ' + n(nx.tp) + ' > máximo por día ' + n(rs.consistency.max) + ')');
-    t += ' Con SL ' + n(nx.sl) + ' serían ' + fmtCount(nx.tpCount) + ' TP' + (why.length ? ', pero choca con ' + why.join(' y ') : '') + '.';
-  } else t += ' Para bajarlo, agregá un SL más grande en "SL permitidos" o subí tu máximo de TP.';
-  return t;
+/* Ciclo actual de una cuenta: cuántos retiros se registraron y el balance justo después del último */
+function accountCycle(a, endKey) {
+  const wds = (a.withdrawals || []).filter(w => !endKey || w.date <= endKey).slice().sort((x, y) => (x.date < y.date ? -1 : 1));
+  if (!wds.length) return { index: 0, start: a.size };
+  return { index: wds.length, start: accountBalanceAt(a, wds[wds.length - 1].date) };
 }
 
 /* ── Modo rápido: valores por defecto y plan de etapas sugerido ──────────
@@ -8624,6 +8680,7 @@ const _WS_FIELDS = { slMin: 'cfgWsSlMin', slIdeal: 'cfgWsSlIdeal', backup: 'cfgW
 function fillWithdrawStrategyConfig() {
   const st = withdrawStrategy();
   Object.keys(_WS_FIELDS).forEach(k => { const el = document.getElementById(_WS_FIELDS[k]); if (el) el.value = String(st[k]).replace('.', ','); });
+  const wm = document.getElementById('cfgWsWdMax'); if (wm) wm.checked = st.wdMax;
   const s = document.getElementById('cfgWsStatus'); if (s) s.textContent = '';
 }
 function saveWithdrawStrategyFromConfig() {
@@ -8639,50 +8696,36 @@ function saveWithdrawStrategyFromConfig() {
     v[k] = x;
   }
   if (v.slIdeal < v.slMin) { s.textContent = '⚠ El SL ideal no puede ser menor al mínimo aceptable. No se guardó.'; s.style.color = 'var(--red)'; return; }
+  const wm = document.getElementById('cfgWsWdMax');
+  v.wdMax = wm ? !!wm.checked : true;
   try { localStorage.setItem(WITHDRAW_STRATEGY_KEY, JSON.stringify(v)); } catch (e) {}
   MIN_SL_BACKUP = v.backup;
-  s.textContent = '✓ Guardado: retiro con SL ' + v.slMin.toLocaleString('es-AR') + ' (ideal ' + v.slIdeal.toLocaleString('es-AR') + '), respaldo ' + v.backup + ' SL, TP:SL ' + fmtNum(v.rr) + ':1, máx. ' + fmtNum(v.maxTp) + ' TP.';
+  s.textContent = '✓ Guardado: SL ' + v.slMin.toLocaleString('es-AR') + ' después del colchón (ideal ' + v.slIdeal.toLocaleString('es-AR') + '), respaldo ' + v.backup + ' SL, TP:SL ' + fmtNum(v.rr) + ':1, máx. ' + fmtNum(v.maxTp) + ' TP, ' + (v.wdMax ? 'retirar siempre el máximo' : 'retirar el mínimo') + '.';
   s.style.color = 'var(--green)';
   try { renderStats(); } catch (e) {}
 }
-/* Plan de etapas sugerido (un solo plan con la elección del SL y los hitos de retiro):
-   1. "Hacer colchón": hasta el balance donde el SL sube por primera vez (escalera automática:
-      8 SL de respaldo y TP dentro de la consistencia).
-   2. "Colchón completo": hasta el último cambio de SL antes del retiro (si hay más de uno).
-   3. "Retiro": el hito de retiro mínimo aceptable (ver withdrawMilestones); la nota muestra el ideal.
-   Solo entran los cambios de SL que pasan ANTES del retiro. Si no hay hito (trailing sin traba con
-   poco drawdown), como antes: colchón completo + retiro máximo de la firma.
-   Devuelve { stages:[{name,target,why}], planCushion, slTop, hitos }.
-   planCushion = colchón para el SL mínimo aceptable de la estrategia (8 × 450 = 3.600). */
+/* Etapas sugeridas = un retiro por ciclo del plan (ver buildWithdrawPlan). Con un solo retiro conocido
+   (o ninguno), una sola etapa "Retiro 1". Sin plan posible (trailing sin traba con poco drawdown), como antes:
+   tamaño + retiro máximo de la firma. Devuelve { stages:[{name,target,why}], planCushion, plan }.
+   planCushion = colchón para el SL mínimo después del colchón (8 × 450 = 3.600). */
 function suggestStagePlan(size, risk, allowed, maxSl) {
   const n = v => Number(v).toLocaleString('es-AR');
   const strat = withdrawStrategy();
   const stage = { allowedSl: allowed, maxSl: maxSl || null };
-  const hitos = withdrawMilestones(size, risk, stage);
-  const cons = risk.consistency > 0 && hitos.min ? { pct: risk.consistency, gain: hitos.min.balance - size } : null;
-  const al = autoLadderFor(size, risk, stage, cons);
-  if (!al.steps.length) return null;
+  const r = { ...RISK_DEFAULTS, ...risk };
+  const plan = buildWithdrawPlan({ size, risk: r, stage, balance: size, threshold: drawdownThreshold(size, size, r) });
   const planCushion = strat.backup * strat.slMin;
   const stages = [];
-  if (hitos.min) {
-    const ups = al.steps.filter(s => s.from > size && s.from < hitos.min.balance);
-    if (ups.length >= 1) stages.push({ name: 'Hacer colchón', target: ups[0].from, why: 'hasta poder usar SL ' + n(ups[0].sl) + ' (' + MIN_SL_BACKUP + ' SL de respaldo' + (cons ? ' y TP dentro de la consistencia' : '') + ')' });
-    if (ups.length >= 2) { const last = ups[ups.length - 1]; stages.push({ name: 'Colchón completo', target: last.from, why: 'hasta poder usar SL ' + n(last.sl) }); }
-    const h = hitos.min;
-    stages.push({ name: 'Retiro', target: h.balance,
-      why: 'retiro mínimo aceptable: colchón ' + n(h.need) + (h.isStrategySl ? ' (' + MIN_SL_BACKUP + ' SL de ' + n(h.sl) + ')' : '') +
-        (hitos.minWdKnown ? ' + retiro mínimo ' + n(risk.firmMin) : '') +
-        (hitos.ideal ? ' · ideal ' + n(hitos.ideal.balance) + ' (SL ' + n(hitos.ideal.sl) + ')' : '') });
-    const top = al.steps.filter(s => s.from < h.balance).pop() || al.steps[0];
-    return { stages, planCushion, slTop: top.sl, fixed: al.fixed, hitos };
-  }
-  const ups = al.steps.filter(s => s.from > size);
-  const top = ups.length ? ups[ups.length - 1] : al.steps[0];
-  if (ups.length >= 2) stages.push({ name: 'Hacer colchón', target: ups[0].from, why: 'hasta tener ' + MIN_SL_BACKUP + ' SL de respaldo con SL ' + n(ups[0].sl) });
-  if (ups.length >= 1) stages.push({ name: ups.length >= 2 ? 'Colchón completo' : 'Hacer colchón', target: top.from, why: 'hasta tener ' + MIN_SL_BACKUP + ' SL de respaldo con SL ' + n(top.sl) + ' (tu SL más alto)' });
-  const base = ups.length ? top.from : size;
-  if (risk.firmMax > 0) stages.push({ name: 'Retiro', target: base + risk.firmMax, why: 'colchón + retiro máximo de la firma (' + n(risk.firmMax) + ')' });
-  return { stages, planCushion, slTop: top.sl, fixed: al.fixed, hitos };
+  let prev = size;
+  plan.cycles.forEach(c => {
+    if (c.impossible || !(c.retiroAt > prev)) return;
+    stages.push({ name: 'Retiro ' + (c.idx + 1), target: c.retiroAt,
+      why: 'SL ' + n(c.pick.sl) + ' · unos ' + c.pick.n + ' TP' + (c.W != null ? ' · retirás ' + n(c.W) : '') + ' y quedan ' + n(c.cushionAfter) + ' de colchón' });
+    prev = c.retiroAt;
+  });
+  if (!stages.length && r.firmMax > 0) stages.push({ name: 'Retiro 1', target: size + r.firmMax, why: 'tamaño + retiro máximo de la firma (' + n(r.firmMax) + ')' });
+  if (!stages.length) return null;
+  return { stages, planCushion, plan };
 }
 /* Próximo SL más alto: el de la escalera manual si la hay, si no el de la automática */
 function nextSlStep(rs, stage) {
@@ -8690,73 +8733,129 @@ function nextSlStep(rs, stage) {
   const steps = manual.length ? manual.map(s => ({ from: s.from, sl: stage.maxSl ? Math.min(s.sl, stage.maxSl) : s.sl })) : rs.autoLadder.steps;
   return steps.find(s => s.from > rs.balance && s.sl > rs.sl) || null;
 }
-/* "Plan de esta cuenta" en lenguaje simple (Gestionar cuenta y vista previa) */
-function planPartsFor(rs, stage, manualMax) {
+/* ── "Plan de esta cuenta" por fases, en lenguaje simple (Gestionar cuenta, vista previa) ── */
+function _nList(a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+function _whySlText(c, rs) {
   const n = v => Number(v).toLocaleString('es-AR');
-  const parts = [];
-  if (rs.sl != null) {
-    parts.push('Usá SL <b>' + n(rs.sl) + '</b> (' + fmtCount(rs.slBackup) + ' SL de respaldo)');
-    parts.push('TP <b>' + n(rs.tp) + '</b>');
+  const p = c.pick;
+  if (rs.slSource === 'ladder') {
+    const steps = stageLadder(rs.stage || {});
+    return 'lo marca tu escalera manual de esta etapa (' + steps.map(s => 'desde ' + n(s.from) + ' SL ' + n(s.sl)).join(' · ') + ').';
   }
-  if (rs.slPerDay != null) parts.push('Máximo <b>' + rs.slPerDay + '</b> SL por día (límite diario ' + n(rs.dailyLossLimit) + ')');
-  if (manualMax) parts.push('Cortá el día si ganás <b>+' + n(manualMax) + '</b>' + (rs.consistency ? ' (fijado a mano)' : ''));
-  else if (rs.consistency && rs.consistency.max > 0) parts.push('Cortá el día si ganás <b>+' + n(rs.consistency.max) + '</b> (consistencia ' + fmtNum(rs.consistency.pct) + '%)');
-  if (rs.sl != null) {
-    const nx = nextSlStep(rs, stage || {});
-    if (nx) parts.push('Subí a SL <b>' + n(nx.sl) + '</b> cuando el balance llegue a <b>' + n(nx.from) + '</b>');
-    else if (rs.risk.ddType === 'trailing' && !stageLadder(stage || {}).length) parts.push('Con trailing sin traba el SL no sube');
-    else parts.push('Ya estás en tu SL más alto');
-  }
-  if (rs.target) parts.push('Objetivo de la etapa: <b>' + n(rs.target) + '</b>' + (rs.tpLeft > 0 ? ' (faltan ' + fmtCount(rs.tpLeft, 2) + ' TP)' : ' (alcanzado)'));
-  if (rs.tpToHito != null && rs.tpToHito > 0 && !(rs.hitos.min && rs.target === rs.hitos.min.balance)) parts.push('Faltan <b>' + fmtCount(rs.tpToHito, 2) + '</b> TP para el retiro');
-  return parts;
+  if (c.noneOk) return 'con el colchón de hoy ningún SL deja ' + MIN_SL_BACKUP + ' SL de respaldo, así que se usa el más chico (' + n(p.sl) + ').';
+  const others = c.rows.filter(r => r.sl !== p.sl);
+  const tie = others.filter(r => r.ok8 && r.n === p.n);
+  const more = others.filter(r => r.ok8 && r.n > p.n);
+  const out = others.filter(r => !r.ok8);
+  const bits = ['con SL ' + n(p.sl) + ' llegás al retiro en ' + p.n + ' TP' + (tie.length ? '' : ', la menor cantidad')];
+  if (tie.length) bits.push(_nList(tie.map(r => 'SL ' + n(r.sl))) + (tie.length > 1 ? ' también llegan' : ' también llega') + ' en ' + p.n + ' TP, pero ' +
+    (tie.every(r => r.G > p.G) ? 'necesita' + (tie.length > 1 ? 'n' : '') + ' más ganancia antes de retirar (' + tie.map(r => n(r.G)).join(' / ') + ' contra ' + n(p.G) + ')' : 'arriesga más por operación'));
+  if (more.length) bits.push(_nList(more.map(r => 'SL ' + n(r.sl) + ' necesita ' + r.n + ' TP')));
+  if (out.length) bits.push(_nList(out.map(r => 'SL ' + n(r.sl))) + (out.length > 1 ? ' quedan' : ' queda') + ' afuera: dejaría' + (out.length > 1 ? 'n' : '') + ' menos de ' + MIN_SL_BACKUP + ' SL de respaldo (' + out.map(r => fmtCount(r.count)).join(' / ') + ')');
+  if (rs.consistency && p.consBound) bits.push('con ' + fmtNum(rs.consistency.pct) + '% de consistencia, un TP de ' + n(p.tp) + ' obliga a ganar al menos ' + n(p.G) + ' antes de retirar (' + n(p.tp) + ' ÷ ' + fmtNum(rs.consistency.pct) + '%)');
+  return bits.join('; ') + '.';
 }
-/* Línea "Retirá cuando…" (hitos de retiro) */
+/* Línea corta del retiro actual (panel de Gestión de riesgo) */
 function retiroLineHTML(rs) {
   const n = v => Number(v).toLocaleString('es-AR');
-  const h = rs.hitos;
-  if (!h) return '';
-  if (!h.min) return h.reason === 'trailing'
-    ? 'Retiro: con trailing sin traba el colchón nunca pasa del drawdown, así que no llega al colchón que querés dejar después de retirar.'
-    : '';
-  const reached = rs.balance >= h.min.balance;
-  return (reached ? 'Ya podés retirar según tu plan' : 'Retirá cuando el balance llegue a <b>' + n(h.min.balance) + '</b>') +
-    ' (colchón ' + (h.min.isStrategySl ? 'para SL ' + n(h.min.sl) : 'de ' + n(h.min.need)) + ')' +
-    (h.ideal ? '; ideal <b>' + n(h.ideal.balance) + '</b> (SL ' + n(h.ideal.sl) + ')' : '') + '.';
+  const plan = rs.plan;
+  if (!plan) return '';
+  if (plan.done) return 'Ya usaste los ' + plan.count + ' retiros que permite la firma.';
+  const c = plan.cycles[0];
+  if (!c) return '';
+  if (c.impossible) return c.nodata ? '' : 'Retiro: con trailing sin traba el colchón nunca pasa del drawdown, así que después de retirar no te quedan ' + n(c.K) + ' de colchón.';
+  const reached = rs.balance >= c.retiroAt;
+  return (reached ? '<b>Retiro ' + (c.idx + 1) + ':</b> ya llegaste al balance para retirar' : '<b>Retiro ' + (c.idx + 1) + ':</b> cuando el balance llegue a <b>' + n(c.retiroAt) + '</b>') +
+    (c.W != null ? ' retirá ' + (plan.strat.wdMax ? 'el máximo (' + n(c.W) + ')' : n(c.W)) : '') +
+    ' · quedan ' + n(c.cushionAfter) + ' de colchón (SL ≥ ' + n(plan.strat.slMin) + ').';
 }
-/* Datos de la firma que faltan (cuenta en borrador / todavía no comprada) */
+/* Datos de la página de retiros que faltan */
 function pendingHTML(rs, short) {
-  const h = rs.hitos;
-  if (!h || !h.pending.length) return '';
-  const miss = !h.minProfitKnown || !h.minWdKnown;
-  if (short) return miss ? '<div class="acct-pending-note">Pendiente: cargá el mínimo para retirar cuando compres la cuenta (por ahora el retiro usa solo tu regla de colchón).</div>' : '';
+  const pend = rs.plan ? rs.plan.pending : [];
+  if (!pend.length) return '';
+  if (short) return '<div class="acct-pending-note">Pendiente: ' + escapeHtml(_nList(pend.map(s => s.toLowerCase()))) + ' (página de retiros de la firma). El plan usa lo que hay cargado.</div>';
   return '<div class="acct-pending"><div class="acct-pending-title">Faltan datos de la firma</div>' +
-    h.pending.map(p => '<div class="acct-pending-item"><span class="acct-pending-tag">Pendiente</span> ' + escapeHtml(p) + '</div>').join('') +
-    (miss ? '<div class="acct-pending-note">Cargá el mínimo para retirar cuando compres la cuenta (página de pagos de la firma). Mientras tanto, el retiro usa solo tu regla de colchón.</div>' : '') +
+    pend.map(p => '<div class="acct-pending-item"><span class="acct-pending-tag">Pendiente</span> ' + escapeHtml(p) + '</div>').join('') +
+    '<div class="acct-pending-note">Están en la página de retiros (Payouts) de la firma. Cargalos en "Editar cuenta" cuando compres la cuenta; mientras tanto el plan usa tu regla de colchón y supone un retiro de 0.</div>' +
     '</div>';
 }
-/* Avisos del plan: respaldo, consistencia, máximo de TP para el retiro */
-function planWarningsHTML(rs, manualMax) {
+/* Aviso cuando el SL elegido necesita más TP que el máximo de la estrategia */
+function _planTpWarnText(rs) {
+  const c = rs.plan && rs.plan.cycles[0];
+  if (!c || c.impossible || rs.slSource !== 'rule8' || c.pick.n <= rs.plan.strat.maxTp) return '';
+  const n = v => Number(v).toLocaleString('es-AR');
+  return 'Con SL ' + n(c.pick.sl) + ' necesitás ' + c.pick.n + ' TP para llegar al retiro (' + n(c.retiroAt) + '); tu máximo es ' + fmtNum(rs.plan.strat.maxTp) +
+    '. Ningún SL permitido llega con menos. Para bajarlo: revisá el colchón a dejar al retirar o agregá un SL más grande en "SL permitidos" (Avanzado).';
+}
+/* Cuerpo de la tarjeta: fases, por qué este SL, días ganadores, avisos y pendientes */
+function planCardBodyHTML(rs, manualMax, opts) {
+  const n = v => Number(v).toLocaleString('es-AR');
+  opts = opts || {};
+  const plan = rs.plan;
   let h = '';
+  if (!plan || (!plan.cycles.length && !plan.done)) return '<div class="acct-plan-line">Falta el drawdown para armar el plan.</div>' + pendingHTML(rs);
+  if (plan.done) h += '<div class="acct-plan-line">' + retiroLineHTML(rs) + '</div>';
+  const C = rs.consistency ? rs.consistency.pct / 100 : null;
+  const st = plan.strat;
+  plan.cycles.forEach((c, k) => {
+    const ph = c.idx + 1;
+    if (c.impossible) { if (!c.nodata) h += '<div class="acct-plan-line">' + retiroLineHTML({ ...rs, plan: { ...plan, cycles: [c] } }) + '</div>'; return; }
+    const p = c.pick, first = k === 0;
+    const perDay = rs.dailyLossLimit ? Math.floor(rs.dailyLossLimit / p.sl + 1e-9) : null;
+    const dmax = manualMax || (C ? (first && rs.consistency ? rs.consistency.max : Math.round(C * p.G)) : null);
+    const day = [];
+    if (perDay != null) day.push('<b>' + perDay + '</b> SL');
+    if (dmax) day.push('<b>+' + n(dmax) + '</b>');
+    const reached = first && rs.balance >= c.retiroAt;
+    h += '<div class="acct-plan-phase"><div class="acct-plan-line"><b>Fase ' + ph + (first ? ' · ahora' : ' · después del retiro ' + (ph - 1)) + ':</b> usá SL <b>' + n(p.sl) + '</b> (TP ' + n(p.tp) + ', respaldo ' + fmtCount(p.count) + ' SL)' +
+      (reached ? '. Ya llegaste al balance para retirar.' : ' hasta que el balance llegue a <b>' + n(c.retiroAt) + '</b> (unos ' + p.n + ' TP).') +
+      (day.length ? ' Máximo ' + day.join(' y ') + ' por día.' : '') + '</div>';
+    h += '<div class="acct-plan-line"><b>Retiro ' + ph + (plan.count ? ' de ' + plan.count : '') + ':</b> cuando llegues a <b>' + n(c.retiroAt) + '</b> ' +
+      (c.W != null ? 'podés retirar ' + (st.wdMax ? 'el máximo (<b>' + n(c.W) + '</b>)' : '<b>' + n(c.W) + '</b>') : 'podés retirar (cargá el máximo de la firma para saber cuánto)') +
+      ' y te quedan <b>' + n(c.cushionAfter) + '</b> de colchón para seguir con SL ≥ ' + n(st.slMin) +
+      (c.cushionAfter < MIN_SL_BACKUP * st.slIdeal ? ' <span class="acct-opt">(para SL ' + n(st.slIdeal) + ' necesitás ' + n(MIN_SL_BACKUP * st.slIdeal) + ')</span>' : '') + '.</div>';
+    if (first) h += '<div class="acct-plan-line acct-plan-why"><b>Por qué este SL:</b> ' + _whySlText(c, rs) + '</div>';
+    h += '</div>';
+  });
+  const c0 = plan.cycles[0];
+  if (plan.list.length <= 1 && plan.count && plan.count > 1 && c0 && !c0.impossible) h += '<div class="acct-plan-line acct-plan-why">Después de cada retiro se repite el plan con tu balance (la firma permite ' + plan.count + ' retiros). Si los retiros cambian (escalonados), cargalos en "Editar cuenta".</div>';
+  if (C) h += '<div class="acct-plan-line">Con ' + fmtNum(rs.consistency.pct) + '% de consistencia necesitás como mínimo <b>' + Math.ceil(1 / C - 1e-9) + '</b> días ganadores antes de cada retiro.</div>';
+  if (rs.target && !(c0 && !c0.impossible && rs.target === c0.retiroAt)) h += '<div class="acct-plan-line">Objetivo de la etapa: <b>' + n(rs.target) + '</b>' + (rs.tpLeft > 0 ? ' (faltan ' + fmtCount(rs.tpLeft, 2) + ' TP)' : ' (alcanzado)') + '.</div>';
   if (rs.lowBackup) h += '<div class="acct-risk-warn">Te quedan ' + fmtCount(rs.slBackup) + ' SL de ' + rs.sl.toLocaleString('es-AR') + ': no llegás a ' + MIN_SL_BACKUP + '.</div>';
-  if (!manualMax && rs.consistency && rs.consistency.tpOver && rs.slSource === 'rule8') h += '<div class="acct-risk-warn">' + _consTpWarnText(rs) + '</div>';
   const tw = _planTpWarnText(rs);
   if (tw) h += '<div class="acct-risk-warn">' + tw + '</div>';
+  if (opts.compare !== false) h += slCompareHTML(rs);
+  h += pendingHTML(rs);
   return h;
+}
+/* Tabla "Comparativa de SL" del ciclo actual */
+function slCompareHTML(rs) {
+  const n = v => Number(v).toLocaleString('es-AR');
+  const c = rs.plan && rs.plan.cycles[0];
+  if (!c || c.impossible || !c.rows.length) return '';
+  const p = c.pick;
+  const note = r => {
+    if (rs.slSource === 'rule8' && r.sl === p.sl) return '<b class="cons-ok">elegido</b>';
+    if (!r.ok8) return 'respaldo &lt; ' + MIN_SL_BACKUP;
+    if (rs.slSource === 'ladder') return '';
+    if (r.n > p.n) return 'más TP';
+    if (r.G > p.G) return 'más ganancia';
+    return 'más riesgo';
+  };
+  return '<div class="acct-compare"><div class="acct-auto-ladder-title">Comparativa de SL' + (rs.slSource === 'ladder' ? ' <span class="acct-opt">· no se usa: manda tu escalera manual</span>' : '') + '</div>' +
+    '<table><thead><tr><th>SL</th><th>Respaldo</th><th>TP</th><th>Ganancia necesaria</th><th>TP necesarios</th><th></th></tr></thead><tbody>' +
+    c.rows.map(r => '<tr class="' + (rs.slSource === 'rule8' && r.sl === p.sl ? 'cur' : '') + (r.ok8 ? '' : ' out') + '"><td>' + n(r.sl) + '</td>' +
+      '<td class="' + (r.ok8 ? 'ok' : 'warn') + '">' + fmtCount(r.count) + '</td><td>' + n(r.tp) + '</td><td>' + n(r.G) + '</td><td>' + (r.ok8 ? r.n : '—') + '</td><td class="acct-compare-note">' + note(r) + '</td></tr>').join('') +
+    '</tbody></table>' +
+    '<div class="acct-stage-sub">Ganancia necesaria = lo que tenés que ganar antes del retiro ' + (c.idx + 1) + ' (colchón ' + n(c.K) + (c.W != null ? ' + retiro ' + n(c.W) : '') +
+    (rs.consistency ? '; o TP ÷ ' + fmtNum(rs.consistency.pct) + '% si es más' : '') + '). Gana el que llega con menos TP; si empatan, el que necesita menos ganancia.' + (rs.slSource === 'rule8' ? ' En negrita, el elegido; en gris, los que quedan afuera por respaldo.' : '') + '</div></div>';
 }
 function _sugTag(s) { return s && s.suggested ? ' <span class="acct-suggested-tag">Sugerida (editable)</span>' : ''; }
 function _acctPlanCardHTML(acc) {
   const stage = currentRiskStage(acc);
   if (!stage) return '';
   const rs = accountRiskState(acc);
-  const rl = retiroLineHTML(rs);
-  return '<div class="acct-plan-card"><div class="acct-plan-title">Plan de esta cuenta</div>' +
-    '<div class="acct-plan-line">' + planPartsFor(rs, stage, acc.maxDailyProfit).join(' · ') + '.</div>' +
-    (rl ? '<div class="acct-plan-line">' + rl + '</div>' : '') +
-    (rs.lowBackup ? '<div class="acct-risk-warn">Te quedan ' + fmtCount(rs.slBackup) + ' SL de ' + rs.sl.toLocaleString('es-AR') + ': no llegás a ' + MIN_SL_BACKUP + '.</div>' : '') +
-    planWarningsHTML({ ...rs, lowBackup: false }, acc.maxDailyProfit) +
-    pendingHTML(rs) +
-    '</div>';
+  return '<div class="acct-plan-card"><div class="acct-plan-title">Plan de esta cuenta</div>' + planCardBodyHTML(rs, acc.maxDailyProfit) + '</div>';
 }
 
 /* Máximo de ganancia por día de una cuenta: el manual manda; si no hay y la
@@ -8774,9 +8873,9 @@ const CONSISTENCY_INFO =
   'Cómo se calcula (supuestos del journal, comparalos con las reglas oficiales de la firma):\n' +
   '• Regla asumida: tu mejor día no puede superar C% de la ganancia total de la cuenta.\n' +
   '• Máx. por día = C × max(T, P).\n' +
-  '   T = ganancia que vas a tener en el hito de retiro mínimo aceptable (balance del hito − tamaño),\n' +
-  '       porque la consistencia se revisa al retirar. Si no hay hito, la ganancia objetivo de la etapa.\n' +
-  '   P = ganancia de la cuenta hoy (balance − tamaño), con retiros ya descontados.\n' +
+  '   T = ganancia total que vas a tener al retirar con el SL del plan (desde el inicio o desde el\n' +
+  '       último retiro), porque la consistencia se revisa al retirar. Sin plan, la ganancia objetivo de la etapa.\n' +
+  '   P = ganancia de hoy desde el inicio (o desde el último retiro).\n' +
   '   Se usa el mayor de los dos para que, después de un retiro, el máximo no caiga a 0.\n' +
   '• Mejor día = el día con más ganancia desde que empezó la cuenta; % = mejor día ÷ P.\n' +
   '• Ganancia total necesaria para un TP = TP ÷ C.\n' +
@@ -8792,31 +8891,30 @@ function computeRiskState(p) {
   const cushion = balance - threshold;
   const profit = balance - size;
   const ladderSl = ladderSlFor(stage, balance);
-  // Hitos de retiro y consistencia (se calculan antes del SL porque la elección del SL los usa)
-  const hitos = withdrawMilestones(size, risk, stage);
-  const strategy = hitos.strategy;
+  // Plan de retiro (ver buildWithdrawPlan): sin escalera manual elige el SL con menos TP hasta el retiro
+  const cycle = p.cycle || { index: 0, start: size };
+  const plan = buildWithdrawPlan({ size, risk, stage, balance, threshold, cycle });
+  const c0 = plan.cycles[0] && !plan.cycles[0].impossible ? plan.cycles[0] : null;
+  const fallback = ladderSl == null && !c0 ? rule8SlFor(cushion, stage) : null;   // sin plan posible: regla de 8 SL
+  const sl = ladderSl != null ? ladderSl : (c0 ? c0.pick.sl : (fallback ? fallback.sl : null));
+  const slSource = ladderSl != null ? 'ladder' : (sl != null ? 'rule8' : null);
   // Consistencia: máximo por día = C × max(G, P)
-  //   G = ganancia en el hito de retiro mínimo aceptable (balance del hito − tamaño): la consistencia
-  //       se revisa al retirar. Sin hito, la ganancia objetivo de la etapa (como antes).
-  //   P = ganancia de la cuenta (balance − tamaño). Con G, el máximo no cae a 0 después de un retiro.
+  //   G = ganancia total al retirar con el SL del plan (desde el inicio del ciclo); sin plan, objetivo de la etapa.
+  //   P = ganancia del ciclo hasta hoy. Con G, el máximo no cae a 0 después de un retiro.
   const consPct = risk.consistency > 0 ? risk.consistency : null;
-  const consT = hitos.min ? hitos.min.balance - size : (stage.target ? stage.target - size : 0);
-  const consMax = consPct ? Math.round(consPct / 100 * Math.max(consT, profit, 0)) : null;
-  const toHito = hitos.min ? hitos.min.balance - balance : null;
-  // Sin escalera: el mayor SL permitido con 8 SL de respaldo y TP dentro de la consistencia (ver pickPlanSl)
-  const rule8Pick = ladderSl == null ? pickPlanSl(cushion, stage, risk, consMax, toHito, strategy.maxTp) : null;
-  const sl = ladderSl != null ? ladderSl : (rule8Pick ? rule8Pick.sl : null);
-  const slSource = ladderSl != null ? 'ladder' : (rule8Pick ? 'rule8' : null);
+  const consT = c0 ? c0.pick.G : (stage.target ? stage.target - size : 0);
+  const consMax = consPct ? Math.round(consPct / 100 * Math.max(consT, balance - cycle.start, 0)) : null;
   const tp = sl != null ? Math.round(risk.rr * sl) : null;
   const slBackup = sl ? cushion / sl : null;
   const rule8 = cushion / MIN_SL_BACKUP;
   const suggestedSl = stage.maxSl ? Math.min(rule8, stage.maxSl) : rule8;
   const suggestedCapped = !!(stage.maxSl && rule8 > stage.maxSl);
   const tpLeft = stage.target && tp ? Math.max(0, stage.target - balance) / tp : null;
-  const firmAvail = Math.min(risk.firmMax, profit - risk.firmMinCushion);
-  // Mínimos de la firma "Todavía no lo sé" (null): la firma figura como pendiente, no habilitada
-  const firmKnown = _wdKnown(risk.firmMinProfit) && _wdKnown(risk.firmMin);
-  const firmEnabled = firmKnown && profit >= risk.firmMinProfit && firmAvail >= risk.firmMin;
+  const minCush = _wdKnown(risk.firmMinCushion) ? Number(risk.firmMinCushion) : 0;
+  const firmAvail = Math.min(_wdKnown(risk.firmMax) ? Number(risk.firmMax) : 0, profit - minCush);
+  // Datos de retiro "Todavía no lo sé" (null): la firma figura como pendiente, no habilitada
+  const firmKnown = (_wdKnown(risk.firmMinProfit) || _wdKnown(risk.firmMinCushion)) && _wdKnown(risk.firmMax);
+  const firmEnabled = firmKnown && (!_wdKnown(risk.firmMinProfit) || profit >= risk.firmMinProfit) && firmAvail >= (_wdKnown(risk.firmMin) ? Number(risk.firmMin) : 1);
   const planWithdraw = Math.max(0, Math.min(risk.firmMax, balance - risk.planCushion - size));
   const ladderChecks = stageLadder(stage).map(st => {
     const thr = drawdownThreshold(size, Math.max(st.from, size), risk);
@@ -8830,11 +8928,11 @@ function computeRiskState(p) {
   const dll = risk.dailyLossLimit > 0 ? risk.dailyLossLimit : null;
   const slPerDay = dll && sl ? Math.floor(dll / sl + 1e-9) : null;
   return {
-    hitos, strategy, pick: rule8Pick, tpToHito: tp && toHito != null ? Math.max(0, toHito) / tp : null,
+    plan, cycle, stage, strategy: plan.strat,
     dailyLossLimit: dll, slPerDay, intraday: risk.ddMode === 'intraday',
     consistency: consPct ? { pct: consPct, T: consT, P: profit, max: consMax,
       tpOver: !!(tp && consMax != null && tp > consMax), neededTotal: tp ? Math.ceil(tp / (consPct / 100) - 1e-9) : null } : null,
-    autoLadder: autoLadderFor(size, risk, stage, consPct ? { pct: consPct, gain: consT } : null),
+    autoLadder: autoLadderFor(size, risk, stage),
     risk, size, balance, peak, profit, threshold, locked: risk.ddType === 'trailing_lock' && threshold === size + lockExtraOf(risk),
     cushion, sl, slSource, tp, slBackup, lowBackup: slBackup != null && slBackup < MIN_SL_BACKUP - 1e-9, tpToFirm,
     suggestedSl, suggestedCapped, target: stage.target || null, targetProfit: stage.target ? stage.target - size : null,
@@ -8847,7 +8945,7 @@ function computeRiskState(p) {
 /* Estado de riesgo de una cuenta a una fecha (por defecto, hoy/último día) */
 function accountRiskState(a, endKey) {
   const ser = accountSeries(a, endKey);
-  return computeRiskState({ size: a.size, balance: ser.balance, peak: ser.peak, risk: accountRisk(a), stage: currentRiskStage(a) });
+  return computeRiskState({ size: a.size, balance: ser.balance, peak: ser.peak, risk: accountRisk(a), stage: currentRiskStage(a), cycle: accountCycle(a, endKey) });
 }
 function fmtCount(n, maxDec) {
   if (n == null || !isFinite(n)) return '—';
@@ -8879,7 +8977,7 @@ function getFondeoAutoAmounts(key, list) {
   if (st) {
     // Mismo cálculo que el panel de Gestión de riesgo, con el balance al cierre del día anterior
     const ser = accountSeries(account, keyAddDays(key, -1));
-    const rs = computeRiskState({ size: account.size, balance: ser.balance, peak: ser.peak, risk: accountRisk(account), stage: st });
+    const rs = computeRiskState({ size: account.size, balance: ser.balance, peak: ser.peak, risk: accountRisk(account), stage: st, cycle: accountCycle(account, keyAddDays(key, -1)) });
     if (rs.sl) return { tp: rs.tp, sl: -rs.sl, stage: st, account, ladder: true, slSource: rs.slSource, balanceBefore: ser.balance };
   }
   const hasRisk = !!(st && (st.sl || st.tp));
@@ -9051,41 +9149,27 @@ function _acctMaxDailyLineHTML(acc) {
     '</div>';
 }
 
-/* Reglas de la firma cargadas (solo las que tienen valor) + escalera automática */
+/* Reglas de la firma cargadas (solo las que tienen valor) y datos de retiro ("Pendiente" si faltan).
+   Contratos y cuentas máximas ya no se muestran (quedan guardados, sin uso). La comparativa de SL
+   está en la tarjeta "Plan de esta cuenta". */
 function _acctFirmRulesHTML(acc) {
   const r = accountRisk(acc);
   const n = v => Number(v).toLocaleString('es-AR');
   const items = [];
   if (r.dailyLossLimit > 0) items.push('Pérdida diaria ' + n(r.dailyLossLimit));
   items.push('Drawdown ' + n(r.drawdown) + ' · ' + ddTypeName(r.ddType) + (r.ddType === 'trailing_lock' && lockExtraOf(r) ? ' · traba inicial +' + n(lockExtraOf(r)) : '') + ' · ' + ddModeName(r.ddMode));
-  if (r.maxMinis > 0 || r.maxMicros > 0) items.push('Contratos máx. ' + (r.maxMinis > 0 ? n(r.maxMinis) + ' minis' : '') + (r.maxMinis > 0 && r.maxMicros > 0 ? ' / ' : '') + (r.maxMicros > 0 ? n(r.maxMicros) + ' micros' : ''));
   if (r.consistency > 0) items.push('Consistencia ' + fmtNum(r.consistency) + '%');
-  if (r.maxAccounts > 0) items.push('Cuentas máx. ' + n(r.maxAccounts));
   const pend = '<span class="acct-pending-tag">Pendiente</span>';
-  const wd = 'Para retirar: ganancia mínima ' + (_wdKnown(r.firmMinProfit) ? n(r.firmMinProfit) : pend) +
-    ' · retiro mínimo ' + (_wdKnown(r.firmMin) ? n(r.firmMin) : pend) +
-    ' · días operados ' + (_wdKnown(r.firmMinDays) ? n(r.firmMinDays) : pend);
+  const list = firmWithdrawList(r);
+  const minReq = [_wdKnown(r.firmMinProfit) ? 'ganancia mínima ' + n(r.firmMinProfit) : '', _wdKnown(r.firmMinCushion) ? 'colchón mínimo ' + n(r.firmMinCushion) : ''].filter(Boolean);
+  const wd = 'Para retirar: ' + (minReq.length ? minReq.join(' · ') : 'ganancia o colchón mínimo ' + pend) +
+    ' · retiros ' + (Number(r.wdCount) > 0 ? n(r.wdCount) : pend) +
+    ' · ' + (list.some(w => w.max != null)
+      ? list.map((w, i) => 'retiro ' + (i + 1) + ' ' + (w.min != null ? n(w.min) : '?') + ' a ' + (w.max != null ? n(w.max) : '?')).join(' · ')
+      : 'mínimo y máximo de cada retiro ' + pend);
   let h = '<div class="acct-maxdaily">Reglas de la firma: ' + items.join(' · ') + '</div>' +
     '<div class="acct-maxdaily">' + wd + '</div>';
-  const stage = currentRiskStage(acc);
-  if (!stage) return h;
-  const rs = accountRiskState(acc);
-  const al = rs.autoLadder;
-  if (!al.steps.length) return h;
-  const manual = stageLadder(stage).length > 0;
-  h += '<div class="acct-auto-ladder"><div class="acct-auto-ladder-title">Escalera automática (regla de ' + MIN_SL_BACKUP + ' SL' + (rs.consistency ? ' y TP dentro de la consistencia' : '') + ')' +
-    (manual ? ' <span class="acct-opt">· no se usa: manda tu escalera manual</span>' : '') + '</div>' +
-    '<table><thead><tr><th>Desde balance</th><th>Piso</th><th>SL</th><th>SL de respaldo</th></tr></thead><tbody>' +
-    al.steps.map(st => '<tr' + (!manual && st.sl === rs.sl && rs.balance >= st.from ? ' class="cur"' : '') + '><td>' + n(st.from) + '</td>' +
-      '<td>' + n(st.floor) + (al.lock && st.floor === al.lock.floor ? ' <span class="acct-opt">trabado</span>' : '') + '</td><td>' + n(st.sl) + '</td>' +
-      '<td class="' + (st.count >= MIN_SL_BACKUP - 1e-9 ? 'ok' : 'warn') + '">' + fmtCount(st.count) + '</td></tr>').join('') +
-    '</tbody></table>' +
-    (al.lock ? '<div class="acct-stage-sub">El piso se traba en <b>' + n(al.lock.floor) + '</b> cuando el balance de cierre llega a <b>' + n(al.lock.at) + '</b>.</div>' : '') +
-    (al.never.length ? '<div class="acct-stage-sub">' + (al.fixed
-        ? 'Con drawdown trailing sin traba el colchón queda fijo en ' + n(r.drawdown) + ' (el piso sube con el balance), así que el SL no puede subir: '
-        : 'No llegan a ' + MIN_SL_BACKUP + ' SL de respaldo con este drawdown: ') +
-      al.never.map(n).join(', ') + ' nunca se usa' + (al.never.length === 1 ? '' : 'n') + '.</div>' : '') +
-    '</div>';
+  if (r.ddType === 'trailing_lock') h += '<div class="acct-stage-sub">El piso se traba en <b>' + n(acc.size + lockExtraOf(r)) + '</b> cuando el balance de cierre llega a <b>' + n(acc.size + r.drawdown + lockExtraOf(r)) + '</b>.</div>';
   return h;
 }
 
@@ -9198,10 +9282,12 @@ function _startAccountForm(acc) {
   const r = accountRisk(acc);
   const riskRaw = {
     drawdown: String(r.drawdown), ddType: r.ddType, rr: String(r.rr).replace('.', ','),
-    // Mínimos de la firma para retirar: vacío = "Todavía no lo sé" (se guarda null)
+    // Página de retiros de la firma: vacío = "Todavía no lo sé" (se guarda null / no se guarda)
     firmMinProfit: _wdKnown(r.firmMinProfit) ? String(r.firmMinProfit) : '', firmMin: _wdKnown(r.firmMin) ? String(r.firmMin) : '',
-    firmMinDays: _wdKnown(r.firmMinDays) ? String(r.firmMinDays) : '', firmMax: String(r.firmMax),
-    firmMinCushion: String(r.firmMinCushion), planCushion: String(r.planCushion),
+    firmMinDays: _wdKnown(r.firmMinDays) ? String(r.firmMinDays) : '', firmMax: _wdKnown(r.firmMax) ? String(r.firmMax) : '',
+    firmMinCushion: _wdKnown(r.firmMinCushion) ? String(r.firmMinCushion) : '', planCushion: String(r.planCushion),
+    wdCount: Number(r.wdCount) > 0 ? String(r.wdCount) : '',
+    wdList: (firmWithdrawList(r).length ? firmWithdrawList(r) : [{ min: null, max: null }]).map(w => ({ minRaw: w.min != null ? String(w.min) : '', maxRaw: w.max != null ? String(w.max) : '' })),
     ddMode: r.ddMode === 'intraday' ? 'intraday' : 'eod',
     dailyLossLimit: r.dailyLossLimit > 0 ? String(r.dailyLossLimit) : '',
     consistency: r.consistency > 0 ? String(r.consistency).replace('.', ',') : '',
@@ -9220,15 +9306,17 @@ function _startAccountForm(acc) {
     // mientras no se toquen en "Avanzado".
     id: null, category: 'PA', sizeRaw: '', nickname: '', startDate: todayKeyStr(), maxRaw: '',
     stages: [], stagesAuto: true, cushionAuto: true, advOpen: false,
-    // El drawdown se copia de la ficha (sin el 2.000 de ejemplo). Mínimos para retirar: "Todavía no lo sé"
-    // hasta que se carguen. RR = el de mi estrategia de retiro.
-    riskRaw: { ...riskRaw, drawdown: '', firmMinProfit: '', firmMin: '', firmMinDays: '', rr: String(withdrawStrategy().rr).replace('.', ',') },
+    // El drawdown se copia de la ficha (sin el 2.000 de ejemplo). Datos de retiro: "Todavía no lo sé"
+    // hasta que se carguen. RR = el de mi estrategia. Tipo de drawdown automático: trailing con traba +100.
+    riskRaw: { ...riskRaw, drawdown: '', firmMinProfit: '', firmMin: '', firmMax: '', firmMinCushion: '', firmMinDays: '', wdCount: '',
+      wdList: [{ minRaw: '', maxRaw: '' }], ddType: 'trailing_lock', lockExtra: '100', rr: String(withdrawStrategy().rr).replace('.', ',') },
     allowedDefaultRaw: globalDefaultAllowedSl().join(', '),
   };
   // Firma / autocompletado / lista de chequeo (guardados en risk solo si se usaron)
   draft.firm = FIRM_PRESETS[r.firm] ? r.firm : '';
   draft.program = draft.firm ? (r.program || '') : '';
-  draft.autoKeys = draft.firm && Array.isArray(r.autoKeys) ? r.autoKeys.slice() : [];
+  // Campos con "Auto · confirmá con tu ficha": los del preset o, sin firma, el tipo de drawdown por defecto
+  draft.autoKeys = acc ? (Array.isArray(r.autoKeys) ? r.autoKeys.slice() : []) : DEFAULT_AUTO_KEYS.slice();
   draft.manualKeys = [];
   draft.checks = {};
   if (Array.isArray(r.checks)) r.checks.forEach(k => { draft.checks[k] = true; });
@@ -9276,24 +9364,81 @@ function resuggestAcctStages() {
   renderAccountsModal();
 }
 
-/* Pregunta de retiro con casilla "Todavía no lo sé" (vacío = no lo sé) */
-function _wdQuestion(id, q, val, unit) {
-  const unknown = String(val == null ? '' : val).trim() === '';
-  return '<div class="acct-wd-qrow"><label class="acct-wd-qlabel" for="' + id + '">' + q + '</label>' +
-    '<div class="acct-wd-qinputs"><input class="cfg-input" id="' + id + '" type="text" inputmode="numeric" autocomplete="off" placeholder="' + (unknown ? 'Pendiente' : '') + '" value="' + escapeHtml(val || '') + '"' + (unknown ? ' disabled' : '') + ' oninput="onWdQuestionInput(\'' + id + '\')">' +
-    '<span class="acct-wd-unit">' + unit + '</span>' +
-    '<label class="acct-wd-ns"><input type="checkbox" id="' + id + 'Ns"' + (unknown ? ' checked' : '') + ' onchange="toggleWdUnknown(\'' + id + '\', this.checked)"> Todavía no lo sé</label></div></div>';
+/* ── Bloque "De la página de retiros de la firma": cada pregunta con "Todavía no lo sé" ──
+   q = 'minreq' (ganancia o colchón mínimo) | 'count' (cantidad de retiros) | 'list' (mínimo y máximo de cada retiro).
+   Vacío = no lo sé (queda "Pendiente"). Marcar la casilla vacía y bloquea los campos de esa pregunta. */
+function _wdUnknown(d, q) {
+  if ((d.wdOpen || {})[q]) return false;   // destildó "Todavía no lo sé": campos habilitados aunque estén vacíos
+  const r = d.riskRaw;
+  if (q === 'minreq') return !String(r.firmMinProfit || '').trim() && !String(r.firmMinCushion || '').trim();
+  if (q === 'count') return !String(r.wdCount || '').trim();
+  return !(r.wdList || []).some(w => String(w.minRaw || '').trim() || String(w.maxRaw || '').trim());
 }
-function toggleWdUnknown(id, on) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  if (on) { el.value = ''; el.disabled = true; el.placeholder = 'Pendiente'; }
-  else { el.disabled = false; el.placeholder = ''; el.focus(); }
+function _wdInput(id, val, q, ph, unknown, extra) {
+  return '<input class="cfg-input" ' + (id ? 'id="' + id + '" ' : '') + (extra || '') + 'data-wdq="' + q + '" type="text" inputmode="numeric" autocomplete="off" placeholder="' + (unknown ? 'Pendiente' : ph) + '" value="' + escapeHtml(val || '') + '"' + (unknown ? ' disabled' : '') + ' oninput="onWdQuestionInput(\'' + q + '\')">';
+}
+function _wdNs(q, unknown) {
+  return '<label class="acct-wd-ns"><input type="checkbox" id="wdNs_' + q + '"' + (unknown ? ' checked' : '') + ' onchange="toggleWdUnknown(\'' + q + '\', this.checked)"> Todavía no lo sé</label>';
+}
+function _wdBlockHTML(d) {
+  const r = d.riskRaw;
+  const u1 = _wdUnknown(d, 'minreq'), u2 = _wdUnknown(d, 'count'), u3 = _wdUnknown(d, 'list');
+  const list = r.wdList && r.wdList.length ? r.wdList : [{ minRaw: '', maxRaw: '' }];
+  const where = t => '<div class="acct-wd-where">' + t + '</div>';
+  return '<div class="acct-wd-q">' +
+    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Qué ganancia o colchón mínimo piden para poder retirar?</div>' +
+      where('Buscalo como "minimum balance", "buffer" o "profit requirement". Cargá el que figure (o los dos).') +
+      '<div class="acct-wd-qinputs"><span class="acct-wd-unit">Colchón que tiene que quedar</span>' + _wdInput('rkFirmMinCushion', r.firmMinCushion, 'minreq', 'USD', u1) +
+      '<span class="acct-wd-unit">o ganancia mínima</span>' + _wdInput('rkFirmMinProfit', r.firmMinProfit, 'minreq', 'USD', u1) + _wdNs('minreq', u1) + '</div></div>' +
+    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Cuántos retiros permite la firma?</div>' +
+      where('Buscalo como "number of payouts" o "payout limit".') +
+      '<div class="acct-wd-qinputs">' + _wdInput('rkWdCount', r.wdCount, 'count', 'cantidad', u2) + '<span class="acct-wd-unit">retiros</span>' + _wdNs('count', u2) + '</div></div>' +
+    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Cuánto podés retirar cada vez? (mínimo y máximo)</div>' +
+      where('Buscalo como "min / max payout". Si cambia en cada retiro (escalonado), agregá uno por fila. El plan apunta a retirar el máximo.') +
+      '<div class="acct-wd-list" id="acctWdList">' + list.map((w, i) =>
+        '<div class="acct-wd-qinputs acct-wdl-row"><span class="acct-wdl-name">Retiro ' + (i + 1) + '</span>' +
+        '<span class="acct-wd-unit">mín.</span>' + _wdInput('', w.minRaw, 'list', 'USD', u3, 'data-wdl="' + i + '" data-f="minRaw" ') +
+        '<span class="acct-wd-unit">máx.</span>' + _wdInput('', w.maxRaw, 'list', 'USD', u3, 'data-wdl="' + i + '" data-f="maxRaw" ') +
+        (list.length > 1 ? '<button type="button" class="acct-stage-del" title="Quitar retiro" onclick="removeWdRow(' + i + ')">✕</button>' : '') + '</div>').join('') + '</div>' +
+      '<div class="acct-wd-qinputs"><button type="button" class="acct-link-btn" onclick="addWdRow()"' + (u3 ? ' disabled' : '') + '>+ agregar retiro</button>' + _wdNs('list', u3) + '</div></div>' +
+    '</div>';
+}
+function _refreshWdBlock(d) { const box = document.getElementById('acctWdBox'); if (box) box.innerHTML = _wdBlockHTML(d); }
+function toggleWdUnknown(q, on) {
+  _syncAcctFormFromDOM();
+  const d = _acctView.draft; if (!d) return;
+  d.wdOpen = d.wdOpen || {};
+  if (on) {
+    d.wdOpen[q] = false;
+    if (q === 'minreq') { d.riskRaw.firmMinProfit = ''; d.riskRaw.firmMinCushion = ''; }
+    else if (q === 'count') d.riskRaw.wdCount = '';
+    else d.riskRaw.wdList = [{ minRaw: '', maxRaw: '' }];
+  } else d.wdOpen[q] = true;
+  _refreshWdBlock(d);
+  if (!on) { const first = document.querySelector('[data-wdq="' + q + '"]'); if (first) first.focus(); }
   onAcctFormInput();
 }
-function onWdQuestionInput(id) {
-  const el = document.getElementById(id), ns = document.getElementById(id + 'Ns');
-  if (ns) ns.checked = !String(el.value).trim();
+function onWdQuestionInput(q) {
+  const ns = document.getElementById('wdNs_' + q);
+  if (ns) ns.checked = false;
+  const d = _acctView.draft; if (d) (d.wdOpen = d.wdOpen || {})[q] = true;
+  onAcctFormInput();
+}
+function addWdRow() {
+  _syncAcctFormFromDOM();
+  const d = _acctView.draft; if (!d) return;
+  d.riskRaw.wdList = (d.riskRaw.wdList || []).concat([{ minRaw: '', maxRaw: '' }]);
+  (d.wdOpen = d.wdOpen || {}).list = true;
+  _refreshWdBlock(d);
+  const ins = document.querySelectorAll('[data-wdl="' + (d.riskRaw.wdList.length - 1) + '"]');
+  if (ins[0]) ins[0].focus();
+  onAcctFormInput();
+}
+function removeWdRow(i) {
+  _syncAcctFormFromDOM();
+  const d = _acctView.draft; if (!d || (d.riskRaw.wdList || []).length < 2) return;
+  d.riskRaw.wdList.splice(i, 1);
+  _refreshWdBlock(d);
   onAcctFormInput();
 }
 function _riskField(id, label, val, hint) {
@@ -9353,9 +9498,8 @@ function _ddGuideHTML(d) {
     item('Max Drawdown / Max Loss Limit:', 'drawdown máximo. La distancia hasta el piso: si el balance lo toca, perdés la cuenta.') +
     item('Profit Target:', 'objetivo de ganancia (en el journal, el balance objetivo de cada etapa).') +
     item('Consistency:', 'consistencia. Tu mejor día no puede superar cierto % de la ganancia total.') +
-    item('Max Contracts:', 'contratos máximos abiertos a la vez (minis / micros).') +
-    item('Max Accounts:', 'cuántas cuentas de esa firma podés tener al mismo tiempo.') +
     item('Payout / Withdrawal:', 'retiro de ganancias (en el journal, "Registrar retiro").') +
+    item('Payout rules (min / max payout, number of payouts, minimum balance o buffer):', 'reglas de retiro: mínimo y máximo de cada retiro, cuántos retiros permite y la ganancia o colchón que piden. Están en la página de retiros de la firma.') +
     item('PA (Performance Account):', 'cuenta fondeada que conseguís después de pasar una evaluación. En el journal es una etiqueta: sale en el nombre (ej. "PA 50k") y no cambia ningún cálculo.') +
     item('Directa (Instant / Direct Funded):', 'cuenta fondeada sin evaluación. En el journal también es solo una etiqueta.');
 }
@@ -9366,7 +9510,7 @@ function _ddGuideHTML(d) {
    Si una firma cambia sus reglas, actualizar acá con la nueva fuente y fecha.
    Campos: category (PA/Directa, solo si la página lo deja claro), ddMode, ddType,
    lockExtra (traba = inicial + extra), drawdownBySize / dailyLossBySize ({tamaño: USD}),
-   consistency (%), maxMinis / maxMicros / maxAccounts, cutoff (hora de corte), notes.
+   consistency (%), cutoff (hora de corte), notes. (Contratos y cuentas máximas ya no se usan.)
 ══════════════════════════════════════════════════════════════ */
 const FIRM_PRESETS = {
   toponefutures: {
@@ -9398,12 +9542,11 @@ const FIRM_PRESETS = {
       //   https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit
       //   https://help.topstep.com/en/articles/8284215-express-funded-account-parameters
       //   https://help.topstep.com/en/articles/10490293-daily-loss-limit-in-the-trading-combine-and-express-funded-account
-      // MLL trailing por balance de cierre; se traba en el balance inicial (extra 0). Hasta 5 XFA activas.
+      // MLL trailing por balance de cierre; se traba en el balance inicial (extra 0).
       // El límite diario es opcional (se elige al comprar) y los contratos dependen del Scaling Plan → no se completan.
       // La consistencia depende del camino de retiro elegido (Standard sin %, Consistency 40%) → no se completa.
       ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 0,
       drawdownBySize: { 50000: 2000, 100000: 3000, 150000: 4500 },
-      maxAccounts: 5,
       cutoff: 'el día va de 5:00 pm a 3:10 pm hora de Chicago (CT)',
       source: 'https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit',
       notes: ['Topstep: después del primer retiro el MLL pasa a $0 (queda trabado en el balance inicial).',
@@ -9435,8 +9578,12 @@ const FIRM_PRESETS = {
 const PRESET_VERIFIED_ON = '22/12/2026';
 /* Campos que un preset puede completar → id del input */
 const FIRM_FIELD_IDS = { ddMode: 'rkDdMode', ddType: 'rkDdType', lockExtra: 'rkLockExtra', drawdown: 'rkDrawdown',
-  dailyLossLimit: 'rkDailyLoss', consistency: 'rkConsistency', maxMinis: 'rkMaxMinis', maxMicros: 'rkMaxMicros', maxAccounts: 'rkMaxAccounts' };
-const FIRM_FIELD_DEFAULTS = { ddMode: 'eod', ddType: 'trailing_lock' };   // al volver a "Otra": lo demás queda vacío
+  dailyLossLimit: 'rkDailyLoss', consistency: 'rkConsistency' };
+// Sin firma ("Otra / no sé"): tipo de drawdown automático = trailing con traba +100 (marcado Auto y en la lista
+// "Revisá en la web de la firma"). Lo demás queda vacío.
+const FIRM_FIELD_DEFAULTS = { ddMode: 'eod', ddType: 'trailing_lock', lockExtra: '100' };
+const DEFAULT_AUTO_KEYS = ['ddType', 'lockExtra'];
+function _rawOf(d, k) { return d.riskRaw[k] == null ? '' : String(d.riskRaw[k]); }
 
 function firmProgram(d) {
   const f = FIRM_PRESETS[d.firm];
@@ -9456,7 +9603,6 @@ function _presetValues(d) {
   if (p.drawdownBySize) v.drawdown = bySize(p.drawdownBySize);
   if (p.dailyLossBySize) v.dailyLossLimit = bySize(p.dailyLossBySize);
   if (p.consistency) v.consistency = String(p.consistency);
-  ['maxMinis', 'maxMicros', 'maxAccounts'].forEach(k => { if (p[k]) v[k] = String(p[k]); });
   return v;
 }
 /* Completa lo que dice el preset, salvo lo que el usuario editó a mano (manda lo suyo). */
@@ -9484,16 +9630,22 @@ function applyFirmPreset(d) {
   return changed;
 }
 function _writeFirmFieldsToDOM(d) {
-  Object.keys(FIRM_FIELD_IDS).forEach(k => { const el = document.getElementById(FIRM_FIELD_IDS[k]); if (el && el.value !== d.riskRaw[k]) el.value = d.riskRaw[k] || (FIRM_FIELD_DEFAULTS[k] || ''); });
+  Object.keys(FIRM_FIELD_IDS).forEach(k => { const el = document.getElementById(FIRM_FIELD_IDS[k]); if (el && el.value !== _rawOf(d, k)) el.value = _rawOf(d, k); });
   document.querySelectorAll('.acct-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === d.category));
+}
+/* Vuelve lo automático a los valores por defecto (sin firma: tipo de drawdown trailing con traba +100, Auto) */
+function _clearAutoFields(d) {
+  (d.autoKeys || []).forEach(k => { if (k !== 'category') d.riskRaw[k] = FIRM_FIELD_DEFAULTS[k] || ''; });
+  const manual = new Set(d.manualKeys || []);
+  d.autoKeys = DEFAULT_AUTO_KEYS.filter(k => !manual.has(k));
+  d.autoKeys.forEach(k => { d.riskRaw[k] = FIRM_FIELD_DEFAULTS[k]; });
 }
 /* Elegir firma / programa */
 function setAcctFirm(firm) {
   _syncAcctFormFromDOM();
   const d = _acctView.draft;
   // Lo que había completado el preset anterior se limpia (lo escrito a mano queda)
-  (d.autoKeys || []).forEach(k => { if (k !== 'category') d.riskRaw[k] = FIRM_FIELD_DEFAULTS[k] || ''; });
-  d.autoKeys = [];
+  _clearAutoFields(d);
   d.firm = FIRM_PRESETS[firm] ? firm : '';
   const f = FIRM_PRESETS[d.firm];
   d.program = f ? ((f.programs.find(p => p.category === d.category) || f.programs[0]).id) : '';
@@ -9504,8 +9656,7 @@ function setAcctFirm(firm) {
 function setAcctProgram(id) {
   _syncAcctFormFromDOM();
   const d = _acctView.draft;
-  (d.autoKeys || []).forEach(k => { if (k !== 'category') d.riskRaw[k] = FIRM_FIELD_DEFAULTS[k] || ''; });
-  d.autoKeys = [];
+  _clearAutoFields(d);
   d.program = id;
   applyFirmPreset(d);
   _autoFillDraft(d);
@@ -9549,73 +9700,59 @@ function _firmField(id, label, en, val, hint) {
 function _acctFormHTML() {
   const d = _acctView.draft;
   const rr = d.riskRaw;
-  let h = '<div class="cfg-section-title">Tipo de cuenta' + _autoTag('category') + '</div>' +
+  const st = withdrawStrategy();
+  const sub = t => ' <span class="acct-opt" style="text-transform:none;letter-spacing:0">' + t + '</span>';
+  let h =
+    // ── A. De la ficha de compra: lo único que hay que copiar para arrancar
+    '<div class="cfg-section-title">De la ficha de compra</div>' +
+    '<div class="cfg-hint">Copiá estos datos de la ficha de la cuenta que compraste (o vas a comprar). El journal calcula todo lo demás. En gris, el nombre en inglés como aparece en la ficha.</div>' +
+    _firmSelectorHTML(d) +
+    '<div class="cfg-row" style="margin-top:10px"><span class="cfg-label">Tipo de cuenta' + _autoTag('category') + '</span>' +
     '<div class="share-perm-toggle">' +
       ['PA', 'Directa'].map(c => '<button type="button" class="share-perm-btn acct-cat-btn' + (d.category === c ? ' active' : '') + '" data-cat="' + c + '" onclick="setAcctCategory(\'' + c + '\')">' + c + '</button>').join('') +
-    '</div>' +
-    '<div class="cfg-row" style="margin-top:12px"><label class="cfg-label" for="acctSize">Tamaño de la cuenta</label>' +
+    '</div></div>' +
+    '<div class="cfg-row"><label class="cfg-label" for="acctSize">Tamaño de la cuenta</label>' +
       '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide" id="acctSize" type="text" inputmode="numeric" autocomplete="off" placeholder="50000" value="' + escapeHtml(d.sizeRaw) + '" oninput="onAcctFormInput()"><span class="cfg-unit">USD</span></div></div>' +
     '<div class="cfg-row"><label class="cfg-label" for="acctNick">Apodo <span class="acct-opt">(opcional)</span></label>' +
       '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide acct-input-text" id="acctNick" type="text" maxlength="40" autocomplete="off" placeholder="Ej: Apex #2" value="' + escapeHtml(d.nickname) + '" oninput="onAcctFormInput()"><span class="cfg-unit" style="visibility:hidden">USD</span></div></div>' +
     '<div class="cfg-row"><label class="cfg-label" for="acctStart">Fecha de inicio</label>' +
       '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide acct-input-text" id="acctStart" type="date" value="' + escapeHtml(d.startDate) + '" oninput="onAcctFormInput()"><span class="cfg-unit" style="visibility:hidden">USD</span></div></div>' +
     '<div class="cfg-rr" id="acctPreview"></div>' +
-
-    '<div class="cfg-section-title" style="margin-top:16px">Reglas de la firma <span class="acct-opt" style="text-transform:none;letter-spacing:0">(copiá la ficha)</span></div>' +
-    '<div class="cfg-hint">Copiá estos datos de la ficha de la firma y el journal arma el resto solo. Todo opcional salvo el drawdown; en gris, el nombre en inglés como aparece en la ficha.</div>' +
-    _firmSelectorHTML(d) +
-    '<div class="acct-risk-grid">' +
+    '<div class="acct-risk-grid" style="margin-top:10px">' +
       _firmField('rkDailyLoss', 'Límite de pérdida diaria', 'Daily Loss Limit', rr.dailyLossLimit, 'USD · vacío = sin límite') +
-      _firmField('rkDrawdown', 'Drawdown máximo', 'Trailing max drawdown', rr.drawdown, 'USD') +
+      _firmField('rkDrawdown', 'Drawdown máximo', 'Max drawdown', rr.drawdown, 'USD · obligatorio') +
       '<label class="acct-risk-field"><span>Modo del drawdown <i class="acct-en">Drawdown mode</i>' + _ddGuideBtn() + _autoTag('ddMode') + '</span><select class="cfg-input" id="rkDdMode" onchange="onAcctFormInput()">' +
-        Object.keys(DD_MODE_NAMES)
-          .map(k => '<option value="' + k + '"' + (rr.ddMode === k ? ' selected' : '') + '>' + ddModeName(k) + '</option>').join('') +
+        Object.keys(DD_MODE_NAMES).map(k => '<option value="' + k + '"' + (rr.ddMode === k ? ' selected' : '') + '>' + ddModeName(k) + '</option>').join('') +
       '</select></label>' +
-      '<label class="acct-risk-field"><span>Tipo de drawdown <i class="acct-en">Drawdown type</i>' + _ddGuideBtn() + _autoTag('ddType') + '</span><select class="cfg-input" id="rkDdType" onchange="onAcctFormInput()">' +
-        Object.keys(DD_TYPE_NAMES)
-          .map(k => '<option value="' + k + '"' + (rr.ddType === k ? ' selected' : '') + '>' + ddTypeName(k) + '</option>').join('') +
-      '</select></label>' +
+      _firmField('rkConsistency', 'Consistencia', 'Consistency', rr.consistency, '% · vacío = sin regla') +
       '<div class="dd-guide' + (d.guideOpen ? ' open' : '') + '" id="ddGuide">' + (d.guideOpen ? _ddGuideHTML(d) : '') + '</div>' +
+    '</div>' +
+
+    // ── B. De la página de retiros de la firma: cada pregunta con "Todavía no lo sé"
+    '<div class="cfg-section-title" style="margin-top:16px">De la página de retiros de la firma' + sub('(podés dejarlo para cuando compres la cuenta)') + '</div>' +
+    '<div class="cfg-hint">Está en la página de retiros (Payouts) de la firma, no en la ficha de precios. Lo que no sepas queda "Pendiente" y el plan se arma con lo que haya.</div>' +
+    '<div id="acctWdBox">' + _wdBlockHTML(d) + '</div>' +
+    '<div class="acct-rules-preview" id="acctRulesPreview"></div>' +
+
+    // ── Avanzado (opcional): todo lo automático. Cerrado por defecto.
+    '<details class="acct-adv" id="acctAdv"' + (d.advOpen ? ' open' : '') + ' ontoggle="if (_acctView.draft) _acctView.draft.advOpen = this.open">' +
+    '<summary>Avanzado <span class="acct-opt">(opcional)</span><em>Tipo de drawdown y traba, ganancia máxima por día manual, RR, colchón al retirar, SL permitidos, etapas y escalera. Si no lo tocás, se usan los valores automáticos.</em></summary>' +
+    '<div class="acct-risk-grid" style="margin-top:10px">' +
+      '<label class="acct-risk-field"><span>Tipo de drawdown <i class="acct-en">Drawdown type</i>' + _ddGuideBtn() + _autoTag('ddType') + '</span><select class="cfg-input" id="rkDdType" onchange="onAcctFormInput()">' +
+        Object.keys(DD_TYPE_NAMES).map(k => '<option value="' + k + '"' + (rr.ddType === k ? ' selected' : '') + '>' + ddTypeName(k) + '</option>').join('') +
+      '</select></label>' +
       '<label class="acct-risk-field" id="rkLockWrap"' + (rr.ddType === 'trailing_lock' ? '' : ' style="display:none"') + '><span>Traba: balance inicial + <i class="acct-en">Lock (+ extra)</i>' + _autoTag('lockExtra') + '</span>' +
         '<input class="cfg-input" id="rkLockExtra" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + escapeHtml(rr.lockExtra || '') + '" oninput="onAcctFormInput()">' +
         '<em>USD · 0 = se traba en el balance inicial</em></label>' +
       '<div class="dd-dep-note" id="rkDdNote"></div>' +
-      '<label class="acct-risk-field"><span>Contratos máximos <i class="acct-en">Max contracts</i>' + _autoTag('maxMinis') + '</span><span class="acct-pair">' +
-        '<input class="cfg-input" id="rkMaxMinis" type="text" inputmode="numeric" placeholder="minis" value="' + escapeHtml(rr.maxMinis) + '" oninput="onAcctFormInput()">' +
-        '<input class="cfg-input" id="rkMaxMicros" type="text" inputmode="numeric" placeholder="micros" value="' + escapeHtml(rr.maxMicros) + '" oninput="onAcctFormInput()"></span>' +
-        '<em>minis / micros · informativo</em></label>' +
-      _firmField('rkConsistency', 'Consistencia', 'Consistency', rr.consistency, '% · vacío = sin regla') +
-      _firmField('rkMaxAccounts', 'Cuentas máximas', 'Max accounts', rr.maxAccounts, 'informativo') +
+      '<label class="acct-risk-field"><span>Ganancia máxima por día <i class="acct-en">manual</i></span>' +
+        '<input class="cfg-input" id="acctMaxDaily" type="text" inputmode="numeric" autocomplete="off" placeholder="' + (String(rr.consistency || '').trim() ? 'Por consistencia' : 'Sin límite') + '" value="' + escapeHtml(d.maxRaw || '') + '" oninput="onAcctFormInput()">' +
+        '<em>USD · vacío = sale de la consistencia</em></label>' +
+      _riskField('rkRR', 'RR (TP = RR × SL)', rr.rr, 'por defecto ' + fmtNum(st.rr)) +
+      _riskField('rkPlanCushion', 'Colchón a dejar al retirar', rr.planCushion, d.cushionAuto ? 'automático: ' + MIN_SL_BACKUP + ' SL de ' + st.slMin.toLocaleString('es-AR') : 'mi plan') +
     '</div>' +
-    // ── Requisitos de retiro (página de pagos de la firma). Cada uno con "Todavía no lo sé".
-    '<div class="cfg-section-title" style="margin-top:16px">Para retirar <span class="acct-opt" style="text-transform:none;letter-spacing:0">(página de pagos de la firma)</span></div>' +
-    '<div class="cfg-hint">Si todavía no compraste la cuenta, marcá "Todavía no lo sé": se guarda igual, queda como pendiente y el plan usa solo tu regla de colchón.</div>' +
-    '<div class="acct-wd-q">' +
-      _wdQuestion('rkFirmMinProfit', '¿Cuánta ganancia mínima hay que tener para poder retirar?', rr.firmMinProfit, 'USD') +
-      _wdQuestion('rkFirmMin', '¿Cuál es el retiro mínimo?', rr.firmMin, 'USD') +
-      _wdQuestion('rkFirmMinDays', '¿Cuántos días operados exige la firma para retirar?', rr.firmMinDays, 'días · informativo') +
-    '</div>' +
-    '<div class="acct-rules-preview" id="acctRulesPreview"></div>' +
-
-    // ── Avanzado (opcional): todo lo que no sale de la ficha. Cerrado por defecto.
-    '<details class="acct-adv" id="acctAdv"' + (d.advOpen ? ' open' : '') + ' ontoggle="if (_acctView.draft) _acctView.draft.advOpen = this.open">' +
-    '<summary>Avanzado <span class="acct-opt">(opcional)</span><em>SL permitidos, RR, colchón, retiros, etapas, escalera y ganancia máxima manual. Si no lo tocás, se usan los valores automáticos.</em></summary>' +
-    '<div class="cfg-row" style="margin-top:10px"><label class="cfg-label" for="acctMaxDaily">Ganancia máxima por día <span class="acct-opt">(manual, opcional)</span></label>' +
-      '<div class="cfg-input-wrap"><span class="cfg-sign" style="color:var(--green)">+</span><input class="cfg-input acct-input-wide" id="acctMaxDaily" type="text" inputmode="numeric" autocomplete="off" placeholder="' + (String(rr.consistency || '').trim() ? 'Por consistencia' : 'Sin límite') + '" value="' + escapeHtml(d.maxRaw || '') + '" oninput="onAcctFormInput()"><span class="cfg-unit">USD</span></div></div>' +
-    '<div class="cfg-section-title" style="margin-top:12px">Reglas de riesgo de la cuenta</div>' +
-    '<div class="acct-risk-grid">' +
-      _riskField('rkRR', 'RR (TP = RR × SL)', rr.rr, 'por defecto 2') +
-      _riskField('rkPlanCushion', 'Colchón a dejar al retirar', rr.planCushion, d.cushionAuto ? 'automático: ' + MIN_SL_BACKUP + ' SL de tu SL mínimo para retirar (' + withdrawStrategy().slMin.toLocaleString('es-AR') + ')' : 'mi plan') +
-    '</div>' +
-    '<div class="cfg-section-title" style="margin-top:12px">Retiros que habilita la firma</div>' +
-    '<div class="acct-risk-warn acct-wd-note">Los requisitos de retiro están en la página de pagos de la firma (no en la ficha de precios). Si no los cambiás, quedan estos valores de ejemplo.</div>' +
-    '<div class="acct-risk-grid">' +
-      _riskField('rkFirmMinCushion', 'Colchón mínimo que queda', rr.firmMinCushion, '') +
-      _riskField('rkFirmMax', 'Retiro máximo', rr.firmMax, '') +
-    '</div>' +
-
     '<div class="cfg-section-title" style="margin-top:16px">Etapas, objetivos y escalera de SL</div>' +
-    '<div class="cfg-hint">El objetivo y los escalones se cargan en <b>balance de cuenta</b> (tamaño + ganancia). El SL a usar es el del escalón según tu balance, sin pasar el SL máximo de la etapa; el TP es RR × SL. ' +
+    '<div class="cfg-hint">El objetivo y los escalones se cargan en <b>balance de cuenta</b> (tamaño + ganancia). Si la escalera está vacía, el SL lo elige el plan entre los SL permitidos; el TP es RR × SL. ' +
       'Se marca en amarillo si un escalón deja menos de ' + MIN_SL_BACKUP + ' SL de respaldo en el colchón.</div>' +
     '<div id="acctStagesBox">' + _acctStagesHTML(d) + '</div>' +
     '</details>' +
@@ -9673,19 +9810,27 @@ function _syncAcctFormFromDOM() {
   if (g('acctStart')) d.startDate = g('acctStart').value;
   if (g('acctMaxDaily')) d.maxRaw = g('acctMaxDaily').value;
   const rk = { rkDrawdown:'drawdown', rkDdType:'ddType', rkRR:'rr', rkPlanCushion:'planCushion',
-               rkFirmMinProfit:'firmMinProfit', rkFirmMinCushion:'firmMinCushion', rkFirmMin:'firmMin', rkFirmMax:'firmMax', rkFirmMinDays:'firmMinDays',
-               rkDdMode:'ddMode', rkDailyLoss:'dailyLossLimit', rkConsistency:'consistency',
-               rkMaxMinis:'maxMinis', rkMaxMicros:'maxMicros', rkMaxAccounts:'maxAccounts', rkLockExtra:'lockExtra' };
+               rkFirmMinProfit:'firmMinProfit', rkFirmMinCushion:'firmMinCushion', rkWdCount:'wdCount',
+               rkDdMode:'ddMode', rkDailyLoss:'dailyLossLimit', rkConsistency:'consistency', rkLockExtra:'lockExtra' };
   // Colchón del plan: si lo escribís a mano deja de ser automático
   if (g('rkPlanCushion') && d.cushionAuto && g('rkPlanCushion').value !== d.riskRaw.planCushion) d.cushionAuto = false;
   // Campo de la ficha editado a mano: pierde la etiqueta "Auto" y manda lo escrito
   Object.keys(FIRM_FIELD_IDS).forEach(k => {
     const el = g(FIRM_FIELD_IDS[k]);
-    if (!el || el.value === (d.riskRaw[k] || (FIRM_FIELD_DEFAULTS[k] || ''))) return;
+    if (!el || el.value === _rawOf(d, k)) return;
     d.autoKeys = (d.autoKeys || []).filter(x => x !== k);
     if (!(d.manualKeys || []).includes(k)) (d.manualKeys = d.manualKeys || []).push(k);
   });
   Object.keys(rk).forEach(id => { if (g(id)) d.riskRaw[rk[id]] = g(id).value; });
+  // Retiros de la firma (lista "Retiro 1, Retiro 2…"); el primero también va a firmMin / firmMax
+  const wdl = document.querySelectorAll('#acctWdList [data-wdl]');
+  if (wdl.length) {
+    const list = [];
+    wdl.forEach(el => { const i = +el.dataset.wdl; list[i] = list[i] || { minRaw: '', maxRaw: '' }; list[i][el.dataset.f] = el.value; });
+    d.riskRaw.wdList = list.filter(Boolean);
+  }
+  const w0 = (d.riskRaw.wdList || [])[0] || {};
+  d.riskRaw.firmMin = w0.minRaw || ''; d.riskRaw.firmMax = w0.maxRaw || '';
   // Editar una etapa: esa etapa deja de ser "sugerida" y el plan deja de recalcularse solo
   const touched = s => { s.suggested = false; d.stagesAuto = false; };
   const each = (cls, field, allowLocked) => document.querySelectorAll(cls).forEach(el => {
@@ -9724,7 +9869,7 @@ function _updateAcctPreview() {
   const auto = new Set(d.autoKeys || []);
   document.querySelectorAll('.auto-tag').forEach(t => {
     const k = t.dataset.auto;
-    t.style.display = auto.has(k) || (k === 'maxMinis' && auto.has('maxMicros')) ? '' : 'none';
+    t.style.display = auto.has(k) ? '' : 'none';
   });
   const fs = document.getElementById('acctFirmSrc');
   if (fs) fs.innerHTML = _firmSourceHTML(d);
@@ -9783,11 +9928,13 @@ function _ddDepNoteHTML(d) {
 function _firmChecklistItems(d) {
   const rr = d.riskRaw, p = firmProgram(d);
   const items = [];
-  if (rr.ddType === 'trailing_lock') items.push(['lock', 'Confirmá el extra de la traba (muchas firmas usan +100) y a qué balance se dispara.']);
+  // Sin preset de la firma, el tipo de drawdown lo puso el journal: hay que confirmarlo
+  if (!p && (d.autoKeys || []).includes('ddType')) items.push(['ddtype', 'El tipo de drawdown se puso solo (<b>' + ddTypeName(rr.ddType) + (rr.ddType === 'trailing_lock' && String(rr.lockExtra || '').trim() ? ' +' + escapeHtml(rr.lockExtra) : '') + '</b>): confirmá en la web de la firma el tipo y, si se traba, el extra y a qué balance se dispara. Si es otro, cambialo en Avanzado.']);
+  else if (rr.ddType === 'trailing_lock') items.push(['lock', 'Confirmá el extra de la traba (muchas firmas usan +100) y a qué balance se dispara.']);
   if (String(rr.dailyLossLimit || '').trim()) items.push(['dll', 'Confirmá si cerrar el día en el límite solo pausa hasta mañana o cierra la cuenta.']);
   if (String(rr.consistency || '').trim()) items.push(['consistency', 'Confirmá si el % se calcula sobre la ganancia total o desde el último retiro, y si aplica en cada retiro.']);
   if (rr.ddMode !== 'intraday') items.push(['eod', 'Confirmá la hora de corte del día de la firma.' + (p && p.cutoff ? ' <span class="acct-opt">(según su ayuda: ' + escapeHtml(p.cutoff) + ')</span>' : '')]);
-  items.push(['payouts', 'Los requisitos de retiro (días mínimos, ganancia mínima) están en la página de pagos de la firma.']);
+  items.push(['payouts', 'Los requisitos de retiro (ganancia o colchón mínimo, cantidad de retiros, mínimo y máximo de cada uno) están en la página de retiros de la firma.']);
   return items;
 }
 function _firmChecklistHTML(d) {
@@ -9809,22 +9956,20 @@ function toggleFirmCheck(k, on) {
 function _rulesPreviewHTML(d) {
   return _rulesPreviewBody(d) + _firmChecklistHTML(d);
 }
-/* Tarjeta "Así queda con estas reglas": mismo cálculo que el panel de riesgo,
+/* Vista previa en vivo: la misma tarjeta "Plan de esta cuenta" que en Gestionar cuenta,
    con el balance de hoy (cuenta existente) o el tamaño (cuenta nueva). */
 function _rulesPreviewBody(d) {
   const n = v => Number(v).toLocaleString('es-AR');
-  const title = '<div class="acct-rules-preview-title">Así queda con estas reglas</div>';
+  const title = '<div class="acct-rules-preview-title">Plan de esta cuenta <span class="acct-opt">(vista previa)</span></div>';
   const size = parseAccountSize(d.sizeRaw);
   if (!size.ok) return title + '<div class="acct-stage-sub">Falta el tamaño de la cuenta.</div>';
+  if (!String(d.riskRaw.drawdown || '').trim()) return title + '<div class="acct-stage-sub">Falta el drawdown máximo (está en la ficha de compra).</div>';
   const riskP = _parseRiskRaw(d.riskRaw);
   if (!riskP.ok) return title + '<div class="acct-stage-sub">Revisá: ' + escapeHtml(riskP.msg) + '</div>';
   const risk = riskP.value;
   const idx = d.stages.findIndex(s => s.status !== 'completed');
-  const s = d.stages[idx >= 0 ? idx : d.stages.length - 1];
-  if (!s) return title + '<div class="acct-stage-sub">Falta al menos una etapa.</div>';
-  const missing = [];
+  const s = d.stages[idx >= 0 ? idx : d.stages.length - 1] || { allowedRaw: d.allowedDefaultRaw, ladderRaw: [] };
   const target = s.status === 'completed' ? { ok: true, value: s.target } : parseConfigAmount(s.targetRaw);
-  if (!target.ok || target.value <= size.value) missing.push('el balance objetivo de la etapa');
   const maxSl = parseConfigAmount(s.maxSlRaw);
   const allowed = String(s.allowedRaw || '').split(/[,;\s\/]+/).filter(Boolean).map(parseConfigAmount).filter(p => p.ok).map(p => p.value);
   const ladder = (s.ladderRaw || []).map(st => ({ f: parseConfigAmount(st.fromRaw), s: parseConfigAmount(st.slRaw) }))
@@ -9832,33 +9977,18 @@ function _rulesPreviewBody(d) {
   const stage = { target: target.ok && target.value > size.value ? target.value : null, maxSl: maxSl.ok ? maxSl.value : null,
     ladder, allowedSl: allowed.length ? allowed : DEFAULT_ALLOWED_SL };
   const existing = d.id ? _fondeoAccounts.find(a => a.id === d.id) : null;
-  const ser = existing && existing.size === size.value ? accountSeries(existing) : { balance: size.value, peak: size.value };
-  const rs = computeRiskState({ size: size.value, balance: ser.balance, peak: ser.peak, risk, stage });
+  const same = existing && existing.size === size.value;
+  const ser = same ? accountSeries(existing) : { balance: size.value, peak: size.value };
+  const cycle = same ? accountCycle(existing) : { index: 0, start: size.value };
+  const rs = computeRiskState({ size: size.value, balance: ser.balance, peak: ser.peak, risk, stage, cycle });
   const manualMax = parseConfigAmount(d.maxRaw);
-  if (rs.sl == null) missing.push('los SL permitidos o la escalera');
-  // Mismo "Plan de esta cuenta" que se ve en Gestionar cuenta (+ el piso del drawdown)
-  const parts = planPartsFor(rs, stage, manualMax.ok ? manualMax.value : null);
-  if (rs.sl != null && rs.slSource === 'ladder') parts[0] += ' <span class="acct-opt">(escalera manual)</span>';
-  parts.push('Piso del drawdown <b>' + n(rs.threshold) + '</b>');
-  const stagesLine = d.stages.map((st, i) => {
-    const t = st.status === 'completed' ? { ok: true, value: st.target } : parseConfigAmount(st.targetRaw);
-    return (i + 1) + '. ' + escapeHtml(st.name || 'Sin nombre') + ' → <b>' + (t.ok ? n(t.value) : '—') + '</b>' + (st.suggested && st.status !== 'completed' ? ' <span class="acct-suggested-tag">Sugerida (editable)</span>' : '');
-  }).join(' · ');
-  let h = title + '<div class="acct-rules-preview-line">' + parts.join(' · ') + '.</div>' +
-    '<div class="acct-rules-preview-line">Etapas: ' + stagesLine + '</div>' +
-    '<div class="acct-rules-preview-line">Tipo <b>' + ddTypeName(risk.ddType) + '</b> · Modo <b>' + ddModeName(risk.ddMode) + '</b>' +
+  let h = title;
+  if (same) h += '<div class="acct-stage-sub">Con tu balance de hoy: ' + n(ser.balance) + '.</div>';
+  h += planCardBodyHTML(rs, manualMax.ok ? manualMax.value : null);
+  h += '<div class="acct-plan-line acct-plan-why" style="margin-top:6px">Drawdown: <b>' + ddTypeName(risk.ddType) + '</b> · <b>' + ddModeName(risk.ddMode) + '</b> · piso hoy <b>' + n(rs.threshold) + '</b>' +
     (risk.ddType === 'trailing_lock'
-      ? ' · se traba cuando el balance de cierre llega a <b>' + n(size.value + risk.drawdown + lockExtraOf(risk)) + '</b> · piso trabado <b>' + n(size.value + lockExtraOf(risk)) + '</b>' + (rs.locked ? ' (ya trabado)' : '')
-      : '') + '</div>';
-  if (existing) h += '<div class="acct-stage-sub">Con tu balance de hoy: ' + n(ser.balance) + '.</div>';
-  if (missing.length) h += '<div class="acct-stage-sub">Falta: ' + missing.join(', ') + '.</div>';
-  const rl = retiroLineHTML(rs);
-  if (rl) h += '<div class="acct-rules-preview-line">' + rl + '</div>';
-  if (rs.lowBackup) h += '<div class="acct-risk-warn">Con SL ' + n(rs.sl) + ' quedan ' + fmtCount(rs.slBackup) + ' SL de respaldo: no llegás a ' + MIN_SL_BACKUP + '.</div>';
-  if (!manualMax.ok && rs.consistency && stage.target && rs.consistency.tpOver) h += '<div class="acct-risk-warn">' + _consTpWarnText(rs) + '</div>';
-  const tw = _planTpWarnText(rs);
-  if (tw) h += '<div class="acct-risk-warn">' + tw + '</div>';
-  h += pendingHTML(rs, true);
+      ? ' · se traba cuando el balance de cierre llega a <b>' + n(size.value + risk.drawdown + lockExtraOf(risk)) + '</b> (piso trabado <b>' + n(size.value + lockExtraOf(risk)) + '</b>' + (rs.locked ? ', ya trabado' : '') + ')'
+      : '') + '.</div>';
   if (rs.intraday) h += '<div class="acct-stage-sub">' + INTRADAY_NOTE + '</div>';
   return h;
 }
@@ -9941,7 +10071,7 @@ function _parseRiskRaw(rr) {
   const out = {};
   // nullable: vacío = "Todavía no lo sé" → null (pendiente; el plan usa solo la regla de colchón)
   const ints = [['drawdown', 'El drawdown', false], ['planCushion', 'El colchón a dejar al retirar', true], ['firmMinProfit', 'La ganancia mínima para retirar', true, true],
-                ['firmMinCushion', 'El colchón mínimo de la firma', true], ['firmMin', 'El retiro mínimo', true, true], ['firmMax', 'El retiro máximo', false]];
+                ['firmMinCushion', 'El colchón mínimo de la firma', true, true], ['firmMin', 'El retiro 1 mínimo', true, true], ['firmMax', 'El retiro 1 máximo', false, true]];
   for (const [k, label, zeroOk, nullable] of ints) {
     if (nullable && String(rr[k] == null ? '' : rr[k]).trim() === '') { out[k] = null; continue; }
     const p = zeroOk ? _parseNonNegInt(rr[k]) : parseConfigAmount(rr[k]);
@@ -9954,7 +10084,8 @@ function _parseRiskRaw(rr) {
   if (!['trailing_lock', 'trailing', 'static'].includes(rr.ddType)) return { ok:false, msg:'Elegí el tipo de drawdown.' };
   out.ddType = rr.ddType;
   out.ddMode = rr.ddMode === 'intraday' ? 'intraday' : 'eod';
-  // Reglas de la firma opcionales: vacías no se guardan (comportamiento de siempre)
+  // Reglas de la firma opcionales: vacías no se guardan. Contratos y cuentas máximas ya no se preguntan:
+  // solo se conservan (sin mostrarlos) si una cuenta vieja los tenía guardados.
   const optInts = [['dailyLossLimit', 'El límite de pérdida diaria'], ['maxMinis', 'Los contratos máximos (minis)'],
                    ['maxMicros', 'Los contratos máximos (micros)'], ['maxAccounts', 'Las cuentas máximas']];
   for (const [k, label] of optInts) {
@@ -9979,7 +10110,30 @@ function _parseRiskRaw(rr) {
       out.lockExtra = p.value;
     }
   }
-  if (out.firmMin != null && out.firmMin > out.firmMax) return { ok:false, msg:'El retiro mínimo no puede ser mayor al máximo.' };
+  if (out.firmMin != null && out.firmMax != null && out.firmMin > out.firmMax) return { ok:false, msg:'El retiro 1 mínimo no puede ser mayor al máximo.' };
+  // Cantidad de retiros que permite la firma: se guarda solo si se cargó
+  if (String(rr.wdCount == null ? '' : rr.wdCount).trim() !== '') {
+    const p = parseConfigAmount(rr.wdCount);
+    if (!p.ok) return { ok:false, msg:'La cantidad de retiros ' + p.msg + '.' };
+    out.wdCount = p.value;
+  }
+  // Retiros escalonados (Retiro 2, 3…): la lista se guarda solo si hay más de un retiro cargado
+  const rows = [];
+  const list = rr.wdList || [];
+  for (let i = 0; i < list.length; i++) {
+    const w = list[i] || {};
+    if (!String(w.minRaw || '').trim() && !String(w.maxRaw || '').trim()) continue;
+    const row = {};
+    for (const [f, k, lab] of [['minRaw', 'min', 'mínimo'], ['maxRaw', 'max', 'máximo']]) {
+      if (!String(w[f] || '').trim()) { row[k] = null; continue; }
+      const p = f === 'minRaw' ? _parseNonNegInt(w[f]) : parseConfigAmount(w[f]);
+      if (!p.ok) return { ok:false, msg:'El retiro ' + (i + 1) + ' ' + lab + ' ' + p.msg + '.' };
+      row[k] = p.value;
+    }
+    if (row.min != null && row.max != null && row.min > row.max) return { ok:false, msg:'El retiro ' + (i + 1) + ' mínimo no puede ser mayor al máximo.' };
+    rows.push(row);
+  }
+  if (rows.length > 1) out.withdrawPlan = rows;
   // Días operados para retirar (informativo): se guarda solo si se cargó
   if (String(rr.firmMinDays == null ? '' : rr.firmMinDays).trim() !== '') {
     const p = _parseNonNegInt(rr.firmMinDays);
@@ -10087,8 +10241,9 @@ function _validateAccountDraft(d) {
   if (FIRM_PRESETS[d.firm]) {
     risk.firm = d.firm;
     if (d.program) risk.program = d.program;
-    if ((d.autoKeys || []).length) risk.autoKeys = d.autoKeys.slice();
   }
+  // Campos "Auto · confirmá con tu ficha" (de la firma o, sin firma, el tipo de drawdown por defecto)
+  if ((d.autoKeys || []).length) risk.autoKeys = d.autoKeys.slice();
   const checks = Object.keys(d.checks || {}).filter(k => d.checks[k]);
   if (checks.length) risk.checks = checks;
   return { ok:true, account };
@@ -11294,7 +11449,8 @@ function renderFondeoRisk() {
   // Hitos de retiro (mismo plan que "Plan de esta cuenta")
   {
     const rl = retiroLineHTML(rs);
-    if (rl) html += '<div class="risk-suggest">' + rl + (rs.tpToHito > 0 && !(rs.hitos.min && rs.target === rs.hitos.min.balance) ? ' <span class="risk-note">(faltan ' + fmtCount(rs.tpToHito, 2) + ' TP)</span>' : '') + '</div>';
+    const c0 = rs.plan && rs.plan.cycles[0];
+    if (rl) html += '<div class="risk-suggest">' + rl + (c0 && !c0.impossible && c0.pick.n > 0 && rs.target !== c0.retiroAt ? ' <span class="risk-note">(unos ' + c0.pick.n + ' TP)</span>' : '') + '</div>';
     const tw = _planTpWarnText(rs);
     if (tw) html += '<div class="acct-risk-warn">' + tw + '</div>';
     html += pendingHTML(rs, true);

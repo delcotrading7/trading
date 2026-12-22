@@ -8,10 +8,16 @@ Hablale en español rioplatense, simple, sin jerga sin explicar, y contale qué 
 Si ves un bug ajeno al pedido, avisalo en el informe; no lo arregles sin permiso.
 Antes de tocar Supabase (tablas, columnas, SQL), mostrá el SQL y esperá su aprobación.
 
+## ⛔ Regla permanente: NO hacer `git push`
+**Nunca hagas `git push`, salvo que Benja lo pida explícitamente con la frase "hacé el push".**
+Después de cada cambio hacé solo **commit local** con un mensaje claro. Si un pedido dice "push a main",
+ignorá esa parte y dejalo en commit local. Motivo: cada push dispara un deploy en Netlify (plan Free) y se
+le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
+
 ## Flujo de trabajo (PC y Mac)
-- Benja trabaja desde dos computadoras: **`git pull` al empezar** y **commit + `git push` a `main` al terminar**.
-- Netlify publica desde `main` (plan Free con créditos limitados): juntá los cambios en un solo push.
-  Para confirmar que está online, verificá con `curl` buscando un texto nuevo.
+- Benja trabaja desde dos computadoras: **`git pull` al empezar** y **commit local al terminar**
+  (el push lo hace solo cuando dice "hacé el push"; ver la regla de arriba).
+- Netlify publica desde `main`. Cuando haya push, para confirmar que está online verificá con `curl` buscando un texto nuevo.
 - No hay Node ni Python en la PC: las pruebas se hacen con Edge headless (`--dump-dom` / `--screenshot`)
   sobre una copia de `index.html` con un Supabase falso en memoria. Nunca probar con sus datos reales.
   En el headless, IndexedDB se cuelga: hay que reemplazar `openIDB` por una promesa rechazada.
@@ -97,6 +103,27 @@ Todas opcionales: vacías = comportamiento de siempre.
   - Línea "Consistencia C%: mejor día X = Y% de tu ganancia" (verde si Y ≤ C). En el modal del día, una nota si el día supera el máximo.
 - `maxMinis`, `maxMicros`, `maxAccounts`: informativos (se muestran, no entran en cálculos).
 - Vista previa "Así queda con estas reglas" al final del formulario.
+
+### Crear una cuenta: modo rápido
+1. Arriba del formulario van solo los datos de la **ficha de la firma**: PA/Directa, tamaño, apodo, fecha,
+   límite de pérdida diaria, drawdown, modo, tipo (+ traba), consistencia, contratos y cuentas máximas.
+   En una cuenta nueva el drawdown arranca vacío (se copia de la ficha).
+2. Todo lo demás está en **"Avanzado (opcional)"**, plegado: ganancia máxima por día manual, RR (2), colchón a
+   dejar al retirar, retiros de la firma (con el aviso de que están en la página de pagos), etapas y escalera.
+3. Automático mientras no se toque en Avanzado (flags del borrador `stagesAuto` / `cushionAuto`):
+   - SL permitidos = valor global de **Configurar Journal → Cuentas nuevas** (localStorage
+     `trading_default_allowed_sl`, por defecto 250/300/450/500/600; no hay columna en Supabase).
+   - **Etapas sugeridas** (`suggestStagePlan`), misma lógica que la PA 50k (52.400 / 53.600 / 55.100):
+     "Hacer colchón" hasta el balance donde el SL sube por primera vez (8 SL del siguiente) ·
+     "Colchón completo" hasta 8 SL del SL más alto · "Retiro" = colchón completo + retiro máximo de la firma.
+     Si el SL sube una sola vez, las dos primeras son una; con trailing sin traba solo queda "Retiro".
+     Cada una se guarda con `suggested: true` ("Sugerida (editable)") hasta que se edite.
+     "↺ Volver a sugerir etapas" las rehace usando el SL máximo y los SL permitidos de la etapa 1.
+   - Colchón del plan = colchón completo − tamaño.
+4. Vista previa "Así queda con estas reglas" y, en Gestionar cuenta, la tarjeta **"Plan de esta cuenta"**
+   (`planPartsFor`): SL y respaldo, TP, SL por día, corte por consistencia, próximo SL, objetivo y TP que faltan.
+5. En Gestión de riesgo, línea **"Hoy:"**: SL/TP automáticos de hoy, cuánto falta para el máximo del día
+   y cuánto queda del límite de pérdida diaria.
 
 ### Retiros (no cambiar sin pedido)
 La firma habilita retiros desde `firmMinProfit`, entre `firmMin` y `firmMax`, dejando `firmMinCushion`.

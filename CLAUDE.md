@@ -1,0 +1,104 @@
+# Trading Journal — guía para sesiones de Claude
+
+Diario de trading de Benja (18 años, estudiante de trading, principiante en programación).
+Hablale en español rioplatense, simple, sin jerga sin explicar, y contale qué hiciste y por qué.
+
+## Regla de oro
+**No cambies nada fuera de lo pedido.** Ni diseño, ni textos, ni cálculos, ni datos existentes.
+Si ves un bug ajeno al pedido, avisalo en el informe; no lo arregles sin permiso.
+Antes de tocar Supabase (tablas, columnas, SQL), mostrá el SQL y esperá su aprobación.
+
+## Flujo de trabajo (PC y Mac)
+- Benja trabaja desde dos computadoras: **`git pull` al empezar** y **commit + `git push` a `main` al terminar**.
+- Netlify publica desde `main` (plan Free con créditos limitados): juntá los cambios en un solo push.
+  Para confirmar que está online, verificá con `curl` buscando un texto nuevo.
+- No hay Node ni Python en la PC: las pruebas se hacen con Edge headless (`--dump-dom` / `--screenshot`)
+  sobre una copia de `index.html` con un Supabase falso en memoria. Nunca probar con sus datos reales.
+  En el headless, IndexedDB se cuelga: hay que reemplazar `openIDB` por una promesa rechazada.
+  Para ver el celular, cargá la página dentro de un iframe de 390 px (las ventanas angostas se recortan).
+
+## Arquitectura
+- `index.html`: toda la app (HTML + CSS + JS en un solo archivo). Backend: Supabase (auth + tablas).
+- Tablas: `practica_days`, `fondeo_days` (un registro por día), `fondeo_accounts` (cuentas),
+  `user_settings` (TP/SL generales, razones de SL, setups, noticias), `shared_links` / `shared_annotations`.
+- Scripts SQL en `supabase/sql/NNN_*.sql`: **que exista el archivo no significa que esté corrido** en la base.
+  Las columnas opcionales solo se envían si se usan (así la app sigue andando si falta un script).
+- `compartir.html` + `netlify/functions/share-day.js`: links de un día para mentores.
+- `news-alerts.js`: avisos de noticias (Forex Factory vía la Edge Function `ff-calendar` de Supabase).
+- `index_backup_pre_supabase.html`: respaldo viejo, no se edita.
+- Dos secciones: **Práctica** y **Real** (Real = cuentas de fondeo; en el código se llama `fondeo`).
+
+## Resultados de un día
+| Código | Significado | P&L |
+|---|---|---|
+| TP | Take Profit | monto automático = TP de la cuenta/etapa |
+| SL | Stop Loss | monto automático negativo = SL de la cuenta/etapa |
+| BE | Break Even | 0 |
+| SP | Stop Profit (ganancia/pérdida variable) | monto manual |
+| NE / Lateral | No entré / día lateral | no es operación |
+| Feriado (`fe`) | feriado marcado a mano (puede estar en el futuro: no borrar) | no es operación |
+
+- Día operado = TP, SL, BE o SP. **Día de SL** para el repaso = `isSLDay(d)`: tipo SL **o** SP con monto negativo.
+- `estrategiaCumplida` puede llegar como texto `"true"`/`"false"`: normalizar (ver `anEst()`).
+- El calendario abre en el mes del último día con TP/SL/BE/SP que no sea posterior a hoy.
+
+## Repaso estadístico de SL y BE
+- Cada SL (y cada BE) se clasifica como **Estadístico** (parte normal del sistema) o **No estadístico** (error evitable).
+- Tarjetas en Real: "Repaso SL · No estadísticos" (rojo), SL del mes actual (azul), SL del mes anterior (violeta),
+  "No sé si cumplí" (gris) y "Repaso BE · No estadísticos" (amarillo, propia). Un BE sin marcar no cuenta en nada.
+- Razones de SL: varias por SL, todas con el mismo peso (no hay razón principal), ids fijos en `user_settings.sl_reasons`.
+- "Estadística del mes": la referencia sale sola del historial (meses anteriores, sin No estadísticos); no hay porcentajes manuales.
+
+## Setups
+- Un setup por día (`setup_id`), lista en `user_settings.setups` con ids fijos (Setup 1/2 · Alcista/Bajista).
+- En el modal del día: dos cuadros, ALCISTA y BAJISTA. Pestaña "Por setup" en Estadísticas.
+
+## Cuentas de fondeo (Real)
+- Tabla `fondeo_accounts`: categoría PA/Directa, tamaño, fechas, una sola cuenta activa, `stages` (etapas),
+  `risk` (jsonb con las reglas), `withdrawals` (retiros), `max_daily_profit` (ganancia máxima por día manual).
+- **No hay ciclo de 30 días** (se eliminó; no reintroducirlo). Los días pertenecen a una cuenta por rango de fechas.
+- Etapa: `target` = **balance** a alcanzar (no ganancia), `maxSl`, `allowedSl` (SL permitidos), `ladder` (escalera manual opcional).
+- Balance = tamaño + P&L − retiros. El pico usa balances de **cierre de día** (el retiro baja el balance, no el pico).
+
+### Regla de 8 SL de respaldo
+Colchón = balance − piso del drawdown. Hay que poder perder **al menos 8 SL** antes de tocar el piso.
+Si un SL deja menos de 8 SL de respaldo, aparece un aviso amarillo.
+
+### Piso del drawdown (`drawdownThreshold`)
+- **Estático**: tamaño − drawdown.
+- **Trailing sin traba**: pico − drawdown (el colchón queda fijo en el drawdown, así que el SL nunca sube).
+- **Trailing con traba**: min(tamaño, pico − drawdown) (el piso deja de subir al llegar al balance inicial).
+- **Modo** (`risk.ddMode`): Fin de día (EOD, por defecto) o Intradía. En los dos casos el journal usa el pico de cierre
+  (no ve los picos de operaciones abiertas). En intradía muestra un aviso para dejar margen extra.
+
+### SL y TP a usar (`computeRiskState`, función pura)
+1. Si la etapa tiene **escalera manual**, manda la manual: SL del último escalón con "desde balance" ≤ balance, con tope en `maxSl`.
+2. Si no, **escalera automática**: el mayor SL permitido con colchón / SL ≥ 8, sin pasar `maxSl`.
+   Si ninguno llega a 8, el más chico, con aviso. Se recalcula sola cuando cambian el balance o el piso.
+   En Gestionar cuenta se ve una tabla de solo lectura (`autoLadderFor`): desde qué balance se usa cada SL
+   (supone pico = balance).
+3. **TP = RR × SL**. **TP que faltan** = (objetivo de la etapa − balance) / TP. **SL que quedan** = colchón / SL.
+4. El TP/SL automático de cada día usa el balance al cierre del día anterior (`getFondeoAutoAmounts`).
+
+### Reglas de la firma (formulario "Reglas de la firma (copiá la ficha)", dentro de `risk`)
+Todas opcionales: vacías = comportamiento de siempre.
+- `dailyLossLimit` (Daily Loss Limit): **SL máx. por día = floor(límite diario / SL)**. Si hoy hay pérdida:
+  "Te quedan X de límite diario"; aviso rojo si el día llegó al límite.
+- `consistency` (Consistency, en %). Supuesto: **el mejor día no puede superar C% de la ganancia total**.
+  - T = objetivo de la etapa actual − tamaño; P = balance − tamaño (con retiros descontados).
+  - **Máx. por día = C × max(T, P)**. Se usa el mayor de los dos para que el máximo no caiga a 0 después de un retiro.
+  - Si se carga "Ganancia máxima por día" a mano, manda la manual ("fijado a mano"), y bloquea guardar etapas
+    con un TP mayor. Con consistencia, un TP mayor al máximo solo da un aviso amarillo:
+    "necesitás una ganancia total de TP / C".
+  - Línea "Consistencia C%: mejor día X = Y% de tu ganancia" (verde si Y ≤ C). En el modal del día, una nota si el día supera el máximo.
+- `maxMinis`, `maxMicros`, `maxAccounts`: informativos (se muestran, no entran en cálculos).
+- Vista previa "Así queda con estas reglas" al final del formulario.
+
+### Retiros (no cambiar sin pedido)
+La firma habilita retiros desde `firmMinProfit`, entre `firmMin` y `firmMax`, dejando `firmMinCushion`.
+Plan de Benja: dejar `planCushion` de colchón al retirar.
+
+## Cuenta real actual
+Apex **PA 50k** desde el 20 Nov 2026: drawdown 2.000 trailing con traba, RR 2, escalera manual
+(desde 50.000 SL 250 · desde 52.400 SL 300 · desde 53.600 SL 450, SL máx 450),
+ganancia máxima por día +2.500 (manual). Las reglas se editan desde el modal "Cuentas de Fondeo", no en el código. Cualquier cambio tiene que dejar sus números exactamente iguales.

@@ -2162,6 +2162,30 @@ body::before{
 .risk-suggest b{color:var(--t1)}
 .acct-wd-total{font-size:20px;font-weight:900;color:var(--t1);margin:2px 0}
 .acct-risk-card .stat-value b{font-weight:900}
+.acct-risk-err{font-size:12px;font-weight:700;color:var(--red);background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.4);border-radius:8px;padding:6px 9px;margin:4px 0 6px}
+.risk-note{font-weight:600;color:var(--t3)}
+.cons-ok{color:var(--green)}
+.cons-bad{color:var(--red)}
+.info-i{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--t3);background:none;color:var(--t2);
+  font:italic 700 11px Georgia,serif;cursor:pointer;padding:0;vertical-align:1px;margin-left:2px}
+.info-i:hover{color:var(--t1);border-color:var(--t1)}
+.cons-info{display:none;white-space:pre-line;font-size:11.5px;line-height:1.45;color:var(--t2);background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:-2px 0 8px}
+.cons-info.open{display:block}
+.acct-en{font-style:normal;font-weight:600;color:var(--t3);opacity:.75;text-transform:none;letter-spacing:0;font-size:10.5px}
+.acct-pair{display:flex;gap:6px}
+.acct-pair .cfg-input{min-width:0}
+.acct-rules-preview{background:var(--bg3);border:1px solid var(--border);border-left:3px solid #6EA8FF;border-radius:8px;padding:10px 12px;margin:4px 0 12px}
+.acct-rules-preview-title{font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.acct-rules-preview-line{font-size:13px;color:var(--t2);line-height:1.5}
+.acct-rules-preview-line b{color:var(--t1)}
+.acct-auto-ladder{margin-top:8px}
+.acct-auto-ladder-title{font-size:12px;color:var(--t2);margin-bottom:4px}
+.acct-auto-ladder table{border-collapse:collapse;font-size:12px;color:var(--t2)}
+.acct-auto-ladder th{font-size:11px;font-weight:700;color:var(--t3);text-align:right;padding:2px 10px 2px 0}
+.acct-auto-ladder td{text-align:right;padding:2px 10px 2px 0;font-variant-numeric:tabular-nums}
+.acct-auto-ladder tr.cur td{color:var(--t1);font-weight:800}
+.acct-auto-ladder td.ok{color:var(--green)}
+.acct-auto-ladder td.warn{color:var(--yellow)}
 .acct-risk-warn{font-size:12px;font-weight:700;color:var(--yellow);background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.35);border-radius:8px;padding:6px 9px;margin:4px 0 6px}
 .acct-wd-line{margin-bottom:8px}
 .acct-wd-title{font-size:12px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.5px}
@@ -8124,6 +8148,10 @@ const RISK_DEFAULTS = {
   firmMax: 1500,           // retiro máximo
   firmMinCushion: 2100,    // colchón (ganancia) que siempre tiene que quedar al retirar
   planCushion: 3600,       // mi plan: colchón a dejar después de retirar (8 × SL 450)
+  ddMode: 'eod',           // 'eod' (fin de día) | 'intraday' — el journal solo ve cierres de día
+  // Reglas de la firma opcionales (se guardan dentro de risk solo si se cargan;
+  // vacías = comportamiento de siempre): dailyLossLimit (USD), consistency (%),
+  // maxMinis, maxMicros, maxAccounts (estos tres son informativos).
 };
 const MIN_SL_BACKUP = 8;   // regla: tener al menos 8 SL de respaldo en el colchón
 
@@ -8329,6 +8357,59 @@ function rule8SlFor(cushion, s) {
   const ok = allowed.filter(x => cushion / x >= MIN_SL_BACKUP - 1e-9);
   return ok.length ? { sl: ok[ok.length - 1], reaches8: true } : { sl: allowed[0], reaches8: false };
 }
+/* Escalera automática (solo lectura): con la regla de 8 SL y los SL permitidos,
+   desde qué balance se usa cada SL. Supone pico = balance (cuenta en su máximo).
+   - estático:              colchón = balance − (tamaño − dd)
+   - trailing sin traba:    colchón = dd siempre → el SL no sube nunca
+   - trailing con traba:    colchón = dd hasta tamaño + dd; después balance − tamaño
+   Devuelve { steps:[{from, sl, count}], never:[SL que no se alcanzan], fixed } */
+function _balanceFor8Sl(size, risk, sl) {
+  const need = MIN_SL_BACKUP * sl, dd = risk.drawdown;
+  if (risk.ddType === 'static') return Math.max(size, size - dd + need);
+  if (dd >= need - 1e-9) return size;
+  return risk.ddType === 'trailing' ? null : size + need;
+}
+function autoLadderFor(size, risk, stage) {
+  const allowed = stageAllowedSl(stage);
+  if (!allowed.length || !(size > 0) || !(risk.drawdown > 0)) return { steps: [], never: [], fixed: false };
+  const steps = [], never = [];
+  allowed.forEach(sl => {
+    const from = _balanceFor8Sl(size, risk, sl);
+    if (from == null) { never.push(sl); return; }
+    // Si dos SL arrancan en el mismo balance, gana el más grande
+    while (steps.length && steps[steps.length - 1].from >= from) steps.pop();
+    steps.push({ from, sl });
+  });
+  // Antes del primer escalón se usa el SL más chico (con aviso de menos de 8)
+  if (!steps.length || steps[0].from > size) steps.unshift({ from: size, sl: allowed[0], short: true });
+  steps.forEach(st => {
+    const thr = drawdownThreshold(size, Math.max(st.from, size), risk);
+    st.count = (st.from - thr) / st.sl;
+  });
+  return { steps, never, fixed: risk.ddType === 'trailing' };
+}
+
+/* Máximo de ganancia por día de una cuenta: el manual manda; si no hay y la
+   cuenta tiene consistencia, C × max(T, P) con el balance de hoy. */
+function effectiveDailyMax(acc) {
+  if (!acc) return null;
+  const risk = accountRisk(acc);
+  if (acc.maxDailyProfit) return { max: acc.maxDailyProfit, source: 'manual', hasConsistency: risk.consistency > 0 };
+  if (!(risk.consistency > 0)) return null;
+  const rs = accountRiskState(acc);
+  return rs.consistency && rs.consistency.max > 0 ? { max: rs.consistency.max, source: 'consistency', pct: rs.consistency.pct } : null;
+}
+/* Texto del ícono "i" de la consistencia (supuestos para comparar con la firma) */
+const CONSISTENCY_INFO =
+  'Cómo se calcula (supuestos del journal, comparalos con las reglas oficiales de la firma):\n' +
+  '• Regla asumida: tu mejor día no puede superar C% de la ganancia total de la cuenta.\n' +
+  '• Máx. por día = C × max(T, P).\n' +
+  '   T = ganancia objetivo de la etapa actual (balance objetivo − tamaño de la cuenta).\n' +
+  '   P = ganancia de la cuenta hoy (balance − tamaño), con retiros ya descontados.\n' +
+  '   Se usa el mayor de los dos para que, después de un retiro, el máximo no caiga a 0.\n' +
+  '• Mejor día = el día con más ganancia desde que empezó la cuenta; % = mejor día ÷ P.\n' +
+  '• Ganancia total necesaria para un TP = TP ÷ C.\n' +
+  '• Si cargás "Ganancia máxima por día" a mano, manda ese número.';
 
 /* Estado de gestión de riesgo — función pura, sin DOM.
    p = { size, balance, peak, risk, stage:{target, maxSl, ladder} } */
@@ -8361,7 +8442,20 @@ function computeRiskState(p) {
     return { from: st.from, sl: s, cushion: c, count, ok: count >= MIN_SL_BACKUP - 1e-9 };
   });
   const tpToFirm = tp ? Math.max(0, risk.firmMinProfit - profit) / tp : null;
+  // Límite de pérdida diaria (Daily Loss Limit): cuántos SL entran en un día
+  const dll = risk.dailyLossLimit > 0 ? risk.dailyLossLimit : null;
+  const slPerDay = dll && sl ? Math.floor(dll / sl + 1e-9) : null;
+  // Consistencia: máximo por día = C × max(T, P)
+  //   T = ganancia objetivo de la etapa (objetivo de balance − tamaño)
+  //   P = ganancia de la cuenta (balance − tamaño). Con T, el máximo no cae a 0 después de un retiro.
+  const consPct = risk.consistency > 0 ? risk.consistency : null;
+  const consT = stage.target ? stage.target - size : 0;
+  const consMax = consPct ? Math.round(consPct / 100 * Math.max(consT, profit, 0)) : null;
   return {
+    dailyLossLimit: dll, slPerDay, intraday: risk.ddMode === 'intraday',
+    consistency: consPct ? { pct: consPct, T: consT, P: profit, max: consMax,
+      tpOver: !!(tp && consMax != null && tp > consMax), neededTotal: tp ? Math.ceil(tp / (consPct / 100) - 1e-9) : null } : null,
+    autoLadder: autoLadderFor(size, risk, stage),
     risk, size, balance, peak, profit, threshold, locked: risk.ddType === 'trailing_lock' && threshold === size,
     cushion, sl, slSource, tp, slBackup, lowBackup: slBackup != null && slBackup < MIN_SL_BACKUP - 1e-9, tpToFirm,
     suggestedSl, suggestedCapped, target: stage.target || null, targetProfit: stage.target ? stage.target - size : null,
@@ -8421,15 +8515,20 @@ function getFondeoAutoAmounts(key, list) {
 /* ── Ganancia máxima por día (por cuenta) ─────────────────── */
 function maxDailyProfitFor(key) {
   const acc = accountForDate(key);
-  return acc && acc.maxDailyProfit ? { max: acc.maxDailyProfit, account: acc } : null;
+  const em = effectiveDailyMax(acc);
+  return em ? { max: em.max, source: em.source, account: acc } : null;
 }
 function daysOverDailyMax(acc) {
-  if (!acc || !acc.maxDailyProfit) return [];
-  return accountKeys(acc).filter(k => _fondeo[k] && getDayPL(_fondeo[k]) > acc.maxDailyProfit);
+  const em = effectiveDailyMax(acc);
+  if (!em) return [];
+  return accountKeys(acc).filter(k => _fondeo[k] && getDayPL(_fondeo[k]) > em.max);
 }
 function dailyMaxWarningHTML(pl, key) {
   const cap = maxDailyProfitFor(key);
   if (!cap || !(pl > cap.max)) return '';
+  if (cap.source === 'consistency') {
+    return 'Este día supera el máximo diario por consistencia (+' + cap.max.toLocaleString('es-AR') + ') por ' + (pl - cap.max).toLocaleString('es-AR') + ' USD';
+  }
   return 'Supera la ganancia máxima por día de ' + escapeHtml(accountDisplayName(cap.account)) +
     ' (+' + cap.max.toLocaleString('es-AR') + ') por ' + (pl - cap.max).toLocaleString('es-AR') + ' USD';
 }
@@ -8560,14 +8659,48 @@ function renderAccountsModal() {
 }
 
 function _acctMaxDailyLineHTML(acc) {
-  if (!acc.maxDailyProfit) return '';
+  const em = effectiveDailyMax(acc);
+  if (!em) return '';
   const over = daysOverDailyMax(acc);
-  return '<div class="acct-maxdaily">Ganancia máxima por día: <b>+' + acc.maxDailyProfit.toLocaleString('es-AR') + '</b>' +
+  return '<div class="acct-maxdaily">Ganancia máxima por día: <b>+' + em.max.toLocaleString('es-AR') + '</b>' +
+    (em.source === 'consistency' ? ' <span class="acct-opt">(consistencia ' + fmtNum(em.pct) + '%)</span>'
+      : em.hasConsistency ? ' <span class="acct-opt">(fijado a mano)</span>' : '') +
     (over.length
       ? ' · <span style="color:var(--yellow)">' + over.length + ' día' + (over.length === 1 ? '' : 's') + ' lo superó' + (over.length === 1 ? '' : 'aron') +
         ' (' + over.slice(-3).map(fmtKeyShort).join(', ') + (over.length > 3 ? '…' : '') + ')</span>'
       : ' · ningún día lo superó') +
     '</div>';
+}
+
+/* Reglas de la firma cargadas (solo las que tienen valor) + escalera automática */
+function _acctFirmRulesHTML(acc) {
+  const r = accountRisk(acc);
+  const n = v => Number(v).toLocaleString('es-AR');
+  const items = [];
+  if (r.dailyLossLimit > 0) items.push('Pérdida diaria ' + n(r.dailyLossLimit));
+  items.push('Drawdown ' + n(r.drawdown) + ' · ' + (r.ddMode === 'intraday' ? 'intradía' : 'fin de día'));
+  if (r.maxMinis > 0 || r.maxMicros > 0) items.push('Contratos máx. ' + (r.maxMinis > 0 ? n(r.maxMinis) + ' minis' : '') + (r.maxMinis > 0 && r.maxMicros > 0 ? ' / ' : '') + (r.maxMicros > 0 ? n(r.maxMicros) + ' micros' : ''));
+  if (r.consistency > 0) items.push('Consistencia ' + fmtNum(r.consistency) + '%');
+  if (r.maxAccounts > 0) items.push('Cuentas máx. ' + n(r.maxAccounts));
+  let h = '<div class="acct-maxdaily">Reglas de la firma: ' + items.join(' · ') + '</div>';
+  const stage = currentRiskStage(acc);
+  if (!stage) return h;
+  const rs = accountRiskState(acc);
+  const al = rs.autoLadder;
+  if (!al.steps.length) return h;
+  const manual = stageLadder(stage).length > 0;
+  h += '<div class="acct-auto-ladder"><div class="acct-auto-ladder-title">Escalera automática (regla de ' + MIN_SL_BACKUP + ' SL)' +
+    (manual ? ' <span class="acct-opt">· no se usa: manda tu escalera manual</span>' : '') + '</div>' +
+    '<table><thead><tr><th>Desde balance</th><th>SL</th><th>SL de respaldo</th></tr></thead><tbody>' +
+    al.steps.map(st => '<tr' + (!manual && st.sl === rs.sl && rs.balance >= st.from ? ' class="cur"' : '') + '><td>' + n(st.from) + '</td><td>' + n(st.sl) + '</td>' +
+      '<td class="' + (st.count >= MIN_SL_BACKUP - 1e-9 ? 'ok' : 'warn') + '">' + fmtCount(st.count) + '</td></tr>').join('') +
+    '</tbody></table>' +
+    (al.never.length ? '<div class="acct-stage-sub">' + (al.fixed
+        ? 'Con drawdown trailing sin traba el colchón queda fijo en ' + n(r.drawdown) + ' (el piso sube con el balance), así que el SL no puede subir: '
+        : 'No llegan a ' + MIN_SL_BACKUP + ' SL de respaldo con este drawdown: ') +
+      al.never.map(n).join(', ') + ' nunca se usa' + (al.never.length === 1 ? '' : 'n') + '.</div>' : '') +
+    '</div>';
+  return h;
 }
 
 /* ── Vista principal ── */
@@ -8593,6 +8726,7 @@ function _acctMainHTML() {
       '</div>' +
       (ser.withdrawn ? '<div class="acct-maxdaily">P&L de trading ' + _signedES(accSum.pnl) + ' · retirado ' + ser.withdrawn.toLocaleString('es-AR') + '</div>' : '') +
       _acctMaxDailyLineHTML(acc) +
+      _acctFirmRulesHTML(acc) +
       '<div class="cfg-section-title" style="margin-top:14px">Etapas</div>';
     acc.stages.forEach((s, i) => {
       const r = ranges[i];
@@ -8679,6 +8813,11 @@ function _startAccountForm(acc) {
     drawdown: String(r.drawdown), ddType: r.ddType, rr: String(r.rr).replace('.', ','),
     firmMinProfit: String(r.firmMinProfit), firmMin: String(r.firmMin), firmMax: String(r.firmMax),
     firmMinCushion: String(r.firmMinCushion), planCushion: String(r.planCushion),
+    ddMode: r.ddMode === 'intraday' ? 'intraday' : 'eod',
+    dailyLossLimit: r.dailyLossLimit > 0 ? String(r.dailyLossLimit) : '',
+    consistency: r.consistency > 0 ? String(r.consistency).replace('.', ',') : '',
+    maxMinis: r.maxMinis > 0 ? String(r.maxMinis) : '', maxMicros: r.maxMicros > 0 ? String(r.maxMicros) : '',
+    maxAccounts: r.maxAccounts > 0 ? String(r.maxAccounts) : '',
   };
   const draft = acc ? {
     id: acc.id, category: acc.category, sizeRaw: String(acc.size), nickname: acc.nickname || '',
@@ -8695,6 +8834,10 @@ function _startAccountForm(acc) {
 
 function _riskField(id, label, val, hint) {
   return '<label class="acct-risk-field"><span>' + label + '</span><input class="cfg-input" id="' + id + '" type="text" inputmode="decimal" value="' + escapeHtml(val) + '" oninput="onAcctFormInput()">' +
+    (hint ? '<em>' + hint + '</em>' : '') + '</label>';
+}
+function _firmField(id, label, en, val, hint) {
+  return '<label class="acct-risk-field"><span>' + label + ' <i class="acct-en">' + en + '</i></span><input class="cfg-input" id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + escapeHtml(val == null ? '' : val) + '" oninput="onAcctFormInput()">' +
     (hint ? '<em>' + hint + '</em>' : '') + '</label>';
 }
 
@@ -8715,13 +8858,29 @@ function _acctFormHTML() {
       '<div class="cfg-input-wrap"><span class="cfg-sign" style="color:var(--green)">+</span><input class="cfg-input acct-input-wide" id="acctMaxDaily" type="text" inputmode="numeric" autocomplete="off" placeholder="Sin límite" value="' + escapeHtml(d.maxRaw || '') + '" oninput="onAcctFormInput()"><span class="cfg-unit">USD</span></div></div>' +
     '<div class="cfg-rr" id="acctPreview"></div>' +
 
-    '<div class="cfg-section-title" style="margin-top:16px">Reglas de riesgo de la cuenta</div>' +
+    '<div class="cfg-section-title" style="margin-top:16px">Reglas de la firma <span class="acct-opt" style="text-transform:none;letter-spacing:0">(copiá la ficha)</span></div>' +
+    '<div class="cfg-hint">Todo opcional salvo el drawdown: lo que dejes vacío no cambia nada. En gris, el nombre en inglés como aparece en la ficha.</div>' +
     '<div class="acct-risk-grid">' +
-      _riskField('rkDrawdown', 'Drawdown', rr.drawdown, 'USD') +
+      _firmField('rkDailyLoss', 'Límite de pérdida diaria', 'Daily Loss Limit', rr.dailyLossLimit, 'USD · vacío = sin límite') +
+      _firmField('rkDrawdown', 'Drawdown máximo', 'Trailing max drawdown', rr.drawdown, 'USD') +
+      '<label class="acct-risk-field"><span>Modo del drawdown <i class="acct-en">Drawdown mode</i></span><select class="cfg-input" id="rkDdMode" onchange="onAcctFormInput()">' +
+        [['eod', 'Fin de día (EOD)'], ['intraday', 'Intradía']]
+          .map(o => '<option value="' + o[0] + '"' + (rr.ddMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+      '</select></label>' +
       '<label class="acct-risk-field"><span>Tipo de drawdown</span><select class="cfg-input" id="rkDdType" onchange="onAcctFormInput()">' +
         [['trailing_lock', 'Trailing con traba en el balance inicial'], ['trailing', 'Trailing sin traba'], ['static', 'Estático']]
           .map(o => '<option value="' + o[0] + '"' + (rr.ddType === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
       '</select></label>' +
+      '<label class="acct-risk-field"><span>Contratos máximos <i class="acct-en">Max contracts</i></span><span class="acct-pair">' +
+        '<input class="cfg-input" id="rkMaxMinis" type="text" inputmode="numeric" placeholder="minis" value="' + escapeHtml(rr.maxMinis) + '" oninput="onAcctFormInput()">' +
+        '<input class="cfg-input" id="rkMaxMicros" type="text" inputmode="numeric" placeholder="micros" value="' + escapeHtml(rr.maxMicros) + '" oninput="onAcctFormInput()"></span>' +
+        '<em>minis / micros · informativo</em></label>' +
+      _firmField('rkConsistency', 'Consistencia', 'Consistency', rr.consistency, '% · vacío = sin regla') +
+      _firmField('rkMaxAccounts', 'Cuentas máximas', 'Max accounts', rr.maxAccounts, 'informativo') +
+    '</div>' +
+
+    '<div class="cfg-section-title" style="margin-top:16px">Reglas de riesgo de la cuenta</div>' +
+    '<div class="acct-risk-grid">' +
       _riskField('rkRR', 'RR (TP = RR × SL)', rr.rr, '') +
       _riskField('rkPlanCushion', 'Colchón a dejar al retirar', rr.planCushion, 'mi plan') +
     '</div>' +
@@ -8763,6 +8922,7 @@ function _acctFormHTML() {
       '</div>';
   });
   h += '<button type="button" class="acct-link-btn" style="margin:2px 0 12px" onclick="addAcctStage()">+ Agregar etapa</button>' +
+    '<div class="acct-rules-preview" id="acctRulesPreview"></div>' +
     '<div class="cfg-error" id="acctError"></div>' +
     '<div class="cfg-btns"><button class="cfg-btn" onclick="setAccountsView(\'main\')">Cancelar</button>' +
     '<button class="cfg-btn primary" onclick="submitAccountForm(this)">' + (d.id ? 'Guardar cambios' : 'Crear cuenta') + '</button></div>';
@@ -8778,7 +8938,9 @@ function _syncAcctFormFromDOM() {
   if (g('acctStart')) d.startDate = g('acctStart').value;
   if (g('acctMaxDaily')) d.maxRaw = g('acctMaxDaily').value;
   const rk = { rkDrawdown:'drawdown', rkDdType:'ddType', rkRR:'rr', rkPlanCushion:'planCushion',
-               rkFirmMinProfit:'firmMinProfit', rkFirmMinCushion:'firmMinCushion', rkFirmMin:'firmMin', rkFirmMax:'firmMax' };
+               rkFirmMinProfit:'firmMinProfit', rkFirmMinCushion:'firmMinCushion', rkFirmMin:'firmMin', rkFirmMax:'firmMax',
+               rkDdMode:'ddMode', rkDailyLoss:'dailyLossLimit', rkConsistency:'consistency',
+               rkMaxMinis:'maxMinis', rkMaxMicros:'maxMicros', rkMaxAccounts:'maxAccounts' };
   Object.keys(rk).forEach(id => { if (g(id)) d.riskRaw[rk[id]] = g(id).value; });
   const each = (cls, field, allowLocked) => document.querySelectorAll(cls).forEach(el => {
     const s = d.stages[+el.dataset.i];
@@ -8807,6 +8969,8 @@ function _updateAcctPreview() {
     const name = accountDisplayName({ category: d.category, size: size.value, nickname: d.nickname.trim() });
     el.innerHTML = 'Se va a mostrar como: <strong>' + escapeHtml(name) + '</strong> · ' + size.value.toLocaleString('es-AR') + ' USD';
   }
+  const rp = document.getElementById('acctRulesPreview');
+  if (rp) rp.innerHTML = _rulesPreviewHTML(d);
   // Ganancia de cada objetivo y chequeo de 8 SL por escalón
   const pv = _draftRiskPreview(d);
   document.querySelectorAll('.acct-target-profit').forEach(em => {
@@ -8824,6 +8988,55 @@ function _updateAcctPreview() {
     em.className = 'acct-ladder-check ' + (chk.ok ? 'ok' : 'warn');
     em.title = 'Colchón a ese balance: ' + chk.cushion.toLocaleString('es-AR') + ' ÷ SL ' + chk.sl.toLocaleString('es-AR');
   });
+}
+/* Tarjeta "Así queda con estas reglas": mismo cálculo que el panel de riesgo,
+   con el balance de hoy (cuenta existente) o el tamaño (cuenta nueva). */
+function _rulesPreviewHTML(d) {
+  const n = v => Number(v).toLocaleString('es-AR');
+  const title = '<div class="acct-rules-preview-title">Así queda con estas reglas</div>';
+  const size = parseAccountSize(d.sizeRaw);
+  if (!size.ok) return title + '<div class="acct-stage-sub">Falta el tamaño de la cuenta.</div>';
+  const riskP = _parseRiskRaw(d.riskRaw);
+  if (!riskP.ok) return title + '<div class="acct-stage-sub">Revisá: ' + escapeHtml(riskP.msg) + '</div>';
+  const risk = riskP.value;
+  const idx = d.stages.findIndex(s => s.status !== 'completed');
+  const s = d.stages[idx >= 0 ? idx : d.stages.length - 1];
+  if (!s) return title + '<div class="acct-stage-sub">Falta al menos una etapa.</div>';
+  const missing = [];
+  const target = s.status === 'completed' ? { ok: true, value: s.target } : parseConfigAmount(s.targetRaw);
+  if (!target.ok || target.value <= size.value) missing.push('el balance objetivo de la etapa');
+  const maxSl = parseConfigAmount(s.maxSlRaw);
+  const allowed = String(s.allowedRaw || '').split(/[,;\s\/]+/).filter(Boolean).map(parseConfigAmount).filter(p => p.ok).map(p => p.value);
+  const ladder = (s.ladderRaw || []).map(st => ({ f: parseConfigAmount(st.fromRaw), s: parseConfigAmount(st.slRaw) }))
+    .filter(x => x.f.ok && x.s.ok).map(x => ({ from: x.f.value, sl: x.s.value }));
+  const stage = { target: target.ok && target.value > size.value ? target.value : null, maxSl: maxSl.ok ? maxSl.value : null,
+    ladder, allowedSl: allowed.length ? allowed : DEFAULT_ALLOWED_SL };
+  const existing = d.id ? _fondeoAccounts.find(a => a.id === d.id) : null;
+  const ser = existing && existing.size === size.value ? accountSeries(existing) : { balance: size.value, peak: size.value };
+  const rs = computeRiskState({ size: size.value, balance: ser.balance, peak: ser.peak, risk, stage });
+  const manualMax = parseConfigAmount(d.maxRaw);
+  const parts = [];
+  if (rs.sl != null) {
+    parts.push((existing ? 'SL a usar hoy ' : 'SL inicial ') + '<b>' + n(rs.sl) + '</b> (' + fmtCount(rs.slBackup) + ' SL de respaldo' + (rs.slSource === 'ladder' ? ', escalera manual' : '') + ')');
+    parts.push('TP <b>' + n(rs.tp) + '</b>');
+  } else missing.push('los SL permitidos o la escalera');
+  if (rs.slPerDay != null) parts.push('SL máx. por día <b>' + rs.slPerDay + '</b>');
+  if (manualMax.ok) parts.push('Máx. por día <b>+' + n(manualMax.value) + '</b>' + (rs.consistency ? ' (fijado a mano)' : ''));
+  else if (rs.consistency && stage.target) parts.push('Máx. por día <b>+' + n(rs.consistency.max) + '</b>');
+  parts.push('Piso del drawdown <b>' + n(rs.threshold) + '</b>');
+  let h = title + '<div class="acct-rules-preview-line">' + parts.join(' · ') + '</div>';
+  if (existing) h += '<div class="acct-stage-sub">Con tu balance de hoy: ' + n(ser.balance) + '.</div>';
+  if (missing.length) h += '<div class="acct-stage-sub">Falta: ' + missing.join(', ') + '.</div>';
+  if (rs.lowBackup) h += '<div class="acct-risk-warn">Con SL ' + n(rs.sl) + ' quedan ' + fmtCount(rs.slBackup) + ' SL de respaldo: no llegás a ' + MIN_SL_BACKUP + '.</div>';
+  if (!manualMax.ok && rs.consistency && stage.target && rs.consistency.tpOver) h += '<div class="acct-risk-warn">' + _consTpWarnText(rs) + '</div>';
+  if (rs.intraday) h += '<div class="acct-stage-sub">' + INTRADAY_NOTE + '</div>';
+  return h;
+}
+const INTRADAY_NOTE = 'Con drawdown intradía el piso puede subir más rápido que lo que ve el journal: dejá un margen extra.';
+function _consTpWarnText(rs) {
+  const n = v => Number(v).toLocaleString('es-AR');
+  return 'Un TP de ' + n(rs.tp) + ' supera tu máximo diario (' + n(rs.consistency.max) + '). Para no romper la consistencia necesitás una ganancia total de ' +
+    n(rs.consistency.neededTotal) + ' (TP / ' + fmtNum(rs.consistency.pct) + '%).';
 }
 function onAcctFormInput() { _syncAcctFormFromDOM(); _updateAcctPreview(); _acctError(''); }
 function setAcctCategory(c) {
@@ -8888,6 +9101,22 @@ function _parseRiskRaw(rr) {
   out.rr = rrv;
   if (!['trailing_lock', 'trailing', 'static'].includes(rr.ddType)) return { ok:false, msg:'Elegí el tipo de drawdown.' };
   out.ddType = rr.ddType;
+  out.ddMode = rr.ddMode === 'intraday' ? 'intraday' : 'eod';
+  // Reglas de la firma opcionales: vacías no se guardan (comportamiento de siempre)
+  const optInts = [['dailyLossLimit', 'El límite de pérdida diaria'], ['maxMinis', 'Los contratos máximos (minis)'],
+                   ['maxMicros', 'Los contratos máximos (micros)'], ['maxAccounts', 'Las cuentas máximas']];
+  for (const [k, label] of optInts) {
+    if (String(rr[k] == null ? '' : rr[k]).trim() === '') continue;
+    const p = parseConfigAmount(rr[k]);
+    if (!p.ok) return { ok:false, msg: label + ' ' + p.msg + '.' };
+    out[k] = p.value;
+  }
+  const cRaw = String(rr.consistency == null ? '' : rr.consistency).trim().replace(/%$/, '').trim();
+  if (cRaw !== '') {
+    const c = parseFloat(cRaw.replace(',', '.'));
+    if (!/^\d+([.,]\d+)?$/.test(cRaw) || !(c > 0) || c > 100) return { ok:false, msg:'La consistencia tiene que ser un porcentaje entre 0 y 100 (ej. 15).' };
+    out.consistency = c;
+  }
   if (out.firmMin > out.firmMax) return { ok:false, msg:'El retiro mínimo no puede ser mayor al máximo.' };
   return { ok:true, value: out };
 }
@@ -10072,15 +10301,17 @@ function renderFondeoPnl() {
   const ser = accountSeries(acc);
   const balance = ser.balance, profit = balance - acc.size;
   const ai = activeStageIndex(acc);
+  const dmax = effectiveDailyMax(acc);
   html +=
     '<div class="pnl-block">'+
       '<div class="pnl-lbl pnl-lbl-acct">Balance de cuenta · '+escapeHtml(accountDisplayName(acc))+'</div>'+
       '<div class="pnl-row"><div class="pnl-big">'+balance.toLocaleString('es-AR')+'</div>'+   // balance y ganancia en una fila
       '<div class="pnl-pill '+(profit>0?'pos':profit<0?'neg':'')+'">Resultado '+_signedES(profit)+' · '+accSt.tradingDays+' operaciones</div></div>'+
       (ser.withdrawn ? '<div class="acct-stage-sub">Retirado '+ser.withdrawn.toLocaleString('es-AR')+' · P&L de trading '+_signedES(accSt.totalPL)+'</div>' : '')+
-      (acc.maxDailyProfit
-        ? '<div class="acct-stage-risk">Máx. por día +'+acc.maxDailyProfit.toLocaleString('es-AR')+
-          (_fondeo[tk] && todayPL > acc.maxDailyProfit ? ' · <span style="color:var(--yellow)">hoy lo superaste</span>' : '')+'</div>'
+      (dmax
+        ? '<div class="acct-stage-risk">Máx. por día +'+dmax.max.toLocaleString('es-AR')+
+          (dmax.source === 'consistency' ? ' <span class="acct-opt">(consistencia '+fmtNum(dmax.pct)+'%)</span>' : dmax.hasConsistency ? ' <span class="acct-opt">(fijado a mano)</span>' : '')+
+          (_fondeo[tk] && todayPL > dmax.max ? ' · <span style="color:var(--yellow)">hoy lo superaste</span>' : '')+'</div>'
         : '')+
     '</div>';
 
@@ -10156,6 +10387,35 @@ function renderFondeoRisk() {
     const sug = Math.floor(rs.suggestedSl);
     if (sug !== rs.sl) html += '<div class="risk-suggest">SL sugerido: <b>'+sug.toLocaleString('es-AR')+'</b>'+(rs.suggestedCapped ? ' (tope de etapa)' : '')+'</div>';
   }
+  // Límite de pérdida diaria (solo si la cuenta lo tiene cargado)
+  if (rs.dailyLossLimit) {
+    const tk = todayKeyStr();
+    const todayPL = _fondeo[tk] ? getDayPL(_fondeo[tk]) : 0;
+    const left = rs.dailyLossLimit + Math.min(0, todayPL);
+    html += '<div class="risk-suggest">SL máx. por día: <b>'+(rs.slPerDay != null ? rs.slPerDay : '—')+'</b>'+
+      ' <span class="risk-note">(límite diario '+rs.dailyLossLimit.toLocaleString('es-AR')+')</span>'+
+      (todayPL < 0 && left > 0 ? ' · Te quedan <b>'+left.toLocaleString('es-AR')+'</b> de límite diario' : '')+'</div>';
+    if (todayPL < 0 && left <= 0) html += '<div class="acct-risk-err">Hoy llegaste al límite de pérdida diaria ('+rs.dailyLossLimit.toLocaleString('es-AR')+'). No operes más hoy.</div>';
+  }
+  // Consistencia: mejor día vs ganancia de la cuenta
+  if (rs.consistency) {
+    const c = rs.consistency;
+    let best = 0;
+    accountKeys(acc).forEach(k => { const pl = _fondeo[k] ? getDayPL(_fondeo[k]) : 0; if (pl > best) best = pl; });
+    const pctTxt = fmtNum(c.pct) + '%';
+    let line;
+    if (best > 0 && c.P > 0) {
+      const y = best / c.P * 100;
+      const ok = y <= c.pct + 1e-9;
+      line = 'Consistencia '+pctTxt+': mejor día <b>'+best.toLocaleString('es-AR')+'</b> = <b class="'+(ok ? 'cons-ok' : 'cons-bad')+'">'+fmtNum(Math.round(y * 10) / 10)+'%</b> de tu ganancia';
+    } else {
+      line = 'Consistencia '+pctTxt+': todavía no hay ganancia para comparar';
+    }
+    html += '<div class="risk-suggest">'+line+' <button type="button" class="info-i" title="Cómo se calcula" onclick="this.parentNode.nextElementSibling.classList.toggle(\'open\')">i</button></div>'+
+      '<div class="cons-info">'+escapeHtml(CONSISTENCY_INFO)+'</div>';
+    if (!acc.maxDailyProfit && c.tpOver) html += '<div class="acct-risk-warn">'+_consTpWarnText(rs)+'</div>';
+  }
+  if (rs.intraday) html += '<div class="risk-suggest risk-note">'+INTRADAY_NOTE+'</div>';
   if (rs.ladderWarnings.length) {
     html += '<div class="acct-risk-warn">Escalones con menos de '+MIN_SL_BACKUP+' SL de respaldo: '+
       rs.ladderWarnings.map(c => 'desde '+c.from.toLocaleString('es-AR')+' (SL '+c.sl.toLocaleString('es-AR')+' → '+fmtCount(c.count)+' SL)').join(' · ')+'</div>';

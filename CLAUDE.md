@@ -94,7 +94,9 @@ Para cada SL permitido s (sin pasar `maxSl`), en el ciclo actual (S = tamaño, o
 último retiro registrado, `accountCycle`; B = balance; F = piso):
 - a) Respaldo = (B − F) / s. Menos de 8 → descartado.
 - b) TP = RR × s.
-- c) K = colchón para retirar = max(`planCushion` (8 × SL mínimo después del colchón = 3.600), colchón mínimo de la firma `firmMinCushion`).
+- c) K = colchón para retirar = max(`planCushionOf` (respaldo × **SL mínimo aceptable** `slAccept` = 8 × 375 = **3.000**;
+  si la cuenta tiene un `planCushion` propio distinto, ej. la Apex 3.600, manda ese), colchón mínimo de la firma `firmMinCushion`).
+  Un `planCushion` guardado igual a 8 × `slAccept` o a 8 × `slMin` viejo (sin `slAccept`) se toma como automático (`planCushionIsAuto`).
 - d) W = retiro de este ciclo: el **máximo** de ese retiro (estrategia `wdMax`), o 0 si no se sabe.
   Piso después de retirar: con traba tamaño + extra; estático tamaño − drawdown; trailing sin traba: el colchón
   queda en drawdown − W (si es menor que K, no hay retiro posible).
@@ -142,8 +144,8 @@ Todas opcionales: vacías = comportamiento de siempre.
    - SL permitidos = **Configurar Journal → Cuentas nuevas** (localStorage `trading_default_allowed_sl`, 250/300/450/500/600).
    - **Etapas sugeridas** (`suggestStagePlan`): una etapa "Retiro N" por ciclo del plan (target = balance del retiro),
      `suggested: true` ("Sugerida (editable)") hasta que se edite; se recalculan solas mientras no se toquen
-     (`stagesAuto`). "↺ Volver a sugerir etapas" las rehace.
-   - Colchón a dejar al retirar = respaldo × SL mínimo después del colchón (8 × 450 = 3.600) (`cushionAuto`).
+     (`stagesAuto`). "↺ Volver a sugerir etapas" las rehace. Ver "Etapas sugeridas en vivo" más abajo.
+   - Colchón a dejar al retirar = respaldo × SL mínimo aceptable (8 × 375 = 3.000) (`cushionAuto`).
    - RR de una cuenta nueva = el de la estrategia (2).
 6. **Tarjeta "Plan de esta cuenta"** (`planCardBodyHTML`, Gestionar cuenta y vista previa): fases ("Fase 1 · ahora:
    usá SL … hasta que el balance llegue a … (unos n TP). Máximo X SL y +Y por día"), "Retiro N de M: … podés retirar
@@ -169,7 +171,7 @@ Todas opcionales: vacías = comportamiento de siempre.
     Al elegirlo completa también las preguntas de retiro (Auto) y tilda traba, límite diario y consistencia
     (`checksOn`), marca el límite diario "soft" (`dllSoft`) y pone la nota de retiros (`wdNote`). Lo ambiguo (5% fijo o
     sobre el balance nuevo; si la consistencia se reinicia) ya no va en la lista: lo preguntan las "Preguntas del plan".
-    Plan con la lista 250/300/375/450/500/600: SL 375, retiro 1 en 105.200 (ver "Plan por SL").
+    Plan con la lista 250/300/375/450/500/600: SL 375, retiro 1 en 105.000 (ver "Plan por SL").
     Reparto 90/10 (`payoutSplit` → `risk.payoutPct` 90) y cierre de operaciones 4 pm ET: verificados en la misma página.
     Es un **preset completo** (`complete: true`, ver abajo). La consistencia con reinicio tras cada retiro es un
     **supuesto conservador, no confirmado oficialmente** (el artículo no lo aclara).
@@ -210,13 +212,39 @@ Todas opcionales: vacías = comportamiento de siempre.
 - Tabla **"Etapas del plan"** (`planStagesTableHTML`): etapa, parte de, SL/TP, objetivo, ganancia, TP, retiro (y lo que
   cobrás con `payoutPct`), queda y colchón; totales de TP, semanas y cobrado ("mínimo teórico, sin contar los SL").
 - Las etapas sugeridas son 5 y se recalculan solas hasta que se edite alguna.
-- Ignite 100K verificado: 1) 375/750 → 105.200 (+5.200, 7 TP) queda 103.700 · 2) 450/900 → 109.700 queda 108.200
-  (colchón 8.100) · 3) 114.200 → 112.700 · 4) 118.700 → 117.200 · 5) 123.200 → 121.700. Total 35 TP, ≈ 17,5 semanas a
-  2 TP por semana, 7.500 brutos = 6.750 cobrados. Desde la etapa 2 manda la consistencia (900 ÷ 15% = 6.000).
+- Ignite 100K verificado (22/12/2026, colchón 8 × 375 = 3.000): 1) 375/750 → **105.000** (+5.000, 7 TP) queda 103.500
+  (colchón 3.400 = 9 SL de 375; nota gris "SL 450 desde un balance de 103.700") · 2) 375/750 → 108.675 (5% de 103.500)
+  queda 107.175 · 3) 450/900 → 113.175 (900 ÷ 15% = 6.000) queda 111.675 · 4) 117.675 → 116.175 · 5) 122.175 → 120.675.
+  Total 35 TP, ≈ 17,5 semanas a 2 TP por semana, 7.500 brutos = 6.750 cobrados.
+- Objetivo de cada etapa = max(ganancia mínima de la firma (5% en los siguientes), TP ÷ consistencia,
+  piso + 8 SL mínimos aceptables + retiro máximo − inicio). Se retira el máximo (1.500) mientras el colchón lo permita.
+
+### Etapas sugeridas en vivo (nunca se guardan calculadas)
+- En cuentas con plan nuevo (`_liveStagesEligible`: `risk.strategy`, `risk.firm` o `risk.planStages`) las etapas
+  "Sugerida" **no se guardan**: `storedStages` las saca al guardar y `applyLiveStages` las arma en memoria con el plan
+  (desde el último retiro registrado). Se guardan solo las **"Editada"** (`suggested: false`) y las cumplidas.
+- Si editás una etapa (o agregás una), todo el juego pendiente pasa a "Editada" y se guarda tal cual;
+  "↺ Volver a sugerir etapas" vuelve al plan en vivo. En la lista se ve "Sugerida" o "Editada".
+- Migración (`migrateStoredSuggestedStages`, al cargar): las cuentas elegibles con sugeridas guardadas se vuelven a
+  guardar sin ellas (solo cambia `stages`). La Apex no es elegible: sus etapas quedan como están.
+
+### Eliminar cuenta = papelera (recuperable)
+- "Eliminar cuenta" (activa o cerrada) guarda en `risk.deletedAt` (fecha) y `risk.deletedPrev` (estado, fin, motivo).
+  Sin SQL y sin borrar nada. Una activa queda cerrada con fin = hoy (la base deja una sola activa).
+- La eliminada no aparece en ningún lado (`_deletedAccounts`, fuera de `_fondeoAccounts`): sus días siguen en "Total".
+- "Papelera" al final de Gestionar cuenta: nombre, tamaño, fecha y "Recuperar" (la deja exactamente igual; si era
+  la activa y hay otra activa, pide cerrar esa primero). No hay borrado definitivo. Las plantillas no se tocan.
+- Sin ninguna cuenta: "No tenés cuentas. Creá una" con el botón de cuenta nueva.
+
+### Pasar a live (por ahora solo una etiqueta)
+- "Pasar a live" / "Volver a sim" en Gestionar cuenta (y enlace chico en la nota "Después del retiro N" si `wdNote` habla
+  de live). Guarda `risk.live = { since, rules: null }` (`rules` queda para las reglas de live futuras); al volver a sim
+  se guarda el período en `risk.liveHistory`. **No cambia ningún cálculo**: solo la etiqueta "LIVE" junto al nombre
+  (panel, encabezado del calendario, modal del día, Gestionar cuenta, Análisis). Top One: aviso informativo en la confirmación.
 
 ### Estrategia de retiro y cuenta en borrador
 - **Mi estrategia de retiro** (Configurar Journal, global, localStorage `trading_withdraw_strategy`; sin columna en
-  Supabase): SL mínimo después de hacer el colchón 450, SL ideal 600, respaldo 8 SL (= `MIN_SL_BACKUP`),
+  Supabase): **SL mínimo aceptable 375** (`slAccept`; colchón al retirar = respaldo × este SL), respaldo 8 SL (= `MIN_SL_BACKUP`),
   TP:SL 2:1 (RR de cuentas nuevas), máximo 8 TP para llegar al retiro, **retirar siempre el máximo** (`wdMax`, casilla).
 - **Cuenta en borrador**: se puede guardar con las preguntas de retiro sin responder (el drawdown sigue siendo
   obligatorio). En Gestionar cuenta: "Faltan datos de la firma" con cada dato "Pendiente" y la línea "Para retirar: …".
@@ -244,10 +272,12 @@ Plan de Benja: dejar `planCushion` de colchón al retirar.
   estos cambios" (con confirmación; las cuentas ya creadas no cambian).
 - Campos nuevos en `risk` (solo si se usan): `templateId`, `maxSame`, `dllSoft` (límite diario "soft"), `wdNote`
   (nota de la cantidad de retiros), `notes`, `answers` (respuestas a las preguntas del plan), `strategy`,
-  `payoutPct` (% que cobrás de cada retiro) y `planStages` (etapas del plan).
+  `payoutPct` (% que cobrás de cada retiro), `planStages` (etapas del plan), `deletedAt` / `deletedPrev` (papelera)
+  y `live` / `liveHistory` (etiqueta LIVE).
 
 ### Ajustes de estrategia por cuenta (`risk.strategy`, `accountStrategy`)
-- `{ allowedSl, backup, slMin, slIdeal, wdMax, tpPerWeek? }`; lo que falta sale de "Mi estrategia de retiro" global.
+- `{ allowedSl, backup, slAccept, wdMax, tpPerWeek? }` (`slMin` / `slIdeal` viejos se conservan si ya estaban, pero
+  no se usan para el colchón); lo que falta sale de "Mi estrategia de retiro" global.
   RR sigue en `risk.rr`. Panel "Ajustes de estrategia" en el formulario (cambiar algo recalcula la vista previa).
 - Se guarda en cuentas nuevas, copias y plantillas; en una cuenta vieja (Apex) **solo si se toca el panel** (así queda igual).
 - SL permitidos por defecto: **250/300/375/450/500/600** (`STRATEGY_SL_DEFAULT`).
@@ -259,15 +289,15 @@ Plan de Benja: dejar `planCushion` de colchón al retirar.
   No se descarta un SL porque su TP pase C × ganancia mínima: G sube a TP / C.
 - G(s) = max(ganancia mínima de la firma, piso + K + retiro máximo − inicio, TP / C); n = ceil(G / TP); menor n → menor G → menor s.
 - **Retiro recomendado** = min(máximo de la firma, balance − piso − K) (`rs.recWithdraw`; en cada ciclo `recAtFirm`).
-  Ignite: con 105.000 → 1.300; con 105.250 → 1.500 (quedan 103.750, colchón 3.650).
+  Ignite: con 105.000 → 1.500 (quedan 103.500, colchón 3.400).
 - Fases con "Por qué": (a) armar la ganancia del retiro 1; (b) retirar (con traba el piso queda fijo, cambia el colchón);
   (c) ciclos siguientes con la regla del % (`firmMinProfitNextPct`); (d) "Después del retiro N: `wdNote`";
-  (e) después del primer retiro se prefieren SL ≥ `slMin`.
+  (e) después del primer retiro, nunca SL menor que el SL mínimo aceptable (`slAccept`).
 - **Preguntas del plan** (`PLAN_QUESTIONS`, respuesta en `risk.answers`): `nextProfit` (pct / fixed) y `consReset`
   (cycle / total). Sin responder, se usa la opción por defecto y se avisa. Nada de "preguntale a Claude Code".
 - Avisos (no bloqueos): n > máximo de TP, respaldo < 8, TP que rompería la consistencia con la G objetivo.
-- Ignite 100K verificado: SL 375 → TP 750, G 5.200, n 7 (gana por menor G); 450 → 6.000, 7; 500 → 6.667, 7;
-  300 → 9; 250 → 11; 600 afuera (respaldo 6,7). Retiro 1 en 105.200; ciclo 2: 5% de 103.700 = 5.185 → SL 450, 109.700.
+- Ignite 100K verificado: SL 375 → TP 750, G 5.000, n 7 (gana por menor G); 450 → 6.000, 7; 500 → 6.667, 7;
+  300 → 9; 250 → 10; 600 afuera (respaldo 6,7). Retiro 1 en 105.000; ciclo 2: 5% de 103.500 = 5.175 → SL 375, 108.675.
 
 ## Cuenta real actual
 Apex **PA 50k** desde el 20 Nov 2026: drawdown 2.000 trailing con traba, RR 2, escalera manual

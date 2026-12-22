@@ -64,12 +64,19 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
   borde `--input-border`). **Inputs** con `--input-bg` / `--input-border` y foco en el acento. Pestañas, segmentos y
   selectores (`.an-seg`, `.an-tabbar`, `.stat-toggle`, `.share-perm-btn`, "Marcar revisado") activos con `--accent-soft`
   + `--accent-hi`. Enlaces-botón (`.acct-link-btn`) en `--accent-hi`.
+- **Inicio de sesión** (`#authCard`, clases `.auth-*`): texto-logo "Trading Journal" + tarjeta oscura centrada
+  ("Bienvenido de nuevo" / "Entrá a tu journal", Email, Contraseña, "Entrar"). Mismos ids (`authEmail`, `authPassword`,
+  `authSubmitBtn`, `authError`) y mismo `handleLogin`. **No hay recuperación de contraseña** en el journal (no existe
+  `resetPasswordForEmail`) ni casilla de sesión: Supabase guarda la sesión por defecto. No poner un enlace que no haga nada.
+- **`compartir.html`** tiene la misma piel: el mismo `<style id="critical-bg">` (copiado; si cambia el rayo, cambiarlo
+  en los dos), Barlow con ruta absoluta `/assets/fonts/` y un bloque "PIEL" al final de su CSS. `news-alerts.js` solo
+  tiene colores de `<canvas>` (ícono de la pestaña), que quedan en hex.
 - **Tipografía**: Barlow (SIL OFL) en `assets/fonts/` (woff2 latino 400–900 + itálica 400/600/700, `font-display: swap`),
   `--font-ui`; `--font-body`, `--font-serif`, `--an-mono` y `--an-title-font` apuntan a ella. `size-adjust: 111.8%` y
   ascent/descent-override para ocupar lo mismo que Inter (la anterior) y no mover el layout. `font-variant-numeric:
   tabular-nums` en todo el body. Títulos de sección (`.stat-card-title`, `.rc-sec`, `.cfg-section-title`) en mayúsculas
   chicas con `letter-spacing: .2em`.
-- Pruebas: el arnés usa `build2.sh` (reescribe `assets/fonts/` a ruta absoluta).
+- Pruebas: el arnés usa `build2.sh` (reescribe `assets/fonts/` a ruta absoluta; en `compartir.html` hay que reescribir `/assets/fonts/`).
 
 ## Resultados de un día
 | Código | Significado | P&L |

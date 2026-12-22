@@ -8,8 +8,47 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
-<meta name="theme-color" content="#0b0c0e">
+<meta name="theme-color" content="#0b0c0c">
+<!-- Fondo con el rayo de luz: el mismo CSS crítico que index.html (sin JS ni archivos externos) -->
+<style id="critical-bg">
+:root{
+  --bg:#0b0c0c;                         /* fondo casi negro */
+  /* Rayo de luz del fondo. --glow-intensity regula todo el brillo (0 = apagado, 1 = máximo). */
+  --glow-intensity:.84;
+  --beam-warm:#fff1d2;                  /* blanco cálido (núcleo) */
+  --beam-amber:#f0a45a;                 /* naranja suave */
+  --beam-blue:#a3d3f2;                  /* azul pálido debajo */
+  --beam-teal:#2ff7ef;                  /* verde azulado (núcleo) */
+  --beam-teal-deep:#0bb08a;             /* halo verde azulado */
+  --beam-blur:26px;
+}
+@media (max-width:900px){:root{--glow-intensity:.6;--beam-blur:18px}}
+body{background:var(--bg)} /* en body (no en html): así se propaga al lienzo y el rayo queda visible */
+/* El rayo son dos capas fijas detrás del contenido: la luz cálida (izquierda) y la verde azulada (derecha). */
+body::before,body::after{content:'';position:fixed;inset:-8%;pointer-events:none;
+  filter:blur(var(--beam-blur)) saturate(1.25);opacity:var(--glow-intensity)}
+body::before,body::after{z-index:-1}
+body::before{background:
+  radial-gradient(ellipse 17% 1.3% at 36% 50%, #fffdf6 0%, transparent 100%),
+  radial-gradient(ellipse 31% 2.8% at 34% 50%, var(--beam-warm) 0%, transparent 100%),
+  radial-gradient(ellipse 42% 7.5% at 41% 47.5%, color-mix(in srgb,var(--beam-amber) 78%,transparent) 0%, transparent 72%),
+  radial-gradient(ellipse 44% 8.5% at 28% 56%, color-mix(in srgb,var(--beam-blue) 58%,transparent) 0%, transparent 72%)}
+body::after{background:
+  radial-gradient(ellipse 14% 1.2% at 89% 51%, #e9fffd 0%, transparent 100%),
+  radial-gradient(ellipse 27% 2.6% at 90% 51%, var(--beam-teal) 0%, transparent 100%),
+  radial-gradient(ellipse 35% 12% at 86% 50%, color-mix(in srgb,var(--beam-teal-deep) 70%,transparent) 0%, transparent 72%)}
+</style>
 <style>
+/* Barlow (SIL OFL) local, igual que index.html */
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-normal-400.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-normal-500.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-normal-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:700;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-normal-700.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:800;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-normal-800.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:900;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-normal-900.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:italic;font-weight:400;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-italic-400.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:italic;font-weight:600;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-italic-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:italic;font-weight:700;font-display:swap;size-adjust:111.8%;ascent-override:86.6%;descent-override:21.6%;line-gap-override:0%;src:url(/assets/fonts/barlow-latin-italic-700.woff2) format('woff2')}
 :root{
   --bg1:#0b0c0e; --bg2:#17181b; --bg3:#202226;
   --border:#1d1e22; --borderl:#2a2c31;
@@ -216,6 +255,38 @@ body{
   .comment-submit{min-height:44px;padding:12px 20px}
   .name-box input{padding:11px 12px;min-height:44px}
 }
+/* ═══ PIEL (dic 2026): la misma de index.html ═══
+   Paleta, Barlow y acento de interfaz. Ganancias --gain, pérdidas --loss. Los colores de los resultados (RES)
+   y los del lápiz del anotador siguen igual. */
+:root{
+  --surface:rgba(16,16,15,.84); --surface-border:rgba(255,255,255,.075); --surface-blur:14px;
+  --input-bg:#141414; --input-border:#353432;
+  --text-1:#f4f4f2; --text-2:#a2a2a1; --text-3:#8c8c8b;
+  --accent:#0aa87d; --accent-hi:#12c08e; --accent-soft:rgba(10,168,125,.14);
+  --gain:#22c55e; --loss:#f43f5e;
+  --t1:var(--text-1); --t2:var(--text-2); --t3:var(--text-3);
+  --font-ui:'Barlow','Segoe UI',system-ui,-apple-system,sans-serif; --font-body:var(--font-ui);
+}
+@media (max-width:900px){:root{--surface-blur:8px}}
+body{background:var(--bg);font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border-color:var(--surface-border);
+  -webkit-backdrop-filter:blur(var(--surface-blur));backdrop-filter:blur(var(--surface-blur))}
+.sec-lbl{letter-spacing:.2em;font-weight:600}
+.brand-dot{background:var(--accent)}
+.edit-pill{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 50%,transparent);color:var(--accent-hi)}
+.amount.pos{color:var(--gain)}
+.amount.neg{color:var(--loss)}
+.name-box input,.comment-form textarea{background:var(--input-bg);border-color:var(--input-border)}
+.name-box input:focus,.comment-form textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.comment-submit,.ann-save-btn{background:var(--accent);color:var(--bg)}
+.comment-submit:hover:not(:disabled),.ann-save-btn:hover:not(:disabled){background:var(--accent-hi)}
+.annotate-btn{border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent-hi)}
+.annotate-btn:hover{background:var(--accent-soft)}
+.ann-action-btn{background:transparent;border-color:var(--input-border);color:var(--text-1)}
+.ann-tool-btn.active{border-color:var(--accent);color:var(--accent-hi);background:var(--accent-soft)}
+.ann-size-btn.active{border-color:var(--accent);color:var(--accent-hi)}
+.ann-swatch.active{box-shadow:0 0 0 2px var(--accent)}
+.ann-textbox-del-btn:hover{color:var(--loss)}
 </style>
 </head>
 <body>

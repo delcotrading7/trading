@@ -83,8 +83,11 @@ Valores internos guardados en `risk.ddType` (no cambiarlos) y nombres que se mue
 
 ### SL y TP a usar (`computeRiskState`, función pura)
 1. Si la etapa tiene **escalera manual**, manda la manual: SL del último escalón con "desde balance" ≤ balance, con tope en `maxSl`.
-2. Si no, **escalera automática**: el mayor SL permitido con colchón / SL ≥ 8, sin pasar `maxSl`.
-   Si ninguno llega a 8, el más chico, con aviso. Se recalcula sola cuando cambian el balance o el piso.
+2. Si no, **SL automático** (`pickPlanSl`): el mayor SL permitido (sin pasar `maxSl`) que cumple
+   a) respaldo ≥ 8 SL con el colchón actual y b) TP = RR × SL ≤ máximo por día de la consistencia (si hay).
+   Si ninguno cumple a y b, el más chico, con aviso. c) TP que faltan para el hito de retiro ≤ máximo de TP de la
+   estrategia: solo avisa (pide un SL más grande, que a/b no dejan) y dice con qué regla choca el SL siguiente.
+   Se recalcula sola cuando cambian el balance o el piso. El "SL sugerido" viejo solo se muestra con escalera manual.
    En Gestionar cuenta se ve una tabla de solo lectura (`autoLadderFor`): desde qué balance se usa cada SL
    (supone pico = balance).
 3. **TP = RR × SL**. **TP que faltan** = (objetivo de la etapa − balance) / TP. **SL que quedan** = colchón / SL.
@@ -95,7 +98,8 @@ Todas opcionales: vacías = comportamiento de siempre.
 - `dailyLossLimit` (Daily Loss Limit): **SL máx. por día = floor(límite diario / SL)**. Si hoy hay pérdida:
   "Te quedan X de límite diario"; aviso rojo si el día llegó al límite.
 - `consistency` (Consistency, en %). Supuesto: **el mejor día no puede superar C% de la ganancia total**.
-  - T = objetivo de la etapa actual − tamaño; P = balance − tamaño (con retiros descontados).
+  - T = ganancia en el **hito de retiro mínimo aceptable** (balance del hito − tamaño), porque la consistencia
+    se revisa al retirar; sin hito, objetivo de la etapa − tamaño. P = balance − tamaño (con retiros descontados).
   - **Máx. por día = C × max(T, P)**. Se usa el mayor de los dos para que el máximo no caiga a 0 después de un retiro.
   - Si se carga "Ganancia máxima por día" a mano, manda la manual ("fijado a mano"), y bloquea guardar etapas
     con un TP mayor. Con consistencia, un TP mayor al máximo solo da un aviso amarillo:
@@ -113,13 +117,15 @@ Todas opcionales: vacías = comportamiento de siempre.
 3. Automático mientras no se toque en Avanzado (flags del borrador `stagesAuto` / `cushionAuto`):
    - SL permitidos = valor global de **Configurar Journal → Cuentas nuevas** (localStorage
      `trading_default_allowed_sl`, por defecto 250/300/450/500/600; no hay columna en Supabase).
-   - **Etapas sugeridas** (`suggestStagePlan`), misma lógica que la PA 50k (52.400 / 53.600 / 55.100):
-     "Hacer colchón" hasta el balance donde el SL sube por primera vez (8 SL del siguiente) ·
-     "Colchón completo" hasta 8 SL del SL más alto · "Retiro" = colchón completo + retiro máximo de la firma.
-     Si el SL sube una sola vez, las dos primeras son una; con trailing sin traba solo queda "Retiro".
+   - **Etapas sugeridas** (`suggestStagePlan`): "Hacer colchón" hasta el primer cambio de SL de la escalera
+     automática, "Colchón completo" hasta el último cambio (si hay más de uno), solo los que pasan ANTES del retiro,
+     y "Retiro" = **hito de retiro mínimo aceptable** (la nota muestra el ideal). Sin hito (trailing sin traba con
+     poco drawdown): como antes, colchón completo + retiro máximo de la firma.
+     Una cuenta guardada con todas sus etapas sugeridas y sin tocar se sigue recalculando al editarla.
      Cada una se guarda con `suggested: true` ("Sugerida (editable)") hasta que se edite.
      "↺ Volver a sugerir etapas" las rehace usando el SL máximo y los SL permitidos de la etapa 1.
-   - Colchón del plan = colchón completo − tamaño.
+   - Colchón a dejar al retirar = respaldo × SL mínimo aceptable de la estrategia (8 × 450 = 3.600), editable.
+   - RR de una cuenta nueva = el de la estrategia.
 4. Vista previa "Así queda con estas reglas" y, en Gestionar cuenta, la tarjeta **"Plan de esta cuenta"**
    (`planPartsFor`): SL y respaldo, TP, SL por día, corte por consistencia, próximo SL, objetivo y TP que faltan.
 5. En Gestión de riesgo, línea **"Hoy:"**: SL/TP automáticos de hoy, cuánto falta para el máximo del día
@@ -145,6 +151,27 @@ Todas opcionales: vacías = comportamiento de siempre.
   que dispara la traba y piso trabado; Intradía → aviso de ganancias abiertas que el journal no ve.
 - Lista **"Revisá en la web de la firma"** al final de "Así queda", con "confirmado": traba (si hay traba), límite diario
   (si hay), consistencia (si hay), hora de corte (si es EOD) y, siempre, requisitos de retiro en la página de pagos.
+
+### Estrategia de retiro, hitos y cuenta en borrador
+- **Mi estrategia de retiro** (Configurar Journal, global, localStorage `trading_withdraw_strategy`; sin columna en
+  Supabase): SL mínimo aceptable 450, SL ideal 600, respaldo 8 SL (= `MIN_SL_BACKUP`), TP:SL 2:1 (RR de cuentas
+  nuevas), máximo 8 TP para llegar al retiro. Con los valores por defecto la Apex da lo mismo que siempre.
+- **Hitos de retiro** (`withdrawMilestones`): balance para retirar = max(piso + colchón + retiro mínimo,
+  tamaño + ganancia mínima de la firma si está cargada), y nunca menos que tamaño + retiro mínimo.
+  - Colchón: mínimo aceptable = `risk.planCushion` (por defecto 8 × 450 = 3.600); ideal = 8 × SL ideal (4.800).
+    El ideal no se muestra si el SL máximo de la etapa es menor al SL ideal.
+  - Piso = el más alto que puede tener después del retiro: con traba tamaño + extra (muchas firmas traban en el
+    primer retiro); estático tamaño − drawdown; trailing sin traba: después de retirar W el colchón queda en
+    drawdown − W, así que solo hay hito si drawdown ≥ colchón + W.
+  - Se muestra "Retirá cuando el balance llegue a X (colchón para SL 450); ideal Y (SL 600)" en el plan, la vista
+    previa y Gestión de riesgo, más "Faltan N TP para el retiro".
+- **Preguntas "Para retirar"** (página de pagos de la firma), fuera de Avanzado, cada una con "Todavía no lo sé":
+  ganancia mínima (`firmMinProfit`), retiro mínimo (`firmMin`) y días operados (`firmMinDays`, informativo).
+  No sé = `null` en `risk` (pisa el valor de `RISK_DEFAULTS`); `firmMinDays` solo se guarda si se cargó.
+  Las cuentas viejas (Apex) conservan sus valores.
+- **Cuenta en borrador**: se puede guardar con esas preguntas sin responder (el drawdown sigue siendo obligatorio).
+  En Gestionar cuenta: "Faltan datos de la firma" con cada dato "Pendiente" y la línea "Para retirar: …";
+  en el modal de retiro la firma figura "pendiente". El plan usa solo la regla de colchón hasta que se carguen.
 
 ### Retiros (no cambiar sin pedido)
 La firma habilita retiros desde `firmMinProfit`, entre `firmMin` y `firmMax`, dejando `firmMinCushion`.

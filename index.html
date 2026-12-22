@@ -18,13 +18,12 @@
   --beam-blue:#a3d3f2;                  /* azul pálido debajo */
   --beam-teal:#2ff7ef;                  /* verde azulado (núcleo) */
   --beam-teal-deep:#0bb08a;             /* halo verde azulado */
-  --beam-blur-full:16px;
   --beam-blur-soft:44px;
 }
-@media (max-width:900px){:root{--glow-intensity-full:.92;--glow-intensity-soft:.34;--beam-blur-full:12px;--beam-blur-soft:28px}}
+@media (max-width:900px){:root{--glow-intensity-full:.92;--glow-intensity-soft:.34;--beam-blur-soft:28px}}
 body{background:var(--bg)} /* en body (no en html): así se propaga al lienzo y el rayo queda visible */
 /* NIVEL SUAVE · journal: dos capas fijas detrás del contenido, más difuminadas y menos saturadas. */
-body::before,body::after{content:'';position:fixed;inset:-8%;pointer-events:none;z-index:-1;
+body::before,body::after{content:'';position:fixed;inset:-8%;pointer-events:none;z-index:-2;
   filter:blur(var(--beam-blur-soft)) saturate(.85);opacity:var(--glow-intensity-soft)}
 body::before{background:
   radial-gradient(ellipse 17% 1.3% at 36% 50%, #fffdf6 0%, transparent 100%),
@@ -35,39 +34,70 @@ body::after{background:
   radial-gradient(ellipse 14% 1.2% at 89% 51%, #e9fffd 0%, transparent 100%),
   radial-gradient(ellipse 27% 2.6% at 90% 51%, var(--beam-teal) 0%, transparent 100%),
   radial-gradient(ellipse 35% 12% at 86% 50%, color-mix(in srgb,var(--beam-teal-deep) 70%,transparent) 0%, transparent 72%)}
-/* NIVEL COMPLETO · carga y login: núcleo blanco cálido brillante → naranja suave, azul pálido debajo;
-   a la derecha un resplandor verde azulado amplio. Todo se funde en negro hacia arriba y hacia abajo. */
-.glow-warm,.glow-teal{position:absolute;inset:-8%;pointer-events:none;
-  filter:blur(var(--beam-blur-full)) saturate(1.3);opacity:var(--glow-intensity-full)}
-.glow-warm{background:
-  radial-gradient(ellipse 26% 2.2% at 37% 50%, #ffffff 0%, #ffffff 30%, #fff6e4 60%, transparent 100%),
-  radial-gradient(ellipse 40% 5% at 37% 50%, rgba(255,246,228,.75) 0%, rgba(255,236,205,.35) 45%, transparent 100%),
-  radial-gradient(ellipse 34% 3.6% at 36% 50%, var(--beam-warm) 0%, color-mix(in srgb,var(--beam-warm) 60%,transparent) 40%, transparent 100%),
-  radial-gradient(ellipse 46% 9% at 41% 47.5%, color-mix(in srgb,var(--beam-amber) 92%,transparent) 0%, color-mix(in srgb,var(--beam-amber) 40%,transparent) 45%, transparent 75%),
-  radial-gradient(ellipse 48% 10.5% at 29% 56.5%, color-mix(in srgb,var(--beam-blue) 78%,transparent) 0%, color-mix(in srgb,var(--beam-blue) 30%,transparent) 45%, transparent 75%),
-  radial-gradient(ellipse 70% 24% at 38% 51%, color-mix(in srgb,var(--beam-amber) 16%,transparent) 0%, transparent 70%)}
-.glow-teal{background:
-  radial-gradient(ellipse 20% 1.9% at 88% 51%, #f2fffe 0%, #e6fffc 40%, transparent 100%),
-  radial-gradient(ellipse 33% 3.8% at 88% 51%, var(--beam-teal) 0%, color-mix(in srgb,var(--beam-teal) 45%,transparent) 45%, transparent 100%),
-  radial-gradient(ellipse 46% 16% at 85% 50%, color-mix(in srgb,var(--beam-teal-deep) 85%,transparent) 0%, color-mix(in srgb,var(--beam-teal-deep) 30%,transparent) 50%, transparent 75%),
-  radial-gradient(ellipse 62% 28% at 84% 50%, color-mix(in srgb,var(--beam-teal-deep) 20%,transparent) 0%, transparent 70%)}
+/* NIVEL COMPLETO · carga y login (#authOverlay .tjbg). Calibrado midiendo la captura de referencia
+   (perfiles de luz y color por columna; ver CLAUDE.md). Capas de degradé con 21 paradas (sin cortes),
+   combinadas con mix-blend-mode / background-blend-mode: screen. Fondo casi negro --bg-full. */
+:root{--bg-full:#000303;--beam-vy:1}   /* + el grano (≈ +3) da el negro medido de la referencia */
+@media (max-width:600px){:root{--beam-vy:.45}}      /* celular (pantalla alta): rayo más fino */
+.tjbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:var(--glow-intensity-full)}
+.tjbg-h,.tjbg-l,.tjbg-r,.tjbg-line,.tjbg-spark{position:absolute;pointer-events:none}
+.tjbg-h,.tjbg-l,.tjbg-r{mix-blend-mode:screen;background-blend-mode:screen}
+.tjbg-h{inset:0}                                   /* bruma: solo se funde (opacity) */
+.tjbg-l,.tjbg-r{top:-50%;height:200%;width:150%}    /* más grandes que la pantalla: al escalar no se ve su borde */
+.tjbg-l{left:0}
+.tjbg-r{right:0}
+.tjbg-l{transform-origin:0 49.4%}
+.tjbg-r{transform-origin:100% 50%}
+/* Capas medidas (ver CLAUDE.md). Bruma: caja = pantalla. Rayo izq./der.: caja de 150% x 200% (centrada en vertical). */
+.tjbg-h{background:
+  radial-gradient(ellipse 64.26% calc(86.71% * var(--beam-vy,1)) at 12.37% 48.83%,rgba(64,59,57,0.76) 0%,rgba(64,59,57,0.757) 5%,rgba(64,59,57,0.746) 10%,rgba(64,59,57,0.724) 15%,rgba(64,59,57,0.689) 20%,rgba(64,59,57,0.643) 25%,rgba(64,59,57,0.586) 30%,rgba(64,59,57,0.522) 35%,rgba(64,59,57,0.452) 40%,rgba(64,59,57,0.382) 45%,rgba(64,59,57,0.313) 50%,rgba(64,59,57,0.248) 55%,rgba(64,59,57,0.191) 60%,rgba(64,59,57,0.141) 65%,rgba(64,59,57,0.101) 70%,rgba(64,59,57,0.069) 75%,rgba(64,59,57,0.044) 80%,rgba(64,59,57,0.026) 85%,rgba(64,59,57,0.014) 90%,rgba(64,59,57,0.005) 95%,rgba(64,59,57,0) 100%)}
+.tjbg-l{background:
+  radial-gradient(ellipse 42.81% calc(6.78% * var(--beam-vy,1)) at 10.55% 49.61%,rgba(255,255,250,1) 0%,rgba(255,255,250,1) 5%,rgba(255,255,250,0.999) 10%,rgba(255,255,250,0.996) 15%,rgba(255,255,250,0.988) 20%,rgba(255,255,250,0.973) 25%,rgba(255,255,250,0.947) 30%,rgba(255,255,250,0.908) 35%,rgba(255,255,250,0.854) 40%,rgba(255,255,250,0.784) 45%,rgba(255,255,250,0.698) 50%,rgba(255,255,250,0.599) 55%,rgba(255,255,250,0.493) 60%,rgba(255,255,250,0.386) 65%,rgba(255,255,250,0.284) 70%,rgba(255,255,250,0.196) 75%,rgba(255,255,250,0.124) 80%,rgba(255,255,250,0.071) 85%,rgba(255,255,250,0.035) 90%,rgba(255,255,250,0.012) 95%,rgba(255,255,250,0) 100%),
+  radial-gradient(ellipse 45.22% calc(12.87% * var(--beam-vy,1)) at 8.13% 47.22%,rgba(255,212,89,0.7) 0%,rgba(255,212,89,0.687) 5%,rgba(255,212,89,0.654) 10%,rgba(255,212,89,0.607) 15%,rgba(255,212,89,0.55) 20%,rgba(255,212,89,0.486) 25%,rgba(255,212,89,0.42) 30%,rgba(255,212,89,0.355) 35%,rgba(255,212,89,0.294) 40%,rgba(255,212,89,0.238) 45%,rgba(255,212,89,0.188) 50%,rgba(255,212,89,0.145) 55%,rgba(255,212,89,0.11) 60%,rgba(255,212,89,0.081) 65%,rgba(255,212,89,0.058) 70%,rgba(255,212,89,0.04) 75%,rgba(255,212,89,0.026) 80%,rgba(255,212,89,0.016) 85%,rgba(255,212,89,0.009) 90%,rgba(255,212,89,0.004) 95%,rgba(255,212,89,0) 100%),
+  radial-gradient(ellipse 49.33% calc(12.08% * var(--beam-vy,1)) at 7.72% 52.76%,rgba(128,204,247,0.85) 0%,rgba(128,204,247,0.842) 5%,rgba(128,204,247,0.817) 10%,rgba(128,204,247,0.776) 15%,rgba(128,204,247,0.721) 20%,rgba(128,204,247,0.654) 25%,rgba(128,204,247,0.58) 30%,rgba(128,204,247,0.501) 35%,rgba(128,204,247,0.423) 40%,rgba(128,204,247,0.348) 45%,rgba(128,204,247,0.28) 50%,rgba(128,204,247,0.218) 55%,rgba(128,204,247,0.166) 60%,rgba(128,204,247,0.122) 65%,rgba(128,204,247,0.087) 70%,rgba(128,204,247,0.06) 75%,rgba(128,204,247,0.039) 80%,rgba(128,204,247,0.024) 85%,rgba(128,204,247,0.013) 90%,rgba(128,204,247,0.005) 95%,rgba(128,204,247,0) 100%),
+  radial-gradient(ellipse 35.59% calc(2.64% * var(--beam-vy,1)) at 21.51% 49.87%,rgba(222,237,184,0.991) 0%,rgba(222,237,184,0.991) 5%,rgba(222,237,184,0.991) 10%,rgba(222,237,184,0.991) 15%,rgba(222,237,184,0.991) 20%,rgba(222,237,184,0.991) 25%,rgba(222,237,184,0.989) 30%,rgba(222,237,184,0.986) 35%,rgba(222,237,184,0.98) 40%,rgba(222,237,184,0.966) 45%,rgba(222,237,184,0.942) 50%,rgba(222,237,184,0.902) 55%,rgba(222,237,184,0.84) 60%,rgba(222,237,184,0.749) 65%,rgba(222,237,184,0.629) 70%,rgba(222,237,184,0.485) 75%,rgba(222,237,184,0.333) 80%,rgba(222,237,184,0.194) 85%,rgba(222,237,184,0.089) 90%,rgba(222,237,184,0.027) 95%,rgba(222,237,184,0) 100%),
+  radial-gradient(ellipse 13.33% calc(6.5% * var(--beam-vy,1)) at 34.67% 50.75%,rgba(242,140,51,0.55) 0%,rgba(242,140,51,0.544) 5%,rgba(242,140,51,0.525) 10%,rgba(242,140,51,0.495) 15%,rgba(242,140,51,0.457) 20%,rgba(242,140,51,0.411) 25%,rgba(242,140,51,0.362) 30%,rgba(242,140,51,0.311) 35%,rgba(242,140,51,0.261) 40%,rgba(242,140,51,0.213) 45%,rgba(242,140,51,0.17) 50%,rgba(242,140,51,0.133) 55%,rgba(242,140,51,0.1) 60%,rgba(242,140,51,0.074) 65%,rgba(242,140,51,0.053) 70%,rgba(242,140,51,0.036) 75%,rgba(242,140,51,0.024) 80%,rgba(242,140,51,0.014) 85%,rgba(242,140,51,0.008) 90%,rgba(242,140,51,0.003) 95%,rgba(242,140,51,0) 100%)}
+.tjbg-r{background:
+  radial-gradient(ellipse 36.67% calc(21.03% * var(--beam-vy,1)) at 98.86% 49.95%,rgba(11,229,160,0.955) 0%,rgba(11,229,160,0.625) 5%,rgba(11,229,160,0.456) 10%,rgba(11,229,160,0.342) 15%,rgba(11,229,160,0.261) 20%,rgba(11,229,160,0.202) 25%,rgba(11,229,160,0.157) 30%,rgba(11,229,160,0.123) 35%,rgba(11,229,160,0.096) 40%,rgba(11,229,160,0.075) 45%,rgba(11,229,160,0.059) 50%,rgba(11,229,160,0.046) 55%,rgba(11,229,160,0.036) 60%,rgba(11,229,160,0.027) 65%,rgba(11,229,160,0.021) 70%,rgba(11,229,160,0.015) 75%,rgba(11,229,160,0.011) 80%,rgba(11,229,160,0.007) 85%,rgba(11,229,160,0.004) 90%,rgba(11,229,160,0.002) 95%,rgba(11,229,160,0) 100%),
+  radial-gradient(ellipse 65.24% calc(5% * var(--beam-vy,1)) at 91.83% 50.59%,rgba(7,255,225,1) 0%,rgba(7,255,225,0.89) 5%,rgba(7,255,225,0.761) 10%,rgba(7,255,225,0.637) 15%,rgba(7,255,225,0.526) 20%,rgba(7,255,225,0.428) 25%,rgba(7,255,225,0.345) 30%,rgba(7,255,225,0.276) 35%,rgba(7,255,225,0.218) 40%,rgba(7,255,225,0.171) 45%,rgba(7,255,225,0.132) 50%,rgba(7,255,225,0.101) 55%,rgba(7,255,225,0.077) 60%,rgba(7,255,225,0.057) 65%,rgba(7,255,225,0.042) 70%,rgba(7,255,225,0.03) 75%,rgba(7,255,225,0.021) 80%,rgba(7,255,225,0.013) 85%,rgba(7,255,225,0.008) 90%,rgba(7,255,225,0.003) 95%,rgba(7,255,225,0) 100%),
+  radial-gradient(ellipse 18% calc(2.21% * var(--beam-vy,1)) at 96.74% 49.82%,rgba(35,255,232,1) 0%,rgba(35,255,232,0.999) 5%,rgba(35,255,232,0.993) 10%,rgba(35,255,232,0.978) 15%,rgba(35,255,232,0.952) 20%,rgba(35,255,232,0.911) 25%,rgba(35,255,232,0.856) 30%,rgba(35,255,232,0.786) 35%,rgba(35,255,232,0.704) 40%,rgba(35,255,232,0.613) 45%,rgba(35,255,232,0.517) 50%,rgba(35,255,232,0.421) 55%,rgba(35,255,232,0.33) 60%,rgba(35,255,232,0.248) 65%,rgba(35,255,232,0.178) 70%,rgba(35,255,232,0.121) 75%,rgba(35,255,232,0.077) 80%,rgba(35,255,232,0.045) 85%,rgba(35,255,232,0.023) 90%,rgba(35,255,232,0.009) 95%,rgba(35,255,232,0) 100%)}
+/* Grano estático muy sutil (2,5%) para que los degradés oscuros no hagan escalones. .bg-grain = el mismo grano
+   sobre el rayo suave del journal (capa fija entre el rayo, z-index -2, y el contenido). */
+.tjbg::after,.bg-grain{content:'';position:absolute;inset:0;pointer-events:none;opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.bg-grain{position:fixed;z-index:-1}
+/* Entrada (2,8 s, solo transform y opacity): casi negro → línea finísima desde la izquierda (filo amarillo, núcleo
+   blanco, filo azul pálido) → chispa blanco azulada a la derecha que se vuelve verde azulado → todo florece hasta
+   el estado calibrado (transform none, opacity 1). */
+.tjbg-line{left:0;top:calc(48.8% - 3px);width:64%;height:6px;opacity:0;transform-origin:0 50%;
+  background:linear-gradient(180deg,transparent 0%,rgba(255,214,120,.95) 22%,#fff 42%,#fff 58%,rgba(175,220,255,.95) 78%,transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 55%,transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 55%,transparent 100%)}
+.tjbg-spark{right:-9vmin;top:calc(50% - 9vmin);width:18vmin;height:18vmin;border-radius:50%;opacity:0;
+  background:radial-gradient(closest-side,#fff 0%,rgba(225,250,255,.9) 18%,rgba(150,235,255,.45) 45%,rgba(60,230,215,.15) 75%,transparent 100%)}
+#authOverlay .tjbg-h{animation:tjH 2.8s ease-in both}
+#authOverlay .tjbg-l{animation:tjL 2.8s cubic-bezier(.3,.6,.25,1) both}
+#authOverlay .tjbg-r{animation:tjR 2.8s cubic-bezier(.3,.6,.25,1) both}
+#authOverlay .tjbg-line{animation:tjLine 2.8s linear both}
+#authOverlay .tjbg-spark{animation:tjSpark 2.8s linear both}
+@keyframes tjLine{0%{opacity:0;transform:scaleX(0)}9%{opacity:1;transform:scaleX(.04)}
+  38%{opacity:1;transform:scaleX(1) scaleY(1)}62%{opacity:.85;transform:scaleX(1) scaleY(2.2)}100%{opacity:0;transform:scaleX(1) scaleY(5)}}
+@keyframes tjSpark{0%,22%{opacity:0;transform:scale(.05)}38%{opacity:1;transform:scale(.35)}
+  58%{opacity:.85;transform:scale(.75)}100%{opacity:0;transform:scale(1.3)}}
+@keyframes tjH{0%,40%{opacity:0}100%{opacity:1}}
+@keyframes tjL{0%,30%{opacity:0;transform:scale(.7,.06)}52%{opacity:.55;transform:scale(.88,.32)}
+  75%{opacity:.9;transform:scale(.97,.8)}100%{opacity:1;transform:none}}
+@keyframes tjR{0%,36%{opacity:0;transform:scale(.25,.12)}58%{opacity:.6;transform:scale(.6,.45)}
+  80%{opacity:.92;transform:scale(.9,.85)}100%{opacity:1;transform:none}}
 
 /* ── Pantalla de carga / verificación de sesión / login (#authOverlay) ── */
-#authOverlay{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;align-items:center;justify-content:center;
+#authOverlay{position:fixed;inset:0;z-index:900;background:var(--bg-full);display:flex;align-items:center;justify-content:center;
   padding:20px;overflow:hidden;transition:opacity .6s ease-in-out}
 #authOverlay.is-hiding{opacity:0;pointer-events:none}
-#authOverlay > .glow-warm,#authOverlay > .glow-teal{z-index:0}
-#authOverlay > :not(.glow-warm):not(.glow-teal){position:relative;z-index:1}
-/* Animación: la luz cálida viaja hacia el centro y la derecha; la verde azulada hace el camino inverso. Solo transform. */
-#authOverlay.is-loading .glow-warm{will-change:transform;animation:bootWarm 7s ease-in-out infinite alternate}
-#authOverlay.is-loading .glow-teal{will-change:transform;animation:bootTeal 7s ease-in-out infinite alternate}
-@keyframes bootWarm{from{transform:translate3d(0,0,0)}to{transform:translate3d(46vw,0,0)}}
-@keyframes bootTeal{from{transform:translate3d(0,0,0)}to{transform:translate3d(-48vw,0,0)}}
-.boot-card{text-align:center;width:min(360px,100%)}
-/* Velo oscuro detrás del texto: se lee aunque el núcleo blanco pase por atrás */
-.boot-card::before{content:"";position:absolute;inset:-46px -70px;z-index:-1;pointer-events:none;
-  background:radial-gradient(closest-side,rgba(11,12,12,.82),rgba(11,12,12,.55) 55%,rgba(11,12,12,0))}
-@media (max-width:600px){.boot-card::before{inset:-22px -8px}}
+#authOverlay > :not(.tjbg){position:relative;z-index:1}
+/* Tarjeta del título: vidrio translúcido oscuro (deja ver el brillo; texto ≥ 4,5:1 aunque el núcleo pase por atrás) */
+.boot-card{text-align:center;width:min(360px,100%);padding:26px 30px 22px;border-radius:16px;
+  background:rgba(12,12,12,.84);border:1px solid rgba(255,255,255,.07);box-shadow:0 24px 60px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .boot-title{font-family:'Barlow','Segoe UI',system-ui,sans-serif;font-weight:600;font-style:normal;font-size:30px;
   letter-spacing:.04em;color:#f4f4f2;margin-bottom:18px}
 .boot-bar{position:relative;height:2px;width:200px;margin:0 auto 14px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.12)}
@@ -79,7 +109,7 @@ body::after{background:
   animation:bootPulse 2.4s ease-in-out infinite}
 @keyframes bootPulse{0%,100%{opacity:.6;text-shadow:none}50%{opacity:1;text-shadow:0 0 12px rgba(244,244,242,.35)}}
 @media (prefers-reduced-motion:reduce){
-  #authOverlay .glow-warm,#authOverlay .glow-teal,.boot-bar::after,.boot-text{animation:none!important}
+  #authOverlay .tjbg-h,#authOverlay .tjbg-l,#authOverlay .tjbg-r,#authOverlay .tjbg-line,#authOverlay .tjbg-spark,.boot-bar::after,.boot-text{animation:none!important}
   .boot-bar::after{transform:none;width:100%;opacity:.35}
   #authOverlay{transition:none}
 }
@@ -3206,8 +3236,8 @@ body{
 .auth-wrap{width:min(380px,100%)}
 .auth-logo{font-family:var(--font-ui);font-weight:600;font-size:24px;letter-spacing:.04em;color:var(--text-1);
   text-align:center;margin-bottom:18px}
-.auth-card{background:rgba(16,16,15,.88);border:1px solid var(--surface-border);border-radius:16px;box-shadow:var(--shadow);
-  padding:30px 28px 24px;-webkit-backdrop-filter:blur(var(--surface-blur));backdrop-filter:blur(var(--surface-blur))}
+.auth-card{background:rgba(12,12,12,.84);border:1px solid var(--surface-border);border-radius:16px;box-shadow:var(--shadow);
+  padding:30px 28px 24px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .auth-h{font-size:22px;font-weight:700;color:var(--text-1);line-height:1.2}
 .auth-sub{font-size:13px;color:var(--text-2);margin:4px 0 22px}
 .auth-lbl{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px}
@@ -3229,8 +3259,9 @@ body{
 <!-- ── LOGIN ── -->
 <!-- Pantalla de carga (y verificación de sesión al abrir): arranca visible, con el fondo del journal animado.
      Si no hay sesión, se cambia al login (showAuthLogin); al terminar de cargar se desvanece (hideAuthOverlay). -->
+<div class="bg-grain" aria-hidden="true"></div>
 <div id="authOverlay" class="is-loading">
-  <div class="glow-warm" aria-hidden="true"></div><div class="glow-teal" aria-hidden="true"></div>
+  <div class="tjbg" aria-hidden="true"><div class="tjbg-h"></div><div class="tjbg-l"></div><div class="tjbg-r"></div><div class="tjbg-line"></div><div class="tjbg-spark"></div></div>
   <div id="authCard" class="auth-wrap" style="display:none;">
     <div class="auth-logo">Trading Journal</div>
     <div class="auth-card">

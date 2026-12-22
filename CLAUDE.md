@@ -50,17 +50,29 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
   Rayo = dos capas fijas detrás del contenido: `body::before` (blanco cálido/naranja/azul pálido, izquierda) y
   `body::after` (verde azulado, derecha), colores `--beam-*`, desenfoque `--beam-blur-soft` / `--beam-blur-full`.
   **Dos niveles de brillo**: `--glow-intensity-soft` (0,46; 0,34 en ≤ 900 px) = el journal y `compartir.html`, resplandor
-  ambiente más difuminado y menos saturado que no compite con el contenido; `--glow-intensity-full` (1; 0,92) = pantalla de
-  carga y login (`.glow-warm` / `.glow-teal`, núcleo blanco cálido brillante, naranja, azul pálido debajo y verde azulado
-  amplio). En celular el blur es menor. El journal no tiene animaciones. Las estrellas se sacaron.
+  ambiente (`body::before/::after` con blur, z-index -2) + grano `.bg-grain` (z-index -1) contra el banding.
+  `--glow-intensity-full` (1; 0,92) = pantalla de carga y login: `#authOverlay .tjbg` (ver abajo). Las estrellas se sacaron.
   Contraste: el texto (incluido `--text-3`) tiene que dar ≥ 4,5:1 también sobre la parte más brillante del rayo
   (medido con píxeles de una captura).
-- **Pantalla de carga** (`#authOverlay.is-loading`, la misma para verificar la sesión al abrir): mismo fondo con las capas
-  `.glow-warm` / `.glow-teal`, que se cruzan y vuelven (7 s, ease-in-out, alternate; solo `transform`). Texto-logo
-  "Trading Journal" (Barlow 600, sin itálica), línea fina con un brillo que la recorre y "Cargando Trading Journal…".
-  Al terminar, `hideAuthOverlay()` la desvanece en 600 ms (el rayo baja del nivel completo al suave). Un velo oscuro
-  (`.boot-card::before`) mantiene el texto legible cuando el núcleo pasa por atrás. Con `prefers-reduced-motion`: fondo quieto y sin fundido.
-  `showAuthLogin()` muestra el login; `showAuthLoading()` vuelve a la carga.
+- **Nivel completo calibrado** (dic 2026, medido sobre la captura de referencia de 1919 × 951; alto = 100%, y = 0 arriba):
+  centro del rayo y ≈ 48–51%; izquierda blanco puro con ancho a media altura 27% (x 5–20%), 20% (x 35%), 18% (x 40%),
+  9% (x 55%); +8% arriba crema (195,190,167) → (165,154,127) en x 5 → 35%; +8% abajo blanco azulado (229,249,254) →
+  (164,205,225); bruma ±25% ≈ 48 (x 5–20%), 32 (35%), 26 (40%), 9 (55%); derecha núcleo menta (30–81,255,241–255),
+  ancho 5,5% / 8% / 9,7% en x 80 / 90 / 97%, halo (4–6,33–83,25–67); esquinas izq. ≈ 16, der. ≈ 2–6.
+  Implementado con 9 capas `radial-gradient` de 21 paradas (sin cortes) ajustadas por cuadrados mínimos contra ~1.000
+  puntos de la referencia: `.tjbg-h` bruma (caja = pantalla, solo opacity), `.tjbg-l` rayo izquierdo y `.tjbg-r` derecho
+  (cajas de 150% × 200% para que al escalar nunca se vea su borde; los % de los degradés están convertidos a esa caja),
+  combinadas con `mix-blend-mode` / `background-blend-mode: screen`; fondo `--bg-full` #000303 + grano 2,5% (`.tjbg::after`).
+  `--beam-vy` (0,45 en ≤ 600 px) afina el rayo en celular. Resultado medido: dentro de ±15% salvo canales muy oscuros
+  (diferencias de 1–3 niveles) y el tono de arriba en x 40–55%. Si se cambia, re-medir (no a ojo).
+- **Pantalla de carga** (`#authOverlay.is-loading`, la misma para verificar la sesión al abrir y para el login):
+  entrada de 2,8 s solo con transform/opacity: casi negro → `.tjbg-line` (línea finísima: filo amarillo, núcleo blanco,
+  filo azul pálido) que se estira desde la izquierda → `.tjbg-spark` (chispa blanco azulada a la derecha que se vuelve
+  verde azulado) → la bruma y los dos rayos florecen hasta el estado calibrado (`transform:none; opacity:1`). Después queda
+  quieto. Tarjetas (`.boot-card`, `.auth-card`) de vidrio oscuro rgba(12,12,12,.84) + blur 20px: el texto gris da ≥ 5:1
+  aunque el núcleo pase por atrás. Texto-logo "Trading Journal" (Barlow 600), línea con brillo y "Cargando Trading Journal…".
+  Al terminar, `hideAuthOverlay()` la desvanece en 600 ms (del nivel completo al suave). Con `prefers-reduced-motion`:
+  sin animación, directo al estado final y sin fundido. `showAuthLogin()` muestra el login; `showAuthLoading()` vuelve a la carga.
 - **Componentes** (bloque "PIEL · etapa 2" al final del CSS; solo colores, bordes y radios, nunca medidas):
   tarjetas con esquinas de 16 px, fondo `--surface` y borde `--surface-border`; ventanas (`.modal`, `.share-box`) casi
   opacas con blur. **Botón principal** = fondo `--accent`, texto `--bg` en bold (6,4:1; texto blanco no llega a 4,5:1),

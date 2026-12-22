@@ -34,6 +34,26 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
 - `index_backup_pre_supabase.html`: respaldo viejo, no se edita.
 - Dos secciones: **Práctica** y **Real** (Real = cuentas de fondeo; en el código se llama `fondeo`).
 
+## Diseño (piel, dic 2026)
+- Solo piel: cambiar colores, fondo o tipografía **nunca** cambia estructura ni medidas del layout (medir antes/después).
+- **Variables en `:root`** (paleta muestreada de una captura de referencia): `--bg` #0b0c0c, `--surface`
+  rgba(16,16,15,.80) (+ `--surface-solid`, `--surface-border`, `--surface-blur` 14px), `--input-bg`, `--input-border`,
+  `--text-1` #f4f4f2, `--text-2` #a2a2a1, `--text-3` #7e7e7d, `--accent` #0aa87d / `--accent-hi` #12c08e (interfaz).
+  Las viejas apuntan a estas: `--t1/2/3`, `--panel-bg`, `--panel-border`, `--green` = `--gain`, `--red` = `--loss`.
+- **Colores semánticos**: `--gain` (verde, solo ganancias), `--loss` (rojo, solo pérdidas), `--warn` (ámbar, advertencias).
+  El acento de interfaz **nunca** se usa para ganancias ni pérdidas. Rojo/verde solo para resultados y advertencias,
+  no para contadores de lo que queda. Los colores de resultado (SP, MT, BE, NE…) siguen en sus variables.
+- Los hex que quedan son a propósito: `RES_INFO.color` (se dibuja en canvas, donde var() no anda), los colores del lápiz
+  del editor de imágenes y el `<canvas>` de fotos.
+- **Fondo**: `body::before` fijo con gradientes + blur (rayo horizontal: blanco cálido/naranja/azul pálido a la izquierda,
+  verde azulado a la derecha); `--beam-*`, menos intensidad en ≤ 900 px; sin animaciones. Las estrellas se sacaron.
+- **Tipografía**: Barlow (SIL OFL) en `assets/fonts/` (woff2 latino 400–900 + itálica 400/600/700, `font-display: swap`),
+  `--font-ui`; `--font-body`, `--font-serif`, `--an-mono` y `--an-title-font` apuntan a ella. `size-adjust: 111.8%` y
+  ascent/descent-override para ocupar lo mismo que Inter (la anterior) y no mover el layout. `font-variant-numeric:
+  tabular-nums` en todo el body. Títulos de sección (`.stat-card-title`, `.rc-sec`, `.cfg-section-title`) en mayúsculas
+  chicas con `letter-spacing: .2em`.
+- Pruebas: el arnés usa `build2.sh` (reescribe `assets/fonts/` a ruta absoluta).
+
 ## Resultados de un día
 | Código | Significado | P&L |
 |---|---|---|

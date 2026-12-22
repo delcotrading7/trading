@@ -2171,6 +2171,17 @@ body::before{
 .info-i:hover{color:var(--t1);border-color:var(--t1)}
 .cons-info{display:none;white-space:pre-line;font-size:11.5px;line-height:1.45;color:var(--t2);background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:-2px 0 8px}
 .cons-info.open{display:block}
+.dd-guide-btn{font-family:inherit;font-style:normal;margin-left:5px;vertical-align:0}
+.dd-guide{display:none;grid-column:1/-1;position:relative;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 34px 10px 12px;
+  font-size:12px;line-height:1.45;color:var(--t2);text-transform:none;letter-spacing:0;font-weight:500}
+.dd-guide.open{display:block}
+.dd-guide b{color:var(--t1);font-weight:700}
+.dd-guide i{color:var(--t3);font-style:normal}
+.dd-guide-close{position:absolute;top:6px;right:6px}
+.dd-guide-ex{margin-bottom:4px}
+.dd-guide-sec{font-size:10.5px;font-weight:800;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 4px}
+.dd-guide-item{margin:0 0 5px}
+.dd-guide-warn{margin-top:6px;color:var(--yellow);font-weight:700}
 .acct-en{font-style:normal;font-weight:600;color:var(--t3);opacity:.75;text-transform:none;letter-spacing:0;font-size:10.5px}
 .acct-pair{display:flex;gap:6px}
 .acct-pair .cfg-input{min-width:0}
@@ -8325,8 +8336,11 @@ function accountBalanceAt(a, endKey) { return accountSeries(a, endKey).balance; 
 function drawdownThreshold(size, peak, risk) {
   if (risk.ddType === 'static') return size - risk.drawdown;
   if (risk.ddType === 'trailing') return peak - risk.drawdown;
-  return Math.min(size, peak - risk.drawdown); // trailing que se traba en el balance inicial
+  // Trailing con traba: el piso se traba en balance inicial + extra (0 por defecto;
+  // ej. Top One +100). Se traba cuando el pico de cierre llega a inicial + dd + extra.
+  return Math.min(size + lockExtraOf(risk), peak - risk.drawdown);
 }
+function lockExtraOf(risk) { return risk && risk.lockExtra > 0 ? risk.lockExtra : 0; }
 
 /* ── Escalera de SL ───────────────────────────────────────── */
 function stageLadder(s) {
@@ -8361,13 +8375,14 @@ function rule8SlFor(cushion, s) {
    desde qué balance se usa cada SL. Supone pico = balance (cuenta en su máximo).
    - estático:              colchón = balance − (tamaño − dd)
    - trailing sin traba:    colchón = dd siempre → el SL no sube nunca
-   - trailing con traba:    colchón = dd hasta tamaño + dd; después balance − tamaño
+   - trailing con traba:    colchón = dd hasta tamaño + dd + extra; después balance − (tamaño + extra)
    Devuelve { steps:[{from, sl, count}], never:[SL que no se alcanzan], fixed } */
 function _balanceFor8Sl(size, risk, sl) {
   const need = MIN_SL_BACKUP * sl, dd = risk.drawdown;
   if (risk.ddType === 'static') return Math.max(size, size - dd + need);
   if (dd >= need - 1e-9) return size;
-  return risk.ddType === 'trailing' ? null : size + need;
+  // Trailing con traba: colchón = dd hasta trabarse; después balance − (inicial + extra)
+  return risk.ddType === 'trailing' ? null : size + lockExtraOf(risk) + need;
 }
 function autoLadderFor(size, risk, stage) {
   const allowed = stageAllowedSl(stage);
@@ -8384,9 +8399,11 @@ function autoLadderFor(size, risk, stage) {
   if (!steps.length || steps[0].from > size) steps.unshift({ from: size, sl: allowed[0], short: true });
   steps.forEach(st => {
     const thr = drawdownThreshold(size, Math.max(st.from, size), risk);
+    st.floor = thr;
     st.count = (st.from - thr) / st.sl;
   });
-  return { steps, never, fixed: risk.ddType === 'trailing' };
+  const lock = risk.ddType === 'trailing_lock' ? { at: size + risk.drawdown + lockExtraOf(risk), floor: size + lockExtraOf(risk) } : null;
+  return { steps, never, fixed: risk.ddType === 'trailing', lock };
 }
 
 /* Máximo de ganancia por día de una cuenta: el manual manda; si no hay y la
@@ -8456,7 +8473,7 @@ function computeRiskState(p) {
     consistency: consPct ? { pct: consPct, T: consT, P: profit, max: consMax,
       tpOver: !!(tp && consMax != null && tp > consMax), neededTotal: tp ? Math.ceil(tp / (consPct / 100) - 1e-9) : null } : null,
     autoLadder: autoLadderFor(size, risk, stage),
-    risk, size, balance, peak, profit, threshold, locked: risk.ddType === 'trailing_lock' && threshold === size,
+    risk, size, balance, peak, profit, threshold, locked: risk.ddType === 'trailing_lock' && threshold === size + lockExtraOf(risk),
     cushion, sl, slSource, tp, slBackup, lowBackup: slBackup != null && slBackup < MIN_SL_BACKUP - 1e-9, tpToFirm,
     suggestedSl, suggestedCapped, target: stage.target || null, targetProfit: stage.target ? stage.target - size : null,
     toTarget: stage.target ? stage.target - balance : null, tpLeft,
@@ -8678,7 +8695,7 @@ function _acctFirmRulesHTML(acc) {
   const n = v => Number(v).toLocaleString('es-AR');
   const items = [];
   if (r.dailyLossLimit > 0) items.push('Pérdida diaria ' + n(r.dailyLossLimit));
-  items.push('Drawdown ' + n(r.drawdown) + ' · ' + (r.ddMode === 'intraday' ? 'intradía' : 'fin de día'));
+  items.push('Drawdown ' + n(r.drawdown) + ' · ' + ddTypeName(r.ddType) + (r.ddType === 'trailing_lock' && lockExtraOf(r) ? ' · traba inicial +' + n(lockExtraOf(r)) : '') + ' · ' + ddModeName(r.ddMode));
   if (r.maxMinis > 0 || r.maxMicros > 0) items.push('Contratos máx. ' + (r.maxMinis > 0 ? n(r.maxMinis) + ' minis' : '') + (r.maxMinis > 0 && r.maxMicros > 0 ? ' / ' : '') + (r.maxMicros > 0 ? n(r.maxMicros) + ' micros' : ''));
   if (r.consistency > 0) items.push('Consistencia ' + fmtNum(r.consistency) + '%');
   if (r.maxAccounts > 0) items.push('Cuentas máx. ' + n(r.maxAccounts));
@@ -8691,10 +8708,12 @@ function _acctFirmRulesHTML(acc) {
   const manual = stageLadder(stage).length > 0;
   h += '<div class="acct-auto-ladder"><div class="acct-auto-ladder-title">Escalera automática (regla de ' + MIN_SL_BACKUP + ' SL)' +
     (manual ? ' <span class="acct-opt">· no se usa: manda tu escalera manual</span>' : '') + '</div>' +
-    '<table><thead><tr><th>Desde balance</th><th>SL</th><th>SL de respaldo</th></tr></thead><tbody>' +
-    al.steps.map(st => '<tr' + (!manual && st.sl === rs.sl && rs.balance >= st.from ? ' class="cur"' : '') + '><td>' + n(st.from) + '</td><td>' + n(st.sl) + '</td>' +
+    '<table><thead><tr><th>Desde balance</th><th>Piso</th><th>SL</th><th>SL de respaldo</th></tr></thead><tbody>' +
+    al.steps.map(st => '<tr' + (!manual && st.sl === rs.sl && rs.balance >= st.from ? ' class="cur"' : '') + '><td>' + n(st.from) + '</td>' +
+      '<td>' + n(st.floor) + (al.lock && st.floor === al.lock.floor ? ' <span class="acct-opt">trabado</span>' : '') + '</td><td>' + n(st.sl) + '</td>' +
       '<td class="' + (st.count >= MIN_SL_BACKUP - 1e-9 ? 'ok' : 'warn') + '">' + fmtCount(st.count) + '</td></tr>').join('') +
     '</tbody></table>' +
+    (al.lock ? '<div class="acct-stage-sub">El piso se traba en <b>' + n(al.lock.floor) + '</b> cuando el balance de cierre llega a <b>' + n(al.lock.at) + '</b>.</div>' : '') +
     (al.never.length ? '<div class="acct-stage-sub">' + (al.fixed
         ? 'Con drawdown trailing sin traba el colchón queda fijo en ' + n(r.drawdown) + ' (el piso sube con el balance), así que el SL no puede subir: '
         : 'No llegan a ' + MIN_SL_BACKUP + ' SL de respaldo con este drawdown: ') +
@@ -8818,6 +8837,7 @@ function _startAccountForm(acc) {
     consistency: r.consistency > 0 ? String(r.consistency).replace('.', ',') : '',
     maxMinis: r.maxMinis > 0 ? String(r.maxMinis) : '', maxMicros: r.maxMicros > 0 ? String(r.maxMicros) : '',
     maxAccounts: r.maxAccounts > 0 ? String(r.maxAccounts) : '',
+    lockExtra: r.lockExtra > 0 ? String(r.lockExtra) : '',
   };
   const draft = acc ? {
     id: acc.id, category: acc.category, sizeRaw: String(acc.size), nickname: acc.nickname || '',
@@ -8835,6 +8855,65 @@ function _startAccountForm(acc) {
 function _riskField(id, label, val, hint) {
   return '<label class="acct-risk-field"><span>' + label + '</span><input class="cfg-input" id="' + id + '" type="text" inputmode="decimal" value="' + escapeHtml(val) + '" oninput="onAcctFormInput()">' +
     (hint ? '<em>' + hint + '</em>' : '') + '</label>';
+}
+/* Nombres de los tipos y modos de drawdown: español (nombre estándar de las firmas).
+   Las claves son los valores internos que ya se guardan en risk (no cambiarlas). */
+const DD_TYPE_NAMES = {
+  trailing_lock: ['Trailing con traba', 'Trailing with lock'],
+  trailing:      ['Trailing sin traba', 'Trailing Drawdown'],
+  static:        ['Estático / fijo', 'Static / Fixed Drawdown'],
+};
+const DD_MODE_NAMES = {
+  eod:      ['Fin de día', 'EOD · End of Day'],
+  intraday: ['Intradía', 'Intraday'],
+};
+function ddTypeName(k) { const n = DD_TYPE_NAMES[k] || DD_TYPE_NAMES.trailing_lock; return n[0] + ' (' + n[1] + ')'; }
+function ddModeName(k) { const n = DD_MODE_NAMES[k] || DD_MODE_NAMES.eod; return n[0] + ' (' + n[1] + ')'; }
+
+/* Guía de drawdown y glosario de la ficha (botón "?" del formulario) */
+function _ddGuideBtn() {
+  return '<button type="button" class="info-i dd-guide-btn" title="¿Qué significa?" onclick="event.preventDefault();toggleDdGuide()">?</button>';
+}
+function toggleDdGuide() {
+  _syncAcctFormFromDOM();
+  const d = _acctView.draft; if (!d) return;
+  d.guideOpen = !d.guideOpen;
+  const el = document.getElementById('ddGuide');
+  if (el) { el.classList.toggle('open', d.guideOpen); el.innerHTML = d.guideOpen ? _ddGuideHTML(d) : ''; }
+}
+function _ddGuideHTML(d) {
+  const n = v => Number(v).toLocaleString('es-AR');
+  const sz = parseAccountSize(d.sizeRaw), dd = parseConfigAmount(d.riskRaw.drawdown), ex = parseConfigAmount(d.riskRaw.lockExtra);
+  const mine = sz.ok && dd.ok;   // sin tamaño o drawdown: ejemplo de 100.000 con drawdown de 4.000
+  const S = mine ? sz.value : 100000, D = mine ? dd.value : 4000;
+  const E = mine && d.riskRaw.ddType === 'trailing_lock' && ex.ok && ex.value < D ? ex.value : 0;
+  const sec = t => '<div class="dd-guide-sec">' + t + '</div>';
+  const item = (name, txt) => '<div class="dd-guide-item"><b>' + name + '</b> ' + txt + '</div>';
+  return '<button type="button" class="acct-stage-del dd-guide-close" title="Cerrar" onclick="toggleDdGuide()">✕</button>' +
+    '<div class="dd-guide-ex">' + (mine ? 'Ejemplo con tus números' : 'Ejemplo (todavía no completaste tamaño y drawdown)') + ': cuenta <b>' + n(S) + '</b>, drawdown <b>' + n(D) + '</b>' + (E ? ', traba +' + n(E) : '') + '.</div>' +
+    sec('Modo del drawdown') +
+    item('Fin de día (EOD · End of Day):', 'el piso se recalcula una vez por día con el balance de cierre más alto. Sube con cada nuevo máximo de cierre y nunca baja; lo que pasa durante el día no lo mueve. ' +
+      '<i>Ej.: si un día llegás a ' + n(S + 1500) + ' pero cerrás en ' + n(S + 1000) + ', el piso pasa de ' + n(S - D) + ' a ' + n(S + 1000 - D) + '.</i>') +
+    item('Intradía (Intraday):', 'el piso sube con cada nuevo máximo durante la sesión, incluso con ganancias abiertas que después devolvés. ' +
+      '<i>Ej.: el mismo día, el piso sube a ' + n(S + 1500 - D) + ' aunque cierres en ' + n(S + 1000) + '. El journal solo ve cierres: dejá margen extra.</i>') +
+    sec('Tipo de drawdown') +
+    item('Trailing sin traba (Trailing Drawdown):', 'el piso es pico − drawdown, para siempre. Tu colchón nunca supera el drawdown. ' +
+      '<i>Ej.: con pico ' + n(S + 3000) + ' el piso es ' + n(S + 3000 - D) + '; el colchón sigue siendo ' + n(D) + '.</i>') +
+    item('Trailing con traba (Trailing with lock):', 'igual, pero cuando el piso llega al balance inicial (más un extra en algunas firmas) se traba y no se mueve más; desde ahí tu colchón crece con cada ganancia. ' +
+      '<i>Ej.: se traba cuando el balance de cierre llega a ' + n(S + D + E) + ' y el piso queda en ' + n(S + E) + '; con balance ' + n(S + D + E + 1000) + ' tu colchón es ' + n(D + 1000) + '.</i>') +
+    item('Estático / fijo (Static / Fixed Drawdown):', 'el piso es tamaño − drawdown y nunca se mueve. ' +
+      '<i>Ej.: el piso queda en ' + n(S - D) + ' aunque ganes.</i>') +
+    '<div class="dd-guide-warn">Los detalles varían según la firma (si se traba, con qué extra, si mira el intradía): confirmalos siempre en su ficha.</div>' +
+    sec('Glosario de la ficha') +
+    item('Daily Loss Limit:', 'límite de pérdida diaria. Lo máximo que podés perder en un día.') +
+    item('Max Drawdown / Max Loss Limit:', 'drawdown máximo. La distancia hasta el piso: si el balance lo toca, perdés la cuenta.') +
+    item('Profit Target:', 'objetivo de ganancia (en el journal, el balance objetivo de cada etapa).') +
+    item('Consistency:', 'consistencia. Tu mejor día no puede superar cierto % de la ganancia total.') +
+    item('Max Contracts:', 'contratos máximos abiertos a la vez (minis / micros).') +
+    item('Max Accounts:', 'cuántas cuentas de esa firma podés tener al mismo tiempo.') +
+    item('Payout / Withdrawal:', 'retiro de ganancias (en el journal, "Registrar retiro").') +
+    item('PA (Performance Account):', 'cuenta fondeada que conseguís después de pasar una evaluación. En el journal es una etiqueta: sale en el nombre (ej. "PA 50k") y no cambia ningún cálculo.') +
+    item('Directa (Instant / Direct Funded):', 'cuenta fondeada sin evaluación. En el journal también es solo una etiqueta.');
 }
 function _firmField(id, label, en, val, hint) {
   return '<label class="acct-risk-field"><span>' + label + ' <i class="acct-en">' + en + '</i></span><input class="cfg-input" id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + escapeHtml(val == null ? '' : val) + '" oninput="onAcctFormInput()">' +
@@ -8863,14 +8942,18 @@ function _acctFormHTML() {
     '<div class="acct-risk-grid">' +
       _firmField('rkDailyLoss', 'Límite de pérdida diaria', 'Daily Loss Limit', rr.dailyLossLimit, 'USD · vacío = sin límite') +
       _firmField('rkDrawdown', 'Drawdown máximo', 'Trailing max drawdown', rr.drawdown, 'USD') +
-      '<label class="acct-risk-field"><span>Modo del drawdown <i class="acct-en">Drawdown mode</i></span><select class="cfg-input" id="rkDdMode" onchange="onAcctFormInput()">' +
-        [['eod', 'Fin de día (EOD)'], ['intraday', 'Intradía']]
-          .map(o => '<option value="' + o[0] + '"' + (rr.ddMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+      '<label class="acct-risk-field"><span>Modo del drawdown <i class="acct-en">Drawdown mode</i>' + _ddGuideBtn() + '</span><select class="cfg-input" id="rkDdMode" onchange="onAcctFormInput()">' +
+        Object.keys(DD_MODE_NAMES)
+          .map(k => '<option value="' + k + '"' + (rr.ddMode === k ? ' selected' : '') + '>' + ddModeName(k) + '</option>').join('') +
       '</select></label>' +
-      '<label class="acct-risk-field"><span>Tipo de drawdown</span><select class="cfg-input" id="rkDdType" onchange="onAcctFormInput()">' +
-        [['trailing_lock', 'Trailing con traba en el balance inicial'], ['trailing', 'Trailing sin traba'], ['static', 'Estático']]
-          .map(o => '<option value="' + o[0] + '"' + (rr.ddType === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+      '<label class="acct-risk-field"><span>Tipo de drawdown <i class="acct-en">Drawdown type</i>' + _ddGuideBtn() + '</span><select class="cfg-input" id="rkDdType" onchange="onAcctFormInput()">' +
+        Object.keys(DD_TYPE_NAMES)
+          .map(k => '<option value="' + k + '"' + (rr.ddType === k ? ' selected' : '') + '>' + ddTypeName(k) + '</option>').join('') +
       '</select></label>' +
+      '<div class="dd-guide' + (d.guideOpen ? ' open' : '') + '" id="ddGuide">' + (d.guideOpen ? _ddGuideHTML(d) : '') + '</div>' +
+      '<label class="acct-risk-field" id="rkLockWrap"' + (rr.ddType === 'trailing_lock' ? '' : ' style="display:none"') + '><span>Traba: balance inicial + <i class="acct-en">Lock (+ extra)</i></span>' +
+        '<input class="cfg-input" id="rkLockExtra" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + escapeHtml(rr.lockExtra || '') + '" oninput="onAcctFormInput()">' +
+        '<em>USD · 0 = se traba en el balance inicial</em></label>' +
       '<label class="acct-risk-field"><span>Contratos máximos <i class="acct-en">Max contracts</i></span><span class="acct-pair">' +
         '<input class="cfg-input" id="rkMaxMinis" type="text" inputmode="numeric" placeholder="minis" value="' + escapeHtml(rr.maxMinis) + '" oninput="onAcctFormInput()">' +
         '<input class="cfg-input" id="rkMaxMicros" type="text" inputmode="numeric" placeholder="micros" value="' + escapeHtml(rr.maxMicros) + '" oninput="onAcctFormInput()"></span>' +
@@ -8940,7 +9023,7 @@ function _syncAcctFormFromDOM() {
   const rk = { rkDrawdown:'drawdown', rkDdType:'ddType', rkRR:'rr', rkPlanCushion:'planCushion',
                rkFirmMinProfit:'firmMinProfit', rkFirmMinCushion:'firmMinCushion', rkFirmMin:'firmMin', rkFirmMax:'firmMax',
                rkDdMode:'ddMode', rkDailyLoss:'dailyLossLimit', rkConsistency:'consistency',
-               rkMaxMinis:'maxMinis', rkMaxMicros:'maxMicros', rkMaxAccounts:'maxAccounts' };
+               rkMaxMinis:'maxMinis', rkMaxMicros:'maxMicros', rkMaxAccounts:'maxAccounts', rkLockExtra:'lockExtra' };
   Object.keys(rk).forEach(id => { if (g(id)) d.riskRaw[rk[id]] = g(id).value; });
   const each = (cls, field, allowLocked) => document.querySelectorAll(cls).forEach(el => {
     const s = d.stages[+el.dataset.i];
@@ -8963,6 +9046,11 @@ function _draftRiskPreview(d) {
 function _updateAcctPreview() {
   const d = _acctView.draft, el = document.getElementById('acctPreview');
   if (!d || !el) return;
+  // Campo de la traba: solo con "Trailing con traba"; la guía usa los números del formulario
+  const lw = document.getElementById('rkLockWrap');
+  if (lw) lw.style.display = d.riskRaw.ddType === 'trailing_lock' ? '' : 'none';
+  const gd = document.getElementById('ddGuide');
+  if (gd && d.guideOpen) gd.innerHTML = _ddGuideHTML(d);
   const size = parseAccountSize(d.sizeRaw);
   if (!size.ok) { el.innerHTML = 'Ingresá el tamaño para ver el nombre de la cuenta (ej. 50000 o 50k).'; }
   else {
@@ -9024,7 +9112,11 @@ function _rulesPreviewHTML(d) {
   if (manualMax.ok) parts.push('Máx. por día <b>+' + n(manualMax.value) + '</b>' + (rs.consistency ? ' (fijado a mano)' : ''));
   else if (rs.consistency && stage.target) parts.push('Máx. por día <b>+' + n(rs.consistency.max) + '</b>');
   parts.push('Piso del drawdown <b>' + n(rs.threshold) + '</b>');
-  let h = title + '<div class="acct-rules-preview-line">' + parts.join(' · ') + '</div>';
+  let h = title + '<div class="acct-rules-preview-line">' + parts.join(' · ') + '</div>' +
+    '<div class="acct-rules-preview-line">Tipo <b>' + ddTypeName(risk.ddType) + '</b> · Modo <b>' + ddModeName(risk.ddMode) + '</b>' +
+    (risk.ddType === 'trailing_lock'
+      ? ' · se traba cuando el balance de cierre llega a <b>' + n(size.value + risk.drawdown + lockExtraOf(risk)) + '</b> · piso trabado <b>' + n(size.value + lockExtraOf(risk)) + '</b>' + (rs.locked ? ' (ya trabado)' : '')
+      : '') + '</div>';
   if (existing) h += '<div class="acct-stage-sub">Con tu balance de hoy: ' + n(ser.balance) + '.</div>';
   if (missing.length) h += '<div class="acct-stage-sub">Falta: ' + missing.join(', ') + '.</div>';
   if (rs.lowBackup) h += '<div class="acct-risk-warn">Con SL ' + n(rs.sl) + ' quedan ' + fmtCount(rs.slBackup) + ' SL de respaldo: no llegás a ' + MIN_SL_BACKUP + '.</div>';
@@ -9116,6 +9208,16 @@ function _parseRiskRaw(rr) {
     const c = parseFloat(cRaw.replace(',', '.'));
     if (!/^\d+([.,]\d+)?$/.test(cRaw) || !(c > 0) || c > 100) return { ok:false, msg:'La consistencia tiene que ser un porcentaje entre 0 y 100 (ej. 15).' };
     out.consistency = c;
+  }
+  // Traba (solo trailing con traba): balance inicial + extra. 0 o vacío = no se guarda (se traba en el inicial)
+  if (out.ddType === 'trailing_lock') {
+    const lx = String(rr.lockExtra == null ? '' : rr.lockExtra).trim();
+    if (lx !== '' && lx !== '0') {
+      const p = parseConfigAmount(lx);
+      if (!p.ok) return { ok:false, msg:'El extra de la traba ' + p.msg + '.' };
+      if (p.value >= out.drawdown) return { ok:false, msg:'El extra de la traba tiene que ser menor que el drawdown.' };
+      out.lockExtra = p.value;
+    }
   }
   if (out.firmMin > out.firmMax) return { ok:false, msg:'El retiro mínimo no puede ser mayor al máximo.' };
   return { ok:true, value: out };

@@ -65,10 +65,14 @@ Colchón = balance − piso del drawdown. Hay que poder perder **al menos 8 SL**
 Si un SL deja menos de 8 SL de respaldo, aparece un aviso amarillo.
 
 ### Piso del drawdown (`drawdownThreshold`)
-- **Estático**: tamaño − drawdown.
-- **Trailing sin traba**: pico − drawdown (el colchón queda fijo en el drawdown, así que el SL nunca sube).
-- **Trailing con traba**: min(tamaño, pico − drawdown) (el piso deja de subir al llegar al balance inicial).
-- **Modo** (`risk.ddMode`): Fin de día (EOD, por defecto) o Intradía. En los dos casos el journal usa el pico de cierre
+Valores internos guardados en `risk.ddType` (no cambiarlos) y nombres que se muestran (`DD_TYPE_NAMES` / `DD_MODE_NAMES`):
+- `static` = **Estático / fijo (Static / Fixed Drawdown)**: tamaño − drawdown.
+- `trailing` = **Trailing sin traba (Trailing Drawdown)**: pico − drawdown (el colchón queda fijo en el drawdown, así que el SL nunca sube).
+- `trailing_lock` = **Trailing con traba (Trailing with lock)**: min(tamaño + extra, pico − drawdown).
+  `risk.lockExtra` (opcional, 0 por defecto; ej. Top One +100): se traba cuando el balance de cierre llega a
+  tamaño + drawdown + extra y el piso queda en tamaño + extra. Solo se guarda si es > 0 y el tipo es con traba.
+- El botón "?" del formulario abre la guía de drawdown y el glosario de la ficha (PA y Directa son solo etiquetas).
+- **Modo** (`risk.ddMode`): `eod` = Fin de día (EOD · End of Day, por defecto) o `intraday` = Intradía (Intraday). En los dos casos el journal usa el pico de cierre
   (no ve los picos de operaciones abiertas). En intradía muestra un aviso para dejar margen extra.
 
 ### SL y TP a usar (`computeRiskState`, función pura)

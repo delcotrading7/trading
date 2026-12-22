@@ -8,29 +8,22 @@
      así el fondo está desde el primer instante y no hay destello negro. -->
 <style id="critical-bg">
 :root{
-  --bg:#0b0c0c;                         /* fondo casi negro */
-  /* Rayo de luz del fondo, en dos niveles:
-     completo = pantalla de carga y login; suave = el journal (velo ambiente que no se percibe como una forma). */
-  --glow-intensity-full:1;
-  --glow-intensity-soft:1;              /* multiplica el velo suave (ver objetivos en CLAUDE.md) */
+  --bg:#0b0c0c;                         /* casi negro de la interfaz (texto de botones, mezclas) */
+  /* UN SOLO FONDO para la pantalla de carga, el login y el journal (.tjbg, abajo).
+     Si se quiere bajar, cambiar solo esta variable. */
+  --glow-intensity:1;
 }
-@media (max-width:900px){:root{--glow-intensity-full:.92;--glow-intensity-soft:.75}}
-body{background:var(--bg)} /* en body (no en html): así se propaga al lienzo y el rayo queda visible */
-/* NIVEL SUAVE · journal: velo cálido a la izquierda y verde azulado a la derecha. Tres degradés radiales enormes
-   (75–80% del ancho, 140% del alto) con caída gaussiana larga y 21 paradas: sin bordes ni núcleo. Pico ≤ 38/255. */
-body::before,body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:-2;
-  mix-blend-mode:screen;background-blend-mode:screen;opacity:var(--glow-intensity-soft)}
-body::before{background:
-  radial-gradient(ellipse 80% 70% at 8% 50%,rgba(255,176,112,0.095) 0%,rgba(255,176,112,0.0939) 5%,rgba(255,176,112,0.0907) 10%,rgba(255,176,112,0.0856) 15%,rgba(255,176,112,0.0789) 20%,rgba(255,176,112,0.071) 25%,rgba(255,176,112,0.0625) 30%,rgba(255,176,112,0.0537) 35%,rgba(255,176,112,0.045) 40%,rgba(255,176,112,0.0368) 45%,rgba(255,176,112,0.0294) 50%,rgba(255,176,112,0.0229) 55%,rgba(255,176,112,0.0174) 60%,rgba(255,176,112,0.0128) 65%,rgba(255,176,112,0.0091) 70%,rgba(255,176,112,0.0063) 75%,rgba(255,176,112,0.0041) 80%,rgba(255,176,112,0.0025) 85%,rgba(255,176,112,0.0013) 90%,rgba(255,176,112,0.0005) 95%,rgba(255,176,112,0) 100%),
-  radial-gradient(ellipse 72% 70% at 24% 58%,rgba(110,150,200,0.04) 0%,rgba(110,150,200,0.0395) 5%,rgba(110,150,200,0.0382) 10%,rgba(110,150,200,0.036) 15%,rgba(110,150,200,0.0332) 20%,rgba(110,150,200,0.0299) 25%,rgba(110,150,200,0.0263) 30%,rgba(110,150,200,0.0226) 35%,rgba(110,150,200,0.0189) 40%,rgba(110,150,200,0.0155) 45%,rgba(110,150,200,0.0124) 50%,rgba(110,150,200,0.0096) 55%,rgba(110,150,200,0.0073) 60%,rgba(110,150,200,0.0054) 65%,rgba(110,150,200,0.0038) 70%,rgba(110,150,200,0.0026) 75%,rgba(110,150,200,0.0017) 80%,rgba(110,150,200,0.001) 85%,rgba(110,150,200,0.0006) 90%,rgba(110,150,200,0.0002) 95%,rgba(110,150,200,0) 100%)}
-body::after{background:
-  radial-gradient(ellipse 75% 70% at 94% 50%,rgba(36,190,165,0.13) 0%,rgba(36,190,165,0.1285) 5%,rgba(36,190,165,0.1241) 10%,rgba(36,190,165,0.1171) 15%,rgba(36,190,165,0.1079) 20%,rgba(36,190,165,0.0972) 25%,rgba(36,190,165,0.0855) 30%,rgba(36,190,165,0.0734) 35%,rgba(36,190,165,0.0616) 40%,rgba(36,190,165,0.0504) 45%,rgba(36,190,165,0.0403) 50%,rgba(36,190,165,0.0313) 55%,rgba(36,190,165,0.0237) 60%,rgba(36,190,165,0.0175) 65%,rgba(36,190,165,0.0125) 70%,rgba(36,190,165,0.0086) 75%,rgba(36,190,165,0.0056) 80%,rgba(36,190,165,0.0034) 85%,rgba(36,190,165,0.0018) 90%,rgba(36,190,165,0.0007) 95%,rgba(36,190,165,0) 100%)}
-/* NIVEL COMPLETO · carga y login (#authOverlay .tjbg). Calibrado midiendo la captura de referencia
+@media (max-width:900px){:root{--glow-intensity:.92}}
+body{background:var(--bg-full)} /* en body (no en html): así se propaga al lienzo y el rayo queda visible */
+/* Mientras está la pantalla de carga / login, el journal queda oculto; al terminar aparece encima del mismo fondo. */
+#app{transition:opacity .6s ease-in-out}
+body.auth-open #app{opacity:0;pointer-events:none}
+/* FONDO ÚNICO (.tjbg): carga, login y journal. Capa fija detrás de todo. Calibrado midiendo la captura de referencia
    (perfiles de luz y color por columna; ver CLAUDE.md). Capas de degradé con 21 paradas (sin cortes),
    combinadas con mix-blend-mode / background-blend-mode: screen. Fondo casi negro --bg-full. */
 :root{--bg-full:#000303;--beam-vy:1}   /* + el grano (≈ +3) da el negro medido de la referencia */
 @media (max-width:600px){:root{--beam-vy:.45}}      /* celular (pantalla alta): rayo más fino */
-.tjbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:var(--glow-intensity-full)}
+.tjbg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:var(--glow-intensity)}
 .tjbg-h,.tjbg-l,.tjbg-r,.tjbg-line,.tjbg-spark{position:absolute;pointer-events:none}
 .tjbg-h,.tjbg-l,.tjbg-r{mix-blend-mode:screen;background-blend-mode:screen}
 .tjbg-h{inset:0}                                   /* bruma: solo se funde (opacity) */
@@ -52,11 +45,9 @@ body::after{background:
   radial-gradient(ellipse 36.67% calc(21.03% * var(--beam-vy,1)) at 98.86% 49.95%,rgba(11,229,160,0.955) 0%,rgba(11,229,160,0.625) 5%,rgba(11,229,160,0.456) 10%,rgba(11,229,160,0.342) 15%,rgba(11,229,160,0.261) 20%,rgba(11,229,160,0.202) 25%,rgba(11,229,160,0.157) 30%,rgba(11,229,160,0.123) 35%,rgba(11,229,160,0.096) 40%,rgba(11,229,160,0.075) 45%,rgba(11,229,160,0.059) 50%,rgba(11,229,160,0.046) 55%,rgba(11,229,160,0.036) 60%,rgba(11,229,160,0.027) 65%,rgba(11,229,160,0.021) 70%,rgba(11,229,160,0.015) 75%,rgba(11,229,160,0.011) 80%,rgba(11,229,160,0.007) 85%,rgba(11,229,160,0.004) 90%,rgba(11,229,160,0.002) 95%,rgba(11,229,160,0) 100%),
   radial-gradient(ellipse 65.24% calc(5% * var(--beam-vy,1)) at 91.83% 50.59%,rgba(7,255,225,1) 0%,rgba(7,255,225,0.89) 5%,rgba(7,255,225,0.761) 10%,rgba(7,255,225,0.637) 15%,rgba(7,255,225,0.526) 20%,rgba(7,255,225,0.428) 25%,rgba(7,255,225,0.345) 30%,rgba(7,255,225,0.276) 35%,rgba(7,255,225,0.218) 40%,rgba(7,255,225,0.171) 45%,rgba(7,255,225,0.132) 50%,rgba(7,255,225,0.101) 55%,rgba(7,255,225,0.077) 60%,rgba(7,255,225,0.057) 65%,rgba(7,255,225,0.042) 70%,rgba(7,255,225,0.03) 75%,rgba(7,255,225,0.021) 80%,rgba(7,255,225,0.013) 85%,rgba(7,255,225,0.008) 90%,rgba(7,255,225,0.003) 95%,rgba(7,255,225,0) 100%),
   radial-gradient(ellipse 18% calc(2.21% * var(--beam-vy,1)) at 96.74% 49.82%,rgba(35,255,232,1) 0%,rgba(35,255,232,0.999) 5%,rgba(35,255,232,0.993) 10%,rgba(35,255,232,0.978) 15%,rgba(35,255,232,0.952) 20%,rgba(35,255,232,0.911) 25%,rgba(35,255,232,0.856) 30%,rgba(35,255,232,0.786) 35%,rgba(35,255,232,0.704) 40%,rgba(35,255,232,0.613) 45%,rgba(35,255,232,0.517) 50%,rgba(35,255,232,0.421) 55%,rgba(35,255,232,0.33) 60%,rgba(35,255,232,0.248) 65%,rgba(35,255,232,0.178) 70%,rgba(35,255,232,0.121) 75%,rgba(35,255,232,0.077) 80%,rgba(35,255,232,0.045) 85%,rgba(35,255,232,0.023) 90%,rgba(35,255,232,0.009) 95%,rgba(35,255,232,0) 100%)}
-/* Grano estático muy sutil (2,5%) para que los degradés oscuros no hagan escalones. .bg-grain = el mismo grano
-   sobre el rayo suave del journal (capa fija entre el rayo, z-index -2, y el contenido). */
-.tjbg::after,.bg-grain{content:'';position:absolute;inset:0;pointer-events:none;opacity:.025;
+/* Grano estático muy sutil (2,5%) para que los degradés oscuros no hagan escalones (el mismo en carga, login y journal). */
+.tjbg::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.025;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.bg-grain{position:fixed;z-index:-1}
 /* Entrada (2,8 s, solo transform y opacity): casi negro → línea finísima desde la izquierda (filo amarillo, núcleo
    blanco, filo azul pálido) → chispa blanco azulada a la derecha que se vuelve verde azulado → todo florece hasta
    el estado calibrado (transform none, opacity 1). */
@@ -65,11 +56,11 @@ body::after{background:
   -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 55%,transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 55%,transparent 100%)}
 .tjbg-spark{right:-9vmin;top:calc(50% - 9vmin);width:18vmin;height:18vmin;border-radius:50%;opacity:0;
   background:radial-gradient(closest-side,#fff 0%,rgba(225,250,255,.9) 18%,rgba(150,235,255,.45) 45%,rgba(60,230,215,.15) 75%,transparent 100%)}
-#authOverlay .tjbg-h{animation:tjH 2.8s ease-in both}
-#authOverlay .tjbg-l{animation:tjL 2.8s cubic-bezier(.3,.6,.25,1) both}
-#authOverlay .tjbg-r{animation:tjR 2.8s cubic-bezier(.3,.6,.25,1) both}
-#authOverlay .tjbg-line{animation:tjLine 2.8s linear both}
-#authOverlay .tjbg-spark{animation:tjSpark 2.8s linear both}
+.tjbg-h{animation:tjH 2.8s ease-in both}
+.tjbg-l{animation:tjL 2.8s cubic-bezier(.3,.6,.25,1) both}
+.tjbg-r{animation:tjR 2.8s cubic-bezier(.3,.6,.25,1) both}
+.tjbg-line{animation:tjLine 2.8s linear both}
+.tjbg-spark{animation:tjSpark 2.8s linear both}
 @keyframes tjLine{0%{opacity:0;transform:scaleX(0)}9%{opacity:1;transform:scaleX(.04)}
   38%{opacity:1;transform:scaleX(1) scaleY(1)}62%{opacity:.85;transform:scaleX(1) scaleY(2.2)}100%{opacity:0;transform:scaleX(1) scaleY(5)}}
 @keyframes tjSpark{0%,22%{opacity:0;transform:scale(.05)}38%{opacity:1;transform:scale(.35)}
@@ -81,10 +72,10 @@ body::after{background:
   80%{opacity:.92;transform:scale(.9,.85)}100%{opacity:1;transform:none}}
 
 /* ── Pantalla de carga / verificación de sesión / login (#authOverlay) ── */
-#authOverlay{position:fixed;inset:0;z-index:900;background:var(--bg-full);display:flex;align-items:center;justify-content:center;
+#authOverlay{position:fixed;inset:0;z-index:900;background:transparent;display:flex;align-items:center;justify-content:center;
   padding:20px;overflow:hidden;transition:opacity .6s ease-in-out}
 #authOverlay.is-hiding{opacity:0;pointer-events:none}
-#authOverlay > :not(.tjbg){position:relative;z-index:1}
+#authOverlay > *{position:relative;z-index:1}
 /* Tarjeta del título: vidrio translúcido oscuro (deja ver el brillo; texto ≥ 4,5:1 aunque el núcleo pase por atrás) */
 .boot-card{text-align:center;width:min(360px,100%);padding:26px 30px 22px;border-radius:16px;
   background:rgba(12,12,12,.84);border:1px solid rgba(255,255,255,.07);box-shadow:0 24px 60px rgba(0,0,0,.45);
@@ -100,9 +91,9 @@ body::after{background:
   animation:bootPulse 2.4s ease-in-out infinite}
 @keyframes bootPulse{0%,100%{opacity:.6;text-shadow:none}50%{opacity:1;text-shadow:0 0 12px rgba(244,244,242,.35)}}
 @media (prefers-reduced-motion:reduce){
-  #authOverlay .tjbg-h,#authOverlay .tjbg-l,#authOverlay .tjbg-r,#authOverlay .tjbg-line,#authOverlay .tjbg-spark,.boot-bar::after,.boot-text{animation:none!important}
+  .tjbg-h,.tjbg-l,.tjbg-r,.tjbg-line,.tjbg-spark,.boot-bar::after,.boot-text{animation:none!important}
   .boot-bar::after{transform:none;width:100%;opacity:.35}
-  #authOverlay{transition:none}
+  #authOverlay,#app{transition:none}
 }
 </style>
 <title>Trading Journal · Benja</title>
@@ -136,10 +127,13 @@ body::after{background:
      Regla: el acento de interfaz (--accent) es solo para botones, enlaces y foco.
      Ganancias = --gain, pérdidas = --loss, advertencias = --warn. Nunca se mezclan. */
   /* --bg (fondo casi negro) está en <style id="critical-bg">, al principio del <head> */
-  --surface:rgba(16,16,15,.6);          /* tarjetas: vidrio oscuro (con --surface-blur) */
+  --surface:rgba(16,16,15,.8);          /* tarjetas: vidrio oscuro translúcido (con --glass-filter) */
   --surface-solid:#101010;              /* lo mismo sin transparencia (mezclas de color) */
   --surface-border:rgba(255,255,255,.075);
-  --surface-blur:18px;
+  --surface-blur:20px;
+  --glass-dim:.22;                      /* cuánto se oscurece lo que se ve a través del vidrio (el fondo no cambia) */
+  --glass-filter:blur(var(--surface-blur)) brightness(var(--glass-dim));
+  --glass-halo:0 0 32px 8px rgba(0,0,0,.32);   /* halo oscuro suave: sin corte duro en el borde */
   --input-bg:#141414;
   --input-border:#353432;
   --text-1:#f4f4f2;                     /* texto principal, casi blanco */
@@ -152,7 +146,7 @@ body::after{background:
   --loss:#f43f5e;                       /* solo pérdidas */
   --warn:#f5b942;                       /* advertencias */
   --tag-live:#e0457b;                   /* etiqueta LIVE */
-  /* Rayo de luz del fondo: variables --glow-intensity-full / --glow-intensity-soft y --beam-* en <style id="critical-bg"> */
+  /* Fondo único (.tjbg) e intensidad --glow-intensity en <style id="critical-bg"> */
   --font-ui:'Barlow','Segoe UI',system-ui,-apple-system,sans-serif;
 
   /* ── Fondos ── */
@@ -3173,10 +3167,21 @@ body{
 }
 /* ═══ PIEL · etapa 1 ═══
    Títulos de sección: mayúsculas chicas con espaciado amplio (mismo tamaño de siempre, no mueve nada).
-   Paneles: superficie translúcida con un blur suave (deja ver el rayo del fondo, atenuado). */
+   Paneles: vidrio oscuro translúcido (el rayo pasa por detrás: texto ≥ 4,5:1 y la luz se filtra apenas por los bordes). */
 .stat-card-title,.rc-sec,.cfg-section-title{letter-spacing:.2em;font-weight:600}
-.fondeo-cal-side,.stat-card,.ns-card{-webkit-backdrop-filter:blur(var(--surface-blur));backdrop-filter:blur(var(--surface-blur))}
-@media (max-width:900px){:root{--surface-blur:12px}}
+.fondeo-cal-side,.stat-card,.ns-card,.slc-card,.contracts-side .risk-contracts{-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter)}
+.fondeo-cal-side,.stat-card:not(:hover),.ns-card,.slc-card,.contracts-side .risk-contracts{box-shadow:var(--glass-halo)}
+/* Textos sueltos sobre el fondo (sin tarjeta: STOP LOSS / BREAK EVEN, Estadísticas, Observaciones): detrás de las
+   letras, un parche de vidrio oscuro desenfocado (sin borde duro, no ocupa lugar). Sobre el fondo oscuro no se nota;
+   si el texto pasa por el rayo, da ≥ 4,5:1. El color del texto no cambia. */
+.rc-sec span,.an-title,.an-ins > .an-lbl,.an-ins-empty{position:relative;isolation:isolate}
+.rc-sec span::before,.an-title::before,.an-ins > .an-lbl::before,.an-ins-empty::before{content:'';position:absolute;
+  inset:0;z-index:-1;pointer-events:none;border-radius:12px;background:rgba(0,2,2,.96);
+  box-shadow:0 0 28px 18px rgba(0,2,2,.96)}   /* la sombra se dibuja afuera pero no ocupa lugar ni agrega scroll */
+/* Tarjetas de Estadísticas: el mismo vidrio oscuro (las de adentro de otra tarjeta no lo repiten) */
+.an-card{-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter)}
+.an-card .an-card{-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (max-width:900px){:root{--surface-blur:18px}}
 /* ═══ PIEL · etapa 2 · componentes ═══
    Solo colores, bordes y radios (los anchos de borde, paddings y tamaños quedan iguales: no mueve el layout).
    Acento de interfaz (--accent) = botones principales, foco, pestaña activa y enlaces. Nunca P&L. */
@@ -3186,8 +3191,8 @@ body{
 .acct-card,.acct-hist{background:var(--surface);border-color:var(--surface-border)}
 .acct-card.active{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 /* Ventanas (día, Nueva cuenta, Gestionar cuenta, Configurar, etc.) */
-.modal,.share-box{background:rgba(16,16,15,.65);border-color:var(--surface-border);border-radius:16px;
-  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.modal,.share-box{background:var(--surface);border-color:var(--surface-border);border-radius:16px;
+  -webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter)}
 .cfg-box{border-color:var(--surface-border)}
 .modal-head{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,transparent) 0%,transparent 60%)}
 /* Botón principal: acento + texto bold oscuro (contraste 6,4:1) */
@@ -3245,14 +3250,13 @@ body{
 .auth-error{color:var(--loss);font-size:12px;margin-top:10px;min-height:16px}
 </style>
 </head>
-<body>
+<body class="auth-open">
 
 <!-- ── LOGIN ── -->
 <!-- Pantalla de carga (y verificación de sesión al abrir): arranca visible, con el fondo del journal animado.
      Si no hay sesión, se cambia al login (showAuthLogin); al terminar de cargar se desvanece (hideAuthOverlay). -->
-<div class="bg-grain" aria-hidden="true"></div>
+<div class="tjbg" aria-hidden="true"><div class="tjbg-h"></div><div class="tjbg-l"></div><div class="tjbg-r"></div><div class="tjbg-line"></div><div class="tjbg-spark"></div></div>
 <div id="authOverlay" class="is-loading">
-  <div class="tjbg" aria-hidden="true"><div class="tjbg-h"></div><div class="tjbg-l"></div><div class="tjbg-r"></div><div class="tjbg-line"></div><div class="tjbg-spark"></div></div>
   <div id="authCard" class="auth-wrap" style="display:none;">
     <div class="auth-logo">Trading Journal</div>
     <div class="auth-card">
@@ -3878,6 +3882,7 @@ function showAuthLoading() {
   const card = document.getElementById('authCard');
   const loading = document.getElementById('authLoadingCard');
   if (ov) { ov.classList.add('is-loading'); ov.classList.remove('is-hiding'); ov.style.display = 'flex'; }
+  document.body.classList.add('auth-open');
   if (card) card.style.display = 'none';
   if (loading) loading.style.display = 'block';
 }
@@ -3887,12 +3892,14 @@ function showAuthLogin() {
   const card = document.getElementById('authCard');
   const loading = document.getElementById('authLoadingCard');
   if (ov) { ov.classList.remove('is-loading', 'is-hiding'); ov.style.display = 'flex'; }
+  document.body.classList.add('auth-open');
   if (loading) loading.style.display = 'none';
   if (card) card.style.display = 'block';
 }
-/* Terminó de cargar: la pantalla se desvanece (600 ms) y el rayo baja del nivel completo al suave del journal */
+/* Terminó de cargar: el fondo (.tjbg) no cambia; se desvanece solo el cartel (600 ms) y el journal aparece encima */
 function hideAuthOverlay() {
   const ov = document.getElementById('authOverlay');
+  document.body.classList.remove('auth-open');
   if (!ov) return;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { ov.style.display = 'none'; ov.classList.remove('is-loading'); return; }

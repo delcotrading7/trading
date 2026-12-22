@@ -37,7 +37,7 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
 ## Diseño (piel, dic 2026)
 - Solo piel: cambiar colores, fondo o tipografía **nunca** cambia estructura ni medidas del layout (medir antes/después).
 - **Variables en `:root`** (paleta muestreada de una captura de referencia): `--bg` #0b0c0c, `--surface`
-  rgba(16,16,15,.6) (vidrio translúcido; + `--surface-solid`, `--surface-border`, `--surface-blur` 18px, 12px en celular), `--input-bg`, `--input-border`,
+  rgba(16,16,15,.8) (vidrio oscuro, ver "Vidrio oscuro"; + `--surface-solid`, `--surface-border`, `--surface-blur`), `--input-bg`, `--input-border`,
   `--text-1` #f4f4f2, `--text-2` #a2a2a1, `--text-3` #8c8c8b, `--accent` #0aa87d / `--accent-hi` #12c08e (interfaz).
   Las viejas apuntan a estas: `--t1/2/3`, `--panel-bg`, `--panel-border`, `--green` = `--gain`, `--red` = `--loss`.
 - **Colores semánticos**: `--gain` (verde, solo ganancias), `--loss` (rojo, solo pérdidas), `--warn` (ámbar, advertencias).
@@ -46,22 +46,26 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
 - Los hex que quedan son a propósito: `RES_INFO.color` (se dibuja en canvas, donde var() no anda), los colores del lápiz
   del editor de imágenes y el `<canvas>` de fotos.
 - **Fondo**: está en `<style id="critical-bg">`, el **primer** bloque del `<head>` (CSS inline, sin JS ni archivos externos,
-  para que el fondo esté desde el primer instante). `--bg` va ahí y se pinta en `body` (no en `html`: si no, tapa el rayo).
-  Dos niveles: **suave** = el journal (Real, Práctica, estadísticas) y `compartir.html`; **completo** = pantalla de carga
-  y login (`#authOverlay .tjbg`, ver abajo; `--glow-intensity-full` 1, 0,92 en ≤ 900 px). Las estrellas se sacaron.
-- **Nivel suave = velo ambiente difuso** (dic 2026): no se tiene que percibir como una forma (ni núcleo crema ni línea).
-  `body::before` (velo cálido a la izquierda + un toque azul) y `body::after` (verde azulado a la derecha), z-index -2,
-  `mix-blend-mode` / `background-blend-mode: screen`, **sin `filter: blur`**: tres `radial-gradient` enormes (elipses
-  72–80% del ancho × 70%) con caída gaussiana y 21 paradas, generadas por script. Grano `.bg-grain` 2,5% (z-index -1).
-  `--glow-intensity-soft` 1 (0,75 en ≤ 900 px). **Objetivos** (medir con perfiles verticales en x = 5, 15, 85 y 95%
-  de una captura 1920 × 1080 solo del fondo, promediando ~80 px en horizontal para no medir el grano):
-  ancho a media altura ≥ 40% del alto · caída hasta el fondo ≥ 30% del alto arriba y abajo · escalón ≤ ≈0,15 niveles/px ·
-  brillo máximo ≤ 38/255. Medido: pico 37/37/32/33, ancho ≈ 50%, caída 39–46%, escalón ≤ 0,09.
-  Si se cambia, cambiarlo también en `compartir.html` y re-medir (no a ojo).
-- **Contraste**: el texto (incluido `--text-3` y `--loss`) tiene que dar ≥ 4,5:1 también sobre la parte más brillante
-  del fondo (medido con píxeles de una captura). El verde azulado del velo suave está en 0,13 por eso: con 0,15 el
-  título "BREAK EVEN" (sobre el fondo, sin tarjeta) daba 4,43.
-- **Nivel completo calibrado** (dic 2026, medido sobre la captura de referencia de 1919 × 951; alto = 100%, y = 0 arriba):
+  para que el fondo esté desde el primer instante). `body` se pinta con `--bg-full` (no `html`: si no, tapa el rayo).
+- **Un solo fondo (`--glow-intensity`). Si se quiere bajar, cambiar solo esa variable** (1; 0,92 en ≤ 900 px).
+  Pantalla de carga, login, journal (Real, Práctica, estadísticas, modales) y `compartir.html` usan **el mismo elemento**
+  `.tjbg` (`<div>` fijo, z-index -1, primer hijo del `body`, fuera de `#authOverlay`), con los valores calibrados de abajo.
+  **No hay "nivel suave"** (se eliminó en dic 2026: ni `--glow-intensity-soft` ni `body::before/::after`): ninguna regla baja
+  o cambia el fondo cuando aparece el journal. La legibilidad se resuelve en las tarjetas, nunca bajando el fondo.
+  Medido (1920 × 1080, perfiles verticales en x = 5, 15, 85 y 95%): carga y journal coinciden con 1 nivel de 255 como máximo.
+- **Vidrio oscuro** (el rayo blanco pasa por detrás de las tarjetas): `--surface` rgba(16,16,15,.8) + `--glass-filter`
+  = `blur(--surface-blur)` (20 px; 18 px en ≤ 900 px) `brightness(--glass-dim)` (0,22: oscurece solo lo que se ve a través
+  del vidrio; sin esto, con alfa 0,8 sobre el blanco puro el gris no llega a 4,5:1) + `--glass-halo` (sombra oscura suave
+  alrededor, sin corte duro en el borde). Lo llevan `.fondeo-cal-side`, `.stat-card`, `.ns-card`, `.slc-card`, la tarjeta de
+  contratos del margen, `.an-card` (no las anidadas), `.modal` y `.share-box`; en `compartir.html`, `.card`.
+  **Textos sueltos** sobre el fondo (sin tarjeta: títulos STOP LOSS / BREAK EVEN `.rc-sec span`, `.an-title`
+  "Estadísticas", `.an-ins > .an-lbl` "Observaciones", `.an-ins-empty`): un parche de vidrio oscuro `::before`
+  (`position:absolute`, `box-shadow` difuso: no ocupa lugar ni agrega scroll horizontal). Si aparece otro texto suelto, sumarlo ahí.
+- **Contraste**: todo texto tiene que dar ≥ 4,5:1 también sobre la parte más brillante del fondo. Se mide con un
+  escaneo: caja de cada texto (volcado del DOM) + captura con los textos invisibles → percentil 95 del fondo detrás →
+  contraste. Lo que ya estaba por debajo antes de dic 2026 (días bloqueados atenuados a propósito, la celda verde del día
+  con TP, "1 trade", los azules "Día feriado" / "Cierre", el aviso ámbar de SL) quedó igual o mejor; no empeorarlo.
+- **Fondo calibrado** (`.tjbg`, dic 2026, medido sobre la captura de referencia de 1919 × 951; alto = 100%, y = 0 arriba):
   centro del rayo y ≈ 48–51%; izquierda blanco puro con ancho a media altura 27% (x 5–20%), 20% (x 35%), 18% (x 40%),
   9% (x 55%); +8% arriba crema (195,190,167) → (165,154,127) en x 5 → 35%; +8% abajo blanco azulado (229,249,254) →
   (164,205,225); bruma ±25% ≈ 48 (x 5–20%), 32 (35%), 26 (40%), 9 (55%); derecha núcleo menta (30–81,255,241–255),
@@ -78,11 +82,14 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
   verde azulado) → la bruma y los dos rayos florecen hasta el estado calibrado (`transform:none; opacity:1`). Después queda
   quieto. Tarjetas (`.boot-card`, `.auth-card`) de vidrio oscuro rgba(12,12,12,.84) + blur 20px: el texto gris da ≥ 5:1
   aunque el núcleo pase por atrás. Texto-logo "Trading Journal" (Barlow 600), línea con brillo y "Cargando Trading Journal…".
-  Al terminar, `hideAuthOverlay()` la desvanece en 600 ms (del nivel completo al suave). Con `prefers-reduced-motion`:
+  `#authOverlay` es transparente (el fondo es `.tjbg`, detrás) y, mientras está, `body.auth-open` oculta `#app`.
+  Al terminar, `hideAuthOverlay()` saca `auth-open`: se desvanece solo el cartel y el journal aparece encima (600 ms);
+  **el fondo no cambia ni parpadea** (es el mismo elemento). La entrada solo se ve en la carga en frío (al abrir la página).
+  Con `prefers-reduced-motion`:
   sin animación, directo al estado final y sin fundido. `showAuthLogin()` muestra el login; `showAuthLoading()` vuelve a la carga.
 - **Componentes** (bloque "PIEL · etapa 2" al final del CSS; solo colores, bordes y radios, nunca medidas):
   tarjetas con esquinas de 16 px, fondo `--surface` y borde `--surface-border`; ventanas (`.modal`, `.share-box`) de vidrio
-  (rgba(16,16,15,.65) + blur 20px). **Botón principal** = fondo `--accent`, texto `--bg` en bold (6,4:1; texto blanco no llega a 4,5:1),
+  (`--surface` + `--glass-filter`). **Botón principal** = fondo `--accent`, texto `--bg` en bold (6,4:1; texto blanco no llega a 4,5:1),
   hover `--accent-hi`. El botón rojo de eliminar (`.acct-danger`) sigue rojo. **Secundario** = fantasma (transparente,
   borde `--input-border`). **Inputs** con `--input-bg` / `--input-border` y foco en el acento. Pestañas, segmentos y
   selectores (`.an-seg`, `.an-tabbar`, `.stat-toggle`, `.share-perm-btn`, "Marcar revisado") activos con `--accent-soft`
@@ -91,8 +98,8 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
   ("Bienvenido de nuevo" / "Entrá a tu journal", Email, Contraseña, "Entrar"). Mismos ids (`authEmail`, `authPassword`,
   `authSubmitBtn`, `authError`) y mismo `handleLogin`. **No hay recuperación de contraseña** en el journal (no existe
   `resetPasswordForEmail`) ni casilla de sesión: Supabase guarda la sesión por defecto. No poner un enlace que no haga nada.
-- **`compartir.html`** tiene la misma piel: el mismo `<style id="critical-bg">` (copiado, solo el nivel suave + `.bg-grain`; si cambia el velo, cambiarlo
-  en los dos), Barlow con ruta absoluta `/assets/fonts/` y un bloque "PIEL" al final de su CSS. `news-alerts.js` solo
+- **`compartir.html`** tiene la misma piel: el mismo `<style id="critical-bg">` (copiado, sin la pantalla de carga) y el mismo `.tjbg`; si cambia el fondo, cambiarlo
+  en los dos. Barlow con ruta absoluta `/assets/fonts/` y un bloque "PIEL" al final de su CSS. `news-alerts.js` solo
   tiene colores de `<canvas>` (ícono de la pestaña), que quedan en hex.
 - **Tipografía**: Barlow (SIL OFL) en `assets/fonts/` (woff2 latino 400–900 + itálica 400/600/700, `font-display: swap`),
   `--font-ui`; `--font-body`, `--font-serif`, `--an-mono` y `--an-title-font` apuntan a ella. `size-adjust: 111.8%` y

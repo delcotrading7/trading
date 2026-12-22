@@ -37,16 +37,26 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
 ## Diseño (piel, dic 2026)
 - Solo piel: cambiar colores, fondo o tipografía **nunca** cambia estructura ni medidas del layout (medir antes/después).
 - **Variables en `:root`** (paleta muestreada de una captura de referencia): `--bg` #0b0c0c, `--surface`
-  rgba(16,16,15,.80) (+ `--surface-solid`, `--surface-border`, `--surface-blur` 14px), `--input-bg`, `--input-border`,
-  `--text-1` #f4f4f2, `--text-2` #a2a2a1, `--text-3` #7e7e7d, `--accent` #0aa87d / `--accent-hi` #12c08e (interfaz).
+  rgba(16,16,15,.84) (+ `--surface-solid`, `--surface-border`, `--surface-blur` 14px), `--input-bg`, `--input-border`,
+  `--text-1` #f4f4f2, `--text-2` #a2a2a1, `--text-3` #8c8c8b, `--accent` #0aa87d / `--accent-hi` #12c08e (interfaz).
   Las viejas apuntan a estas: `--t1/2/3`, `--panel-bg`, `--panel-border`, `--green` = `--gain`, `--red` = `--loss`.
 - **Colores semánticos**: `--gain` (verde, solo ganancias), `--loss` (rojo, solo pérdidas), `--warn` (ámbar, advertencias).
   El acento de interfaz **nunca** se usa para ganancias ni pérdidas. Rojo/verde solo para resultados y advertencias,
   no para contadores de lo que queda. Los colores de resultado (SP, MT, BE, NE…) siguen en sus variables.
 - Los hex que quedan son a propósito: `RES_INFO.color` (se dibuja en canvas, donde var() no anda), los colores del lápiz
   del editor de imágenes y el `<canvas>` de fotos.
-- **Fondo**: `body::before` fijo con gradientes + blur (rayo horizontal: blanco cálido/naranja/azul pálido a la izquierda,
-  verde azulado a la derecha); `--beam-*`, menos intensidad en ≤ 900 px; sin animaciones. Las estrellas se sacaron.
+- **Fondo**: está en `<style id="critical-bg">`, el **primer** bloque del `<head>` (CSS inline, sin JS ni archivos externos,
+  para que el fondo esté desde el primer instante). `--bg` va ahí y se pinta en `body` (no en `html`: si no, tapa el rayo).
+  Rayo = dos capas fijas detrás del contenido: `body::before` (blanco cálido/naranja/azul pálido, izquierda) y
+  `body::after` (verde azulado, derecha), colores `--beam-*`, desenfoque `--beam-blur`.
+  **`--glow-intensity`** regula todo el brillo (0,84; 0,6 en ≤ 900 px). El journal no tiene animaciones. Las estrellas se sacaron.
+  Contraste: el texto (incluido `--text-3`) tiene que dar ≥ 4,5:1 también sobre la parte más brillante del rayo
+  (medido con píxeles de una captura).
+- **Pantalla de carga** (`#authOverlay.is-loading`, la misma para verificar la sesión al abrir): mismo fondo con las capas
+  `.glow-warm` / `.glow-teal`, que se cruzan y vuelven (7 s, ease-in-out, alternate; solo `transform`). Texto-logo
+  "Trading Journal" (Barlow 600, sin itálica), línea fina con un brillo que la recorre y "Cargando Trading Journal…".
+  Al terminar, `hideAuthOverlay()` la desvanece en 300 ms. Con `prefers-reduced-motion`: fondo quieto y sin fundido.
+  `showAuthLogin()` muestra el login; `showAuthLoading()` vuelve a la carga.
 - **Tipografía**: Barlow (SIL OFL) en `assets/fonts/` (woff2 latino 400–900 + itálica 400/600/700, `font-display: swap`),
   `--font-ui`; `--font-body`, `--font-serif`, `--an-mono` y `--an-title-font` apuntan a ella. `size-adjust: 111.8%` y
   ascent/descent-override para ocupar lo mismo que Inter (la anterior) y no mover el layout. `font-variant-numeric:

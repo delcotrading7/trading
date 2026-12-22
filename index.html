@@ -4,6 +4,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Fondo + pantalla de carga: CSS crítico inline, PRIMERO en el <head> (sin JS ni archivos externos),
+     así el fondo está desde el primer instante y no hay destello negro. -->
+<style id="critical-bg">
+:root{
+  --bg:#0b0c0c;                         /* fondo casi negro */
+  /* Rayo de luz del fondo. --glow-intensity regula todo el brillo (0 = apagado, 1 = máximo). */
+  --glow-intensity:.84;
+  --beam-warm:#fff1d2;                  /* blanco cálido (núcleo) */
+  --beam-amber:#f0a45a;                 /* naranja suave */
+  --beam-blue:#a3d3f2;                  /* azul pálido debajo */
+  --beam-teal:#2ff7ef;                  /* verde azulado (núcleo) */
+  --beam-teal-deep:#0bb08a;             /* halo verde azulado */
+  --beam-blur:26px;
+}
+@media (max-width:900px){:root{--glow-intensity:.6;--beam-blur:18px}}
+body{background:var(--bg)} /* en body (no en html): así se propaga al lienzo y el rayo queda visible */
+/* El rayo son dos capas fijas detrás del contenido: la luz cálida (izquierda) y la verde azulada (derecha).
+   Estáticas en el journal; en la pantalla de carga las mismas capas se mueven (ver .boot-*). */
+.glow-warm,.glow-teal,body::before,body::after{content:'';position:fixed;inset:-8%;pointer-events:none;
+  filter:blur(var(--beam-blur)) saturate(1.25);opacity:var(--glow-intensity)}
+body::before,body::after{z-index:-1}
+.glow-warm,body::before{background:
+  radial-gradient(ellipse 17% 1.3% at 36% 50%, #fffdf6 0%, transparent 100%),
+  radial-gradient(ellipse 31% 2.8% at 34% 50%, var(--beam-warm) 0%, transparent 100%),
+  radial-gradient(ellipse 42% 7.5% at 41% 47.5%, color-mix(in srgb,var(--beam-amber) 78%,transparent) 0%, transparent 72%),
+  radial-gradient(ellipse 44% 8.5% at 28% 56%, color-mix(in srgb,var(--beam-blue) 58%,transparent) 0%, transparent 72%)}
+.glow-teal,body::after{background:
+  radial-gradient(ellipse 14% 1.2% at 89% 51%, #e9fffd 0%, transparent 100%),
+  radial-gradient(ellipse 27% 2.6% at 90% 51%, var(--beam-teal) 0%, transparent 100%),
+  radial-gradient(ellipse 35% 12% at 86% 50%, color-mix(in srgb,var(--beam-teal-deep) 70%,transparent) 0%, transparent 72%)}
+
+/* ── Pantalla de carga / verificación de sesión / login (#authOverlay) ── */
+#authOverlay{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  padding:20px;overflow:hidden;transition:opacity .3s ease}
+#authOverlay.is-hiding{opacity:0;pointer-events:none}
+#authOverlay > .glow-warm,#authOverlay > .glow-teal{position:absolute;z-index:0}
+#authOverlay > :not(.glow-warm):not(.glow-teal){position:relative;z-index:1}
+/* Animación: la luz cálida viaja hacia el centro y la derecha; la verde azulada hace el camino inverso. Solo transform. */
+#authOverlay.is-loading .glow-warm{will-change:transform;animation:bootWarm 7s ease-in-out infinite alternate}
+#authOverlay.is-loading .glow-teal{will-change:transform;animation:bootTeal 7s ease-in-out infinite alternate}
+@keyframes bootWarm{from{transform:translate3d(0,0,0)}to{transform:translate3d(46vw,0,0)}}
+@keyframes bootTeal{from{transform:translate3d(0,0,0)}to{transform:translate3d(-48vw,0,0)}}
+.boot-card{text-align:center;width:min(360px,100%)}
+.boot-title{font-family:'Barlow','Segoe UI',system-ui,sans-serif;font-weight:600;font-style:normal;font-size:30px;
+  letter-spacing:.04em;color:#f4f4f2;margin-bottom:18px}
+.boot-bar{position:relative;height:2px;width:200px;margin:0 auto 14px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.12)}
+.boot-bar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;
+  background:linear-gradient(90deg,transparent,#12c08e,#f4f4f2,transparent);transform:translateX(-100%);
+  animation:bootShine 1.6s ease-in-out infinite}
+@keyframes bootShine{to{transform:translateX(250%)}}
+.boot-text{font-family:'Barlow','Segoe UI',system-ui,sans-serif;font-size:13px;letter-spacing:.06em;color:#a2a2a1;
+  animation:bootPulse 2.4s ease-in-out infinite}
+@keyframes bootPulse{0%,100%{opacity:.6;text-shadow:none}50%{opacity:1;text-shadow:0 0 12px rgba(244,244,242,.35)}}
+@media (prefers-reduced-motion:reduce){
+  #authOverlay .glow-warm,#authOverlay .glow-teal,.boot-bar::after,.boot-text{animation:none!important}
+  .boot-bar::after{transform:none;width:100%;opacity:.35}
+  #authOverlay{transition:none}
+}
+</style>
 <title>Trading Journal · Benja</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
@@ -34,8 +93,8 @@
   /* ══ PIEL (dic 2026): paleta muestreada de la captura de referencia ══
      Regla: el acento de interfaz (--accent) es solo para botones, enlaces y foco.
      Ganancias = --gain, pérdidas = --loss, advertencias = --warn. Nunca se mezclan. */
-  --bg:#0b0c0c;                         /* fondo casi negro */
-  --surface:rgba(16,16,15,.80);         /* tarjetas: oscuro y algo translúcido */
+  /* --bg (fondo casi negro) está en <style id="critical-bg">, al principio del <head> */
+  --surface:rgba(16,16,15,.84);         /* tarjetas: oscuro y algo translúcido */
   --surface-solid:#101010;              /* lo mismo sin transparencia (mezclas de color) */
   --surface-border:rgba(255,255,255,.075);
   --surface-blur:14px;
@@ -43,7 +102,7 @@
   --input-border:#353432;
   --text-1:#f4f4f2;                     /* texto principal, casi blanco */
   --text-2:#a2a2a1;                     /* secundario, gris claro */
-  --text-3:#7e7e7d;                     /* terciario, gris */
+  --text-3:#8c8c8b;                     /* terciario, gris (≥ 4,5:1 también sobre el rayo) */
   --accent:#0aa87d;                     /* acento de interfaz (botones, enlaces) */
   --accent-hi:#12c08e;                  /* acento sobre fondo oscuro (texto de enlaces) */
   --accent-soft:rgba(10,168,125,.14);
@@ -51,13 +110,7 @@
   --loss:#f43f5e;                       /* solo pérdidas */
   --warn:#f5b942;                       /* advertencias */
   --tag-live:#e0457b;                   /* etiqueta LIVE */
-  /* Rayo de luz del fondo */
-  --beam-warm:#f8ebcb;
-  --beam-amber:#d99a5b;
-  --beam-blue:#9cc9e6;
-  --beam-teal:#3bf2f0;
-  --beam-opacity:.6;
-  --beam-blur:28px;
+  /* Rayo de luz del fondo: variables --glow-intensity y --beam-* en <style id="critical-bg"> */
   --font-ui:'Barlow','Segoe UI',system-ui,-apple-system,sans-serif;
 
   /* ── Fondos ── */
@@ -154,23 +207,6 @@ body{
   /* Cifras tabulares en todo el journal (balances, tablas y calendario no "bailan") */
   font-variant-numeric:tabular-nums;
 }
-/* Fondo de la app: casi negro con un rayo de luz horizontal en el centro (solo CSS, sin imágenes).
-   A la izquierda blanco cálido que pasa a naranja suave, con un azul pálido debajo; a la derecha un
-   resplandor verde azulado. Todo se funde en negro hacia arriba y hacia abajo. Es una capa fija detrás
-   del contenido (en celular el background-attachment:fixed no anda), estática: sin animaciones. */
-body::before{
-  content:'';position:fixed;inset:-8%;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(ellipse 30% 2.6% at 34% 50%, color-mix(in srgb,var(--beam-warm) 95%,transparent) 0%, transparent 100%),
-    radial-gradient(ellipse 42% 7% at 40% 47.5%, color-mix(in srgb,var(--beam-amber) 55%,transparent) 0%, transparent 72%),
-    radial-gradient(ellipse 44% 8% at 28% 56%, color-mix(in srgb,var(--beam-blue) 45%,transparent) 0%, transparent 72%),
-    radial-gradient(ellipse 26% 2.4% at 90% 51%, color-mix(in srgb,var(--beam-teal) 90%,transparent) 0%, transparent 100%),
-    radial-gradient(ellipse 34% 11% at 86% 50%, rgba(12,133,101,.5) 0%, transparent 72%);
-  filter:blur(var(--beam-blur));
-  opacity:var(--beam-opacity);
-}
-/* Pantallas chicas: menos intensidad y menos blur (más liviano y no molesta la lectura) */
-@media (max-width:900px){:root{--beam-opacity:.4;--beam-blur:18px}}
 
 /* ═══════════════════════════════════════════════════════════
    APP SHELL
@@ -3102,11 +3138,13 @@ body::before{
 </style>
 </head>
 <body>
-<!-- Fondo: estrellas (capa fija decorativa detrás de todo) -->
 
 <!-- ── LOGIN ── -->
-<div id="authOverlay" style="position:fixed;inset:0;z-index:900;background:rgba(5,5,6,.94);display:flex;align-items:center;justify-content:center;padding:20px;">
-  <div id="authCard" style="background:linear-gradient(160deg,var(--bg2) 0%,var(--bg1) 100%);border:1px solid var(--goldborder);border-radius:16px;box-shadow:var(--shadow);width:min(360px,100%);padding:32px 28px;">
+<!-- Pantalla de carga (y verificación de sesión al abrir): arranca visible, con el fondo del journal animado.
+     Si no hay sesión, se cambia al login (showAuthLogin); al terminar de cargar se desvanece (hideAuthOverlay). -->
+<div id="authOverlay" class="is-loading">
+  <div class="glow-warm" aria-hidden="true"></div><div class="glow-teal" aria-hidden="true"></div>
+  <div id="authCard" style="display:none;background:linear-gradient(160deg,var(--bg2) 0%,var(--bg1) 100%);border:1px solid var(--goldborder);border-radius:16px;box-shadow:var(--shadow);width:min(360px,100%);padding:32px 28px;">
     <div style="font-family:var(--font-serif);font-style:italic;font-size:24px;color:var(--t1);margin-bottom:4px;">Trading Journal</div>
     <div style="font-size:12px;color:var(--t3);margin-bottom:20px;">Iniciá sesión para acceder a tu diario</div>
     <input id="authEmail" type="email" placeholder="Email" autocomplete="username"
@@ -3118,9 +3156,10 @@ body::before{
       style="width:100%;padding:12px;background:linear-gradient(135deg,var(--gold) 0%,var(--golddim) 100%);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:800;cursor:pointer;">Entrar</button>
     <div id="authError" style="color:var(--red);font-size:12px;margin-top:10px;min-height:16px;"></div>
   </div>
-  <div id="authLoadingCard" style="display:none;background:linear-gradient(160deg,var(--bg2) 0%,var(--bg1) 100%);border:1px solid var(--goldborder);border-radius:16px;box-shadow:var(--shadow);width:min(360px,100%);padding:32px 28px;text-align:center;">
-    <div style="font-family:var(--font-serif);font-style:italic;font-size:24px;color:var(--t1);margin-bottom:10px;">Trading Journal</div>
-    <div style="font-size:13px;color:var(--t3);">Cargando tu diario desde la nube…</div>
+  <div id="authLoadingCard" class="boot-card" role="status" aria-live="polite">
+    <div class="boot-title">Trading Journal</div>
+    <div class="boot-bar" aria-hidden="true"></div>
+    <div class="boot-text">Cargando Trading Journal…</div>
   </div>
 </div>
 
@@ -3720,14 +3759,34 @@ async function handleLogin() {
   currentUser = data.user;
   showAuthLoading();
   await startApp();
-  document.getElementById('authOverlay').style.display = 'none';
+  hideAuthOverlay();
 }
 
 function showAuthLoading() {
+  const ov = document.getElementById('authOverlay');
   const card = document.getElementById('authCard');
   const loading = document.getElementById('authLoadingCard');
+  if (ov) { ov.classList.add('is-loading'); ov.classList.remove('is-hiding'); ov.style.display = 'flex'; }
   if (card) card.style.display = 'none';
   if (loading) loading.style.display = 'block';
+}
+/* Sin sesión: la misma pantalla pasa al login (el fondo queda quieto) */
+function showAuthLogin() {
+  const ov = document.getElementById('authOverlay');
+  const card = document.getElementById('authCard');
+  const loading = document.getElementById('authLoadingCard');
+  if (ov) { ov.classList.remove('is-loading', 'is-hiding'); ov.style.display = 'flex'; }
+  if (loading) loading.style.display = 'none';
+  if (card) card.style.display = 'block';
+}
+/* Terminó de cargar: la pantalla se desvanece (300 ms) y deja ver el journal con el mismo fondo */
+function hideAuthOverlay() {
+  const ov = document.getElementById('authOverlay');
+  if (!ov) return;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { ov.style.display = 'none'; ov.classList.remove('is-loading'); return; }
+  ov.classList.add('is-hiding');
+  setTimeout(() => { ov.style.display = 'none'; ov.classList.remove('is-loading', 'is-hiding'); }, 320);
 }
 
 async function handleLogout() {
@@ -13508,14 +13567,17 @@ window.onload = async function() {
     console.warn('IndexedDB no disponible:', e);
   }
 
-  const { data: { session } } = await sb.auth.getSession();
+  // Si la verificación de sesión falla, se muestra el login (como antes, cuando el login estaba visible de entrada)
+  let session = null;
+  try { ({ data: { session } } = await sb.auth.getSession()); }
+  catch (e) { console.warn('No se pudo verificar la sesión:', e); showAuthLogin(); return; }
   if (session && session.user) {
     currentUser = session.user;
     showAuthLoading();
     await startApp();
-    document.getElementById('authOverlay').style.display = 'none';
+    hideAuthOverlay();
   } else {
-    document.getElementById('authOverlay').style.display = 'flex';
+    showAuthLogin();
   }
 };
 

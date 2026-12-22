@@ -48,7 +48,7 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
 - **Fondo**: está en `<style id="critical-bg">`, el **primer** bloque del `<head>` (CSS inline, sin JS ni archivos externos,
   para que el fondo esté desde el primer instante). `--bg` va ahí y se pinta en `body` (no en `html`: si no, tapa el rayo).
   Rayo = dos capas fijas detrás del contenido: `body::before` (blanco cálido/naranja/azul pálido, izquierda) y
-  `body::after` (verde azulado, derecha), colores `--beam-*`, desenfoque `--beam-blur-soft` / `--beam-blur-full`.
+  `body::after` (verde azulado, derecha), colores `--beam-*`, desenfoque `--beam-blur-soft` (solo el nivel suave).
   **Dos niveles de brillo**: `--glow-intensity-soft` (0,46; 0,34 en ≤ 900 px) = el journal y `compartir.html`, resplandor
   ambiente (`body::before/::after` con blur, z-index -2) + grano `.bg-grain` (z-index -1) contra el banding.
   `--glow-intensity-full` (1; 0,92) = pantalla de carga y login: `#authOverlay .tjbg` (ver abajo). Las estrellas se sacaron.

@@ -9,31 +9,22 @@
 <style id="critical-bg">
 :root{
   --bg:#0b0c0c;                         /* fondo casi negro */
-  /* Rayo de luz del fondo, en dos niveles (0 = apagado, 1 = máximo):
-     completo = pantalla de carga y login; suave = el journal (resplandor ambiente que no compite con el contenido). */
+  /* Rayo de luz del fondo, en dos niveles:
+     completo = pantalla de carga y login; suave = el journal (velo ambiente que no se percibe como una forma). */
   --glow-intensity-full:1;
-  --glow-intensity-soft:.46;
-  --beam-warm:#fff1d2;                  /* blanco cálido (núcleo) */
-  --beam-amber:#f0a45a;                 /* naranja suave */
-  --beam-blue:#a3d3f2;                  /* azul pálido debajo */
-  --beam-teal:#2ff7ef;                  /* verde azulado (núcleo) */
-  --beam-teal-deep:#0bb08a;             /* halo verde azulado */
-  --beam-blur-soft:44px;
+  --glow-intensity-soft:1;              /* multiplica el velo suave (ver objetivos en CLAUDE.md) */
 }
-@media (max-width:900px){:root{--glow-intensity-full:.92;--glow-intensity-soft:.34;--beam-blur-soft:28px}}
+@media (max-width:900px){:root{--glow-intensity-full:.92;--glow-intensity-soft:.75}}
 body{background:var(--bg)} /* en body (no en html): así se propaga al lienzo y el rayo queda visible */
-/* NIVEL SUAVE · journal: dos capas fijas detrás del contenido, más difuminadas y menos saturadas. */
-body::before,body::after{content:'';position:fixed;inset:-8%;pointer-events:none;z-index:-2;
-  filter:blur(var(--beam-blur-soft)) saturate(.85);opacity:var(--glow-intensity-soft)}
+/* NIVEL SUAVE · journal: velo cálido a la izquierda y verde azulado a la derecha. Tres degradés radiales enormes
+   (75–80% del ancho, 140% del alto) con caída gaussiana larga y 21 paradas: sin bordes ni núcleo. Pico ≤ 38/255. */
+body::before,body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:-2;
+  mix-blend-mode:screen;background-blend-mode:screen;opacity:var(--glow-intensity-soft)}
 body::before{background:
-  radial-gradient(ellipse 17% 1.3% at 36% 50%, #fffdf6 0%, transparent 100%),
-  radial-gradient(ellipse 31% 2.8% at 34% 50%, var(--beam-warm) 0%, transparent 100%),
-  radial-gradient(ellipse 42% 7.5% at 41% 47.5%, color-mix(in srgb,var(--beam-amber) 78%,transparent) 0%, transparent 72%),
-  radial-gradient(ellipse 44% 8.5% at 28% 56%, color-mix(in srgb,var(--beam-blue) 58%,transparent) 0%, transparent 72%)}
+  radial-gradient(ellipse 80% 70% at 8% 50%,rgba(255,176,112,0.095) 0%,rgba(255,176,112,0.0939) 5%,rgba(255,176,112,0.0907) 10%,rgba(255,176,112,0.0856) 15%,rgba(255,176,112,0.0789) 20%,rgba(255,176,112,0.071) 25%,rgba(255,176,112,0.0625) 30%,rgba(255,176,112,0.0537) 35%,rgba(255,176,112,0.045) 40%,rgba(255,176,112,0.0368) 45%,rgba(255,176,112,0.0294) 50%,rgba(255,176,112,0.0229) 55%,rgba(255,176,112,0.0174) 60%,rgba(255,176,112,0.0128) 65%,rgba(255,176,112,0.0091) 70%,rgba(255,176,112,0.0063) 75%,rgba(255,176,112,0.0041) 80%,rgba(255,176,112,0.0025) 85%,rgba(255,176,112,0.0013) 90%,rgba(255,176,112,0.0005) 95%,rgba(255,176,112,0) 100%),
+  radial-gradient(ellipse 72% 70% at 24% 58%,rgba(110,150,200,0.04) 0%,rgba(110,150,200,0.0395) 5%,rgba(110,150,200,0.0382) 10%,rgba(110,150,200,0.036) 15%,rgba(110,150,200,0.0332) 20%,rgba(110,150,200,0.0299) 25%,rgba(110,150,200,0.0263) 30%,rgba(110,150,200,0.0226) 35%,rgba(110,150,200,0.0189) 40%,rgba(110,150,200,0.0155) 45%,rgba(110,150,200,0.0124) 50%,rgba(110,150,200,0.0096) 55%,rgba(110,150,200,0.0073) 60%,rgba(110,150,200,0.0054) 65%,rgba(110,150,200,0.0038) 70%,rgba(110,150,200,0.0026) 75%,rgba(110,150,200,0.0017) 80%,rgba(110,150,200,0.001) 85%,rgba(110,150,200,0.0006) 90%,rgba(110,150,200,0.0002) 95%,rgba(110,150,200,0) 100%)}
 body::after{background:
-  radial-gradient(ellipse 14% 1.2% at 89% 51%, #e9fffd 0%, transparent 100%),
-  radial-gradient(ellipse 27% 2.6% at 90% 51%, var(--beam-teal) 0%, transparent 100%),
-  radial-gradient(ellipse 35% 12% at 86% 50%, color-mix(in srgb,var(--beam-teal-deep) 70%,transparent) 0%, transparent 72%)}
+  radial-gradient(ellipse 75% 70% at 94% 50%,rgba(36,190,165,0.13) 0%,rgba(36,190,165,0.1285) 5%,rgba(36,190,165,0.1241) 10%,rgba(36,190,165,0.1171) 15%,rgba(36,190,165,0.1079) 20%,rgba(36,190,165,0.0972) 25%,rgba(36,190,165,0.0855) 30%,rgba(36,190,165,0.0734) 35%,rgba(36,190,165,0.0616) 40%,rgba(36,190,165,0.0504) 45%,rgba(36,190,165,0.0403) 50%,rgba(36,190,165,0.0313) 55%,rgba(36,190,165,0.0237) 60%,rgba(36,190,165,0.0175) 65%,rgba(36,190,165,0.0125) 70%,rgba(36,190,165,0.0086) 75%,rgba(36,190,165,0.0056) 80%,rgba(36,190,165,0.0034) 85%,rgba(36,190,165,0.0018) 90%,rgba(36,190,165,0.0007) 95%,rgba(36,190,165,0) 100%)}
 /* NIVEL COMPLETO · carga y login (#authOverlay .tjbg). Calibrado midiendo la captura de referencia
    (perfiles de luz y color por columna; ver CLAUDE.md). Capas de degradé con 21 paradas (sin cortes),
    combinadas con mix-blend-mode / background-blend-mode: screen. Fondo casi negro --bg-full. */
@@ -145,10 +136,10 @@ body::after{background:
      Regla: el acento de interfaz (--accent) es solo para botones, enlaces y foco.
      Ganancias = --gain, pérdidas = --loss, advertencias = --warn. Nunca se mezclan. */
   /* --bg (fondo casi negro) está en <style id="critical-bg">, al principio del <head> */
-  --surface:rgba(16,16,15,.84);         /* tarjetas: oscuro y algo translúcido */
+  --surface:rgba(16,16,15,.6);          /* tarjetas: vidrio oscuro (con --surface-blur) */
   --surface-solid:#101010;              /* lo mismo sin transparencia (mezclas de color) */
   --surface-border:rgba(255,255,255,.075);
-  --surface-blur:14px;
+  --surface-blur:18px;
   --input-bg:#141414;
   --input-border:#353432;
   --text-1:#f4f4f2;                     /* texto principal, casi blanco */
@@ -3185,7 +3176,7 @@ body{
    Paneles: superficie translúcida con un blur suave (deja ver el rayo del fondo, atenuado). */
 .stat-card-title,.rc-sec,.cfg-section-title{letter-spacing:.2em;font-weight:600}
 .fondeo-cal-side,.stat-card,.ns-card{-webkit-backdrop-filter:blur(var(--surface-blur));backdrop-filter:blur(var(--surface-blur))}
-@media (max-width:900px){:root{--surface-blur:8px}}
+@media (max-width:900px){:root{--surface-blur:12px}}
 /* ═══ PIEL · etapa 2 · componentes ═══
    Solo colores, bordes y radios (los anchos de borde, paddings y tamaños quedan iguales: no mueve el layout).
    Acento de interfaz (--accent) = botones principales, foco, pestaña activa y enlaces. Nunca P&L. */
@@ -3195,8 +3186,8 @@ body{
 .acct-card,.acct-hist{background:var(--surface);border-color:var(--surface-border)}
 .acct-card.active{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 /* Ventanas (día, Nueva cuenta, Gestionar cuenta, Configurar, etc.) */
-.modal,.share-box{background:rgba(16,16,15,.94);border-color:var(--surface-border);border-radius:16px;
-  -webkit-backdrop-filter:blur(var(--surface-blur));backdrop-filter:blur(var(--surface-blur))}
+.modal,.share-box{background:rgba(16,16,15,.65);border-color:var(--surface-border);border-radius:16px;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .cfg-box{border-color:var(--surface-border)}
 .modal-head{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,transparent) 0%,transparent 60%)}
 /* Botón principal: acento + texto bold oscuro (contraste 6,4:1) */

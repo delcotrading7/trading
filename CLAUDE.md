@@ -37,7 +37,7 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
 ## Diseño (piel, dic 2026)
 - Solo piel: cambiar colores, fondo o tipografía **nunca** cambia estructura ni medidas del layout (medir antes/después).
 - **Variables en `:root`** (paleta muestreada de una captura de referencia): `--bg` #0b0c0c, `--surface`
-  rgba(16,16,15,.84) (+ `--surface-solid`, `--surface-border`, `--surface-blur` 14px), `--input-bg`, `--input-border`,
+  rgba(16,16,15,.6) (vidrio translúcido; + `--surface-solid`, `--surface-border`, `--surface-blur` 18px, 12px en celular), `--input-bg`, `--input-border`,
   `--text-1` #f4f4f2, `--text-2` #a2a2a1, `--text-3` #8c8c8b, `--accent` #0aa87d / `--accent-hi` #12c08e (interfaz).
   Las viejas apuntan a estas: `--t1/2/3`, `--panel-bg`, `--panel-border`, `--green` = `--gain`, `--red` = `--loss`.
 - **Colores semánticos**: `--gain` (verde, solo ganancias), `--loss` (rojo, solo pérdidas), `--warn` (ámbar, advertencias).
@@ -47,13 +47,20 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
   del editor de imágenes y el `<canvas>` de fotos.
 - **Fondo**: está en `<style id="critical-bg">`, el **primer** bloque del `<head>` (CSS inline, sin JS ni archivos externos,
   para que el fondo esté desde el primer instante). `--bg` va ahí y se pinta en `body` (no en `html`: si no, tapa el rayo).
-  Rayo = dos capas fijas detrás del contenido: `body::before` (blanco cálido/naranja/azul pálido, izquierda) y
-  `body::after` (verde azulado, derecha), colores `--beam-*`, desenfoque `--beam-blur-soft` (solo el nivel suave).
-  **Dos niveles de brillo**: `--glow-intensity-soft` (0,46; 0,34 en ≤ 900 px) = el journal y `compartir.html`, resplandor
-  ambiente (`body::before/::after` con blur, z-index -2) + grano `.bg-grain` (z-index -1) contra el banding.
-  `--glow-intensity-full` (1; 0,92) = pantalla de carga y login: `#authOverlay .tjbg` (ver abajo). Las estrellas se sacaron.
-  Contraste: el texto (incluido `--text-3`) tiene que dar ≥ 4,5:1 también sobre la parte más brillante del rayo
-  (medido con píxeles de una captura).
+  Dos niveles: **suave** = el journal (Real, Práctica, estadísticas) y `compartir.html`; **completo** = pantalla de carga
+  y login (`#authOverlay .tjbg`, ver abajo; `--glow-intensity-full` 1, 0,92 en ≤ 900 px). Las estrellas se sacaron.
+- **Nivel suave = velo ambiente difuso** (dic 2026): no se tiene que percibir como una forma (ni núcleo crema ni línea).
+  `body::before` (velo cálido a la izquierda + un toque azul) y `body::after` (verde azulado a la derecha), z-index -2,
+  `mix-blend-mode` / `background-blend-mode: screen`, **sin `filter: blur`**: tres `radial-gradient` enormes (elipses
+  72–80% del ancho × 70%) con caída gaussiana y 21 paradas, generadas por script. Grano `.bg-grain` 2,5% (z-index -1).
+  `--glow-intensity-soft` 1 (0,75 en ≤ 900 px). **Objetivos** (medir con perfiles verticales en x = 5, 15, 85 y 95%
+  de una captura 1920 × 1080 solo del fondo, promediando ~80 px en horizontal para no medir el grano):
+  ancho a media altura ≥ 40% del alto · caída hasta el fondo ≥ 30% del alto arriba y abajo · escalón ≤ ≈0,15 niveles/px ·
+  brillo máximo ≤ 38/255. Medido: pico 37/37/32/33, ancho ≈ 50%, caída 39–46%, escalón ≤ 0,09.
+  Si se cambia, cambiarlo también en `compartir.html` y re-medir (no a ojo).
+- **Contraste**: el texto (incluido `--text-3` y `--loss`) tiene que dar ≥ 4,5:1 también sobre la parte más brillante
+  del fondo (medido con píxeles de una captura). El verde azulado del velo suave está en 0,13 por eso: con 0,15 el
+  título "BREAK EVEN" (sobre el fondo, sin tarjeta) daba 4,43.
 - **Nivel completo calibrado** (dic 2026, medido sobre la captura de referencia de 1919 × 951; alto = 100%, y = 0 arriba):
   centro del rayo y ≈ 48–51%; izquierda blanco puro con ancho a media altura 27% (x 5–20%), 20% (x 35%), 18% (x 40%),
   9% (x 55%); +8% arriba crema (195,190,167) → (165,154,127) en x 5 → 35%; +8% abajo blanco azulado (229,249,254) →
@@ -74,8 +81,8 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
   Al terminar, `hideAuthOverlay()` la desvanece en 600 ms (del nivel completo al suave). Con `prefers-reduced-motion`:
   sin animación, directo al estado final y sin fundido. `showAuthLogin()` muestra el login; `showAuthLoading()` vuelve a la carga.
 - **Componentes** (bloque "PIEL · etapa 2" al final del CSS; solo colores, bordes y radios, nunca medidas):
-  tarjetas con esquinas de 16 px, fondo `--surface` y borde `--surface-border`; ventanas (`.modal`, `.share-box`) casi
-  opacas con blur. **Botón principal** = fondo `--accent`, texto `--bg` en bold (6,4:1; texto blanco no llega a 4,5:1),
+  tarjetas con esquinas de 16 px, fondo `--surface` y borde `--surface-border`; ventanas (`.modal`, `.share-box`) de vidrio
+  (rgba(16,16,15,.65) + blur 20px). **Botón principal** = fondo `--accent`, texto `--bg` en bold (6,4:1; texto blanco no llega a 4,5:1),
   hover `--accent-hi`. El botón rojo de eliminar (`.acct-danger`) sigue rojo. **Secundario** = fantasma (transparente,
   borde `--input-border`). **Inputs** con `--input-bg` / `--input-border` y foco en el acento. Pestañas, segmentos y
   selectores (`.an-seg`, `.an-tabbar`, `.stat-toggle`, `.share-perm-btn`, "Marcar revisado") activos con `--accent-soft`
@@ -84,7 +91,7 @@ le acaban los créditos. Si alguna vez se hizo un push que no pidió, avisale.
   ("Bienvenido de nuevo" / "Entrá a tu journal", Email, Contraseña, "Entrar"). Mismos ids (`authEmail`, `authPassword`,
   `authSubmitBtn`, `authError`) y mismo `handleLogin`. **No hay recuperación de contraseña** en el journal (no existe
   `resetPasswordForEmail`) ni casilla de sesión: Supabase guarda la sesión por defecto. No poner un enlace que no haga nada.
-- **`compartir.html`** tiene la misma piel: el mismo `<style id="critical-bg">` (copiado; si cambia el rayo, cambiarlo
+- **`compartir.html`** tiene la misma piel: el mismo `<style id="critical-bg">` (copiado, solo el nivel suave + `.bg-grain`; si cambia el velo, cambiarlo
   en los dos), Barlow con ruta absoluta `/assets/fonts/` y un bloque "PIEL" al final de su CSS. `news-alerts.js` solo
   tiene colores de `<canvas>` (ícono de la pestaña), que quedan en hex.
 - **Tipografía**: Barlow (SIL OFL) en `assets/fonts/` (woff2 latino 400–900 + itálica 400/600/700, `font-display: swap`),

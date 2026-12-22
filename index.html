@@ -2158,6 +2158,15 @@ body::before{
 .risk-key-val .pos,.risk-key-val.pos{color:var(--green)}
 .risk-key-val .rr-sep{color:var(--t2);font-weight:700;margin:0 2px}
 .risk-key-val .rr-sep-white{color:var(--t1)}
+/* Tarjeta "Contratos" (debajo de RR): mismo estilo que las filas de arriba, compacta (3 renglones + nota) */
+.risk-contracts{margin:2px 0 8px;padding:6px 10px;background:var(--bg3);border:1px solid var(--border);border-left:3px solid var(--t1);border-radius:8px}
+.risk-contracts-grid{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));column-gap:6px;row-gap:1px;align-items:baseline;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.risk-contracts-grid .rc-h{text-align:left;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--t1)}
+.risk-contracts-grid .rc-n{font-size:10px;color:var(--t2)}
+.risk-contracts-grid .rc-l{text-align:left;font-weight:700;color:var(--t2)}
+.risk-contracts-grid .neg{color:var(--red)}
+.risk-contracts-grid .pos{color:var(--green)}
+.risk-contracts-note{font-size:10.5px;font-weight:600;color:var(--t3);margin-top:3px;line-height:1.3}
 .risk-suggest{font-size:12px;font-weight:700;color:var(--t2);margin:-4px 0 8px 13px}
 .risk-suggest b{color:var(--t1)}
 .acct-wd-total{font-size:20px;font-weight:900;color:var(--t1);margin:2px 0}
@@ -12550,6 +12559,19 @@ function renderFondeoPnl() {
    TP que faltan; abajo, la cantidad retirada hasta el momento.
    El colchón se sigue calculando (lo usan "SL que quedan" y el SL sugerido)
    pero no se muestra. */
+/* Tarjeta "Contratos" (panel de Real): 1 a 4 contratos con el mismo riesgo total y el mismo TP total */
+function contractsCardHTML(sl, tp) {
+  const f = v => Number(v).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  const ns = [1, 2, 3, 4];
+  return '<div class="risk-contracts">' +
+    '<div class="risk-contracts-grid">' +
+      '<span class="rc-h">Contratos</span>' + ns.map(n => '<span class="rc-n">' + n + '</span>').join('') +
+      '<span class="rc-l">SL c/u</span>' + ns.map(n => '<span class="neg">' + f(sl / n) + '</span>').join('') +
+      '<span class="rc-l">TP c/u</span>' + ns.map(n => '<span class="pos">' + f(tp / n) + '</span>').join('') +
+    '</div>' +
+    '<div class="risk-contracts-note">Riesgo total ' + f(sl) + ' · TP total ' + f(tp) + ': no cambian al sumar contratos</div>' +
+  '</div>';
+}
 function renderFondeoRisk() {
   const card = document.getElementById('statRiskCard');
   if (!card) return;
@@ -12604,6 +12626,9 @@ function renderFondeoRisk() {
     // Con SL automático el plan ya eligió el SL (respaldo + consistencia + TP al retiro): no se repite
     if (sug !== rs.sl && rs.slSource !== 'rule8') html += '<div class="risk-suggest">SL sugerido: <b>'+sug.toLocaleString('es-AR')+'</b>'+(rs.suggestedCapped ? ' (tope de etapa)' : '')+'</div>';
   }
+  // Contratos: el riesgo total y el TP total no cambian; con N contratos cada uno lleva SL/N y TP/N.
+  // Sale del SL y TP de la etapa actual (rs.sl / rs.tp), así que cambia solo con la etapa. Solo muestra.
+  if (rs.sl > 0 && rs.tp > 0 && rs.plan) html += contractsCardHTML(rs.sl, rs.tp);
   // Hitos de retiro (mismo plan que "Plan de esta cuenta")
   {
     const rl = retiroLineHTML(rs);

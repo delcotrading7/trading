@@ -151,7 +151,9 @@ Todas opcionales: vacías = comportamiento de siempre.
    usá SL … hasta que el balance llegue a … (unos n TP). Máximo X SL y +Y por día"), "Retiro N de M: … podés retirar
    el máximo … y te quedan K de colchón", "Por qué este SL", días ganadores mínimos, avisos, tabla
    **"Comparativa de SL"** (`slCompareHTML`: respaldo, TP, ganancia necesaria, TP necesarios y motivo) y pendientes.
-7. En Gestión de riesgo: línea **"Hoy:"** y línea del retiro ("Retiro 1: cuando el balance llegue a X retirá el máximo…").
+7. En Gestión de riesgo, tarjeta **"Contratos"** (`contractsCardHTML`, debajo de RR): 1 a 4 contratos con SL/N y TP/N
+   c/u (riesgo y TP totales iguales), con el SL/TP de la etapa actual (`rs.sl` / `rs.tp`); solo si hay cuenta con plan. Solo muestra.
+   También en Gestión de riesgo: línea **"Hoy:"** y línea del retiro ("Retiro 1: cuando el balance llegue a X retirá el máximo…").
 
 ### Firma (presets) y dependencias del formulario
 - Selector **"Firma" (opcional)** arriba de "De la ficha de compra"; `FIRM_PRESETS` en `index.html`. **Solo reglas verificadas en la

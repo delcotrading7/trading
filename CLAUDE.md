@@ -151,8 +151,14 @@ Todas opcionales: vacías = comportamiento de siempre.
    usá SL … hasta que el balance llegue a … (unos n TP). Máximo X SL y +Y por día"), "Retiro N de M: … podés retirar
    el máximo … y te quedan K de colchón", "Por qué este SL", días ganadores mínimos, avisos, tabla
    **"Comparativa de SL"** (`slCompareHTML`: respaldo, TP, ganancia necesaria, TP necesarios y motivo) y pendientes.
-7. En Gestión de riesgo, tarjeta **"Contratos"** (`contractsCardHTML`, debajo de RR): 1 a 4 contratos con SL/N y TP/N
-   c/u (riesgo y TP totales iguales), con el SL/TP de la etapa actual (`rs.sl` / `rs.tp`); solo si hay cuenta con plan. Solo muestra.
+7. Tarjeta **"Contratos · SL c/u"** (`contractsCardHTML`): lista vertical azul (azul de "SL · mes actual"), una fila por
+   contrato 1–4 con SL ÷ N (TP ÷ N en gris chico) y "Riesgo total X siempre"; sale de `rs.sl` / `rs.tp` de la etapa actual,
+   solo con cuenta con plan, solo muestra. Va en el **margen izquierdo** (`#contractsSide`, absoluta, alineada arriba con
+   el panel, sin TP) si hay lugar (`placeContractsCard`: ≥ 136 px libres, hoy solo en ~1920 px); si no, **dentro del panel
+   debajo de RR** (nota al costado para no sumar alto).
+   **Colores de Gestión de riesgo: rojo/verde solo para resultados (P&L) y advertencias reales, nunca para contadores de
+   lo que queda.** "SL que quedan": neutro con respaldo ≥ 8, ámbar entre 5 y 8, rojo < 5. "TP que faltan" y los montos
+   de "Hoy:" (faltan para el máximo, quedan para el límite): neutros.
    También en Gestión de riesgo: línea **"Hoy:"** y línea del retiro ("Retiro 1: cuando el balance llegue a X retirá el máximo…").
 
 ### Firma (presets) y dependencias del formulario

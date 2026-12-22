@@ -2158,15 +2158,34 @@ body::before{
 .risk-key-val .pos,.risk-key-val.pos{color:var(--green)}
 .risk-key-val .rr-sep{color:var(--t2);font-weight:700;margin:0 2px}
 .risk-key-val .rr-sep-white{color:var(--t1)}
-/* Tarjeta "Contratos" (debajo de RR): mismo estilo que las filas de arriba, compacta (3 renglones + nota) */
-.risk-contracts{margin:2px 0 8px;padding:6px 10px;background:var(--bg3);border:1px solid var(--border);border-left:3px solid var(--t1);border-radius:8px}
-.risk-contracts-grid{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));column-gap:6px;row-gap:1px;align-items:baseline;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.risk-contracts-grid .rc-h{text-align:left;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--t1)}
-.risk-contracts-grid .rc-n{font-size:10px;color:var(--t2)}
-.risk-contracts-grid .rc-l{text-align:left;font-weight:700;color:var(--t2)}
-.risk-contracts-grid .neg{color:var(--red)}
-.risk-contracts-grid .pos{color:var(--green)}
-.risk-contracts-note{font-size:10.5px;font-weight:600;color:var(--t3);margin-top:3px;line-height:1.3}
+/* Tarjeta "Contratos": lista vertical azul (mismo azul que "SL · mes actual"); sin rojo ni verde */
+.risk-contracts{--rc-blue:var(--sl-color-curr);margin:2px 0 8px;padding:7px 10px 6px;border:1px solid color-mix(in srgb,var(--rc-blue) 35%,var(--border));
+  border-left:3px solid var(--rc-blue);border-radius:8px;background:color-mix(in srgb,var(--rc-blue) 9%,var(--panel-bg,var(--bg3)))}
+.risk-contracts .rc-head{font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--rc-blue);margin-bottom:3px;white-space:nowrap}
+.risk-contracts .rc-row{display:flex;align-items:baseline;gap:10px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
+.risk-contracts .rc-n{min-width:14px;font-size:17px;font-weight:900;color:#BFD6FF}
+.risk-contracts .rc-sl{font-size:14px;font-weight:800;color:#fff}
+.risk-contracts .rc-tp{margin-left:auto;font-size:11px;font-weight:600;color:var(--t3)}
+.risk-contracts .rc-note{font-size:10.5px;font-weight:600;color:var(--t2);margin-top:3px;line-height:1.3}
+/* Versión del margen izquierdo: fuera del flujo (no mueve ni estira nada), alineada arriba con el panel */
+#pane-fondeo .fondeo-stats-main{position:relative}
+.contracts-side{display:none;position:absolute;top:0;right:calc(100% + 10px);width:116px}
+.contracts-side .risk-contracts{margin:0}
+.contracts-side .rc-tp{display:none}
+.contracts-side .rc-head{line-height:1.25}
+.contracts-side .rc-sub{display:block}
+#pane-fondeo.contracts-side-on .contracts-side{display:block}
+#pane-fondeo.contracts-side-on #statRiskCard .risk-contracts{display:none}
+/* Dentro del panel: misma lista vertical, más apretada, con la nota al costado (para no sumar alto) */
+#statRiskCard .risk-contracts{display:grid;grid-template-columns:auto 1fr;column-gap:14px;padding:4px 10px 4px}
+#statRiskCard .risk-contracts .rc-head{grid-column:1 / -1;margin:0;line-height:13px}
+#statRiskCard .risk-contracts .rc-row{grid-column:1;line-height:16px}
+#statRiskCard .risk-contracts .rc-n{font-size:14px}
+#statRiskCard .risk-contracts .rc-sl{font-size:13px}
+#statRiskCard .risk-contracts .rc-row{display:grid;grid-template-columns:18px 66px auto;column-gap:0}
+#statRiskCard .risk-contracts .rc-tp{margin-left:0}
+#statRiskCard .risk-contracts .rc-note{grid-column:2;grid-row:2 / span 4;align-self:center;margin:0}
+.risk-key-val.warn{color:var(--yellow)}
 .risk-suggest{font-size:12px;font-weight:700;color:var(--t2);margin:-4px 0 8px 13px}
 .risk-suggest b{color:var(--t1)}
 .acct-wd-total{font-size:20px;font-weight:900;color:var(--t1);margin:2px 0}
@@ -3493,6 +3512,8 @@ body::before{
 
           <!-- Panel de estadísticas -->
           <div class="fondeo-stats-side fondeo-stats-main">
+            <!-- Contratos en el margen izquierdo (solo si hay lugar; ver placeContractsCard) -->
+            <div class="contracts-side" id="contractsSide"></div>
             <!-- Una sola tarjeta: arriba PNLS, abajo Gestión de riesgo (separadas por una línea) -->
             <div class="stat-card fondeo-main-card">
               <div class="pnls-card" id="statPnlCard">
@@ -12559,25 +12580,41 @@ function renderFondeoPnl() {
    TP que faltan; abajo, la cantidad retirada hasta el momento.
    El colchón se sigue calculando (lo usan "SL que quedan" y el SL sugerido)
    pero no se muestra. */
-/* Tarjeta "Contratos" (panel de Real): 1 a 4 contratos con el mismo riesgo total y el mismo TP total */
-function contractsCardHTML(sl, tp) {
+/* Tarjeta "Contratos" (Real): una fila por contrato (1 a 4) con el SL de cada uno = SL ÷ contratos
+   (el riesgo total no cambia) y el TP de cada uno en gris chico. Sale del SL/TP de la etapa actual.
+   Se dibuja dos veces: dentro del panel (debajo de RR) y en el margen izquierdo (#contractsSide);
+   placeContractsCard() muestra una sola según el lugar libre. Solo muestra: no cambia ningún cálculo. */
+function contractsCardHTML(sl, tp, id) {
   const f = v => Number(v).toLocaleString('es-AR', { maximumFractionDigits: 2 });
-  const ns = [1, 2, 3, 4];
-  return '<div class="risk-contracts">' +
-    '<div class="risk-contracts-grid">' +
-      '<span class="rc-h">Contratos</span>' + ns.map(n => '<span class="rc-n">' + n + '</span>').join('') +
-      '<span class="rc-l">SL c/u</span>' + ns.map(n => '<span class="neg">' + f(sl / n) + '</span>').join('') +
-      '<span class="rc-l">TP c/u</span>' + ns.map(n => '<span class="pos">' + f(tp / n) + '</span>').join('') +
-    '</div>' +
-    '<div class="risk-contracts-note">Riesgo total ' + f(sl) + ' · TP total ' + f(tp) + ': no cambian al sumar contratos</div>' +
+  return '<div class="risk-contracts"' + (id ? ' id="' + id + '"' : '') + '>' +
+    '<div class="rc-head">Contratos <span class="rc-sub">· SL c/u</span></div>' +
+    [1, 2, 3, 4].map(n => '<div class="rc-row"><span class="rc-n">' + n + '</span><span class="rc-sl">SL ' + f(sl / n) + '</span><span class="rc-tp">' + f(tp / n) + '</span></div>').join('') +
+    '<div class="rc-note">Riesgo total ' + f(sl) + ' siempre</div>' +
   '</div>';
 }
+/* Margen izquierdo: solo si entre el borde de la pantalla y el panel hay lugar para la tarjeta
+   (sin tapar nada ni generar scroll horizontal). Si no, queda la de adentro del panel. */
+const CONTRACTS_SIDE_W = 116, CONTRACTS_SIDE_GAP = 10;
+function placeContractsCard() {
+  const side = document.getElementById('contractsSide');
+  const pane = document.getElementById('pane-fondeo');
+  if (!side || !pane) return;
+  const col = pane.querySelector('.fondeo-stats-main');
+  const r = col ? col.getBoundingClientRect() : null;
+  // Al cambiar de pestaña o de tamaño el panel cambia de medida: se vuelve a decidir solo
+  if (col && window.ResizeObserver && !col._ctrObs) { col._ctrObs = new ResizeObserver(() => placeContractsCard()); col._ctrObs.observe(col); }
+  if (!r || !r.width) return;   // pestaña oculta: se decide cuando se vea
+  const fits = !!side.innerHTML && window.innerWidth > 900 && r.left + window.scrollX >= CONTRACTS_SIDE_W + 2 * CONTRACTS_SIDE_GAP;
+  pane.classList.toggle('contracts-side-on', fits);
+}
+window.addEventListener('resize', () => { try { placeContractsCard(); } catch (e) {} });
 function renderFondeoRisk() {
   const card = document.getElementById('statRiskCard');
   if (!card) return;
   const acc = getActiveAccount();
   const stage = acc ? currentRiskStage(acc) : null;
-  if (!acc || !stage) { card.style.display = 'none'; card.innerHTML = ''; return; }
+  const ctrSide = document.getElementById('contractsSide');
+  if (!acc || !stage) { card.style.display = 'none'; card.innerHTML = ''; if (ctrSide) ctrSide.innerHTML = ''; placeContractsCard(); return; }
   card.style.display = '';
   const rs = accountRiskState(acc);
   // Filas destacadas (SL que quedan, RR, TP que faltan): mismo estilo entre las tres.
@@ -12602,21 +12639,23 @@ function renderFondeoRisk() {
     if (auto.account === acc && auto.sl) bits.push('SL <b>' + n(Math.abs(auto.sl)) + '</b>', 'TP <b>' + n(auto.tp) + '</b>');
     if (dmax) {
       const left = dmax.max - Math.max(0, todayPL);
-      bits.push(left > 0 ? 'faltan <b class="cons-ok">+' + n(left) + '</b> para el máximo del día' : '<b class="cons-ok">máximo del día alcanzado</b>');
+      bits.push(left > 0 ? 'faltan <b>+' + n(left) + '</b> para el máximo del día' : '<b class="cons-ok">máximo del día alcanzado</b>');
     }
     if (rs.dailyLossLimit) {
       const left = rs.dailyLossLimit + Math.min(0, todayPL);
-      bits.push(left > 0 ? 'quedan <b class="cons-bad">' + n(left) + '</b> para el límite de pérdida' : '<b class="cons-bad">límite de pérdida alcanzado</b>');
+      bits.push(left > 0 ? 'quedan <b>' + n(left) + '</b> para el límite de pérdida' : '<b class="cons-bad">límite de pérdida alcanzado</b>');
     }
     if (bits.length) html += '<div class="risk-today"><span class="risk-today-lbl">Hoy:</span> ' + bits.join(' · ') + '</div>';
   }
   if (rs.sl != null) {
     // El SL en uso (rs.sl) no tiene fila propia: se ve en el RR "SL – TP"
-    html += key('SL que quedan', fmtCount(rs.slBackup), 'SL', 'neg');
+    // Color: neutro con respaldo ≥ 8; ámbar entre 5 y 8; rojo solo si es menor a 5 (rojo/verde = resultados y advertencias)
+    const bk = rs.strategy ? rs.strategy.backup : MIN_SL_BACKUP;
+    html += key('SL que quedan', fmtCount(rs.slBackup), 'SL', rs.slBackup < 5 ? 'neg' : rs.slBackup < bk ? 'warn' : '');
     if (rs.lowBackup) html += '<div class="acct-risk-warn">Te quedan '+fmtCount(rs.slBackup)+' SL de '+rs.sl.toLocaleString('es-AR')+': no llegás a '+(rs.strategy ? rs.strategy.backup : MIN_SL_BACKUP)+'.</div>';
   }
   if (rs.target) {
-    html += key('TP que faltan', rs.tpLeft != null ? fmtCount(rs.tpLeft, 2) : '—', rs.tpLeft != null ? 'TP de '+rs.tp.toLocaleString('es-AR') : '', 'pos');
+    html += key('TP que faltan', rs.tpLeft != null ? fmtCount(rs.tpLeft, 2) : '—', rs.tpLeft != null ? 'TP de '+rs.tp.toLocaleString('es-AR') : '');
   }
   if (rs.sl != null) {
     // RR en blanco: los dos números y el guion
@@ -12629,6 +12668,7 @@ function renderFondeoRisk() {
   // Contratos: el riesgo total y el TP total no cambian; con N contratos cada uno lleva SL/N y TP/N.
   // Sale del SL y TP de la etapa actual (rs.sl / rs.tp), así que cambia solo con la etapa. Solo muestra.
   if (rs.sl > 0 && rs.tp > 0 && rs.plan) html += contractsCardHTML(rs.sl, rs.tp);
+  if (ctrSide) ctrSide.innerHTML = rs.sl > 0 && rs.tp > 0 && rs.plan ? contractsCardHTML(rs.sl, rs.tp) : '';
   // Hitos de retiro (mismo plan que "Plan de esta cuenta")
   {
     const rl = retiroLineHTML(rs);
@@ -12682,6 +12722,7 @@ function renderFondeoRisk() {
     '<span class="acct-stage-sub">'+(nRet ? nRet+' retiro'+(nRet === 1 ? '' : 's')+' registrado'+(nRet === 1 ? '' : 's') : 'Todavía no registraste retiros')+'</span></div>'+
     '<button class="acct-link-btn" onclick="openAccountsModal(\'withdraw\')">Registrar retiro</button></div></div>';
   card.innerHTML = html;
+  placeContractsCard();
 }
 
 

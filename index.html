@@ -2203,7 +2203,23 @@ body::before{
 .acct-compare td.ok{color:var(--green)}
 .acct-compare td.warn{color:var(--yellow)}
 .acct-compare td.acct-compare-note{text-align:left;font-size:11px;color:var(--t3);white-space:normal}
+/* Etapas del plan (5 por defecto) y formulario con preset completo */
+.acct-compare tr.extra td{color:var(--t3);font-style:italic}
+.acct-table-scroll{overflow-x:auto}
+.acct-stages-table table{font-size:11.5px}
+.acct-stages-table th,.acct-stages-table td{padding-right:5px}
+.acct-stages-table th{font-size:10px}
+.acct-plan-extra{font-weight:500;color:var(--t3);font-size:11.5px}
+.acct-rules-card{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg3)}
+.acct-rules-card-title{font-size:12px;font-weight:800;color:var(--t1);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.acct-rules-list{margin:0;padding-left:18px;font-size:12.5px;color:var(--t2);line-height:1.55}
+.acct-rules-list li{margin:2px 0}
+.acct-rules-assume{font-size:11px;color:var(--t3)}
+.acct-rules-src{margin-top:6px;font-size:11.5px;color:var(--t3)}
+.acct-rules-src a{color:inherit}
+.acct-edit-rules{margin-top:10px}
 @media (max-width:520px){.acct-compare th:last-child,.acct-compare td.acct-compare-note{display:none}.acct-compare table{font-size:11.5px}.acct-compare th,.acct-compare td{padding-right:5px}.acct-compare th{font-size:9.5px}}
+@media (max-width:520px){.acct-stages-table th:last-child,.acct-stages-table td:last-child{display:table-cell}}
 .dd-guide-btn{font-family:inherit;font-style:normal;margin-left:5px;vertical-align:0}
 .dd-guide{display:none;grid-column:1/-1;position:relative;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 34px 10px 12px;
   font-size:12px;line-height:1.45;color:var(--t2);text-transform:none;letter-spacing:0;font-weight:500}
@@ -8712,10 +8728,12 @@ function buildWithdrawPlan(p) {
   const pending = firmPendingList(risk);
   const list = firmWithdrawList(risk);
   const count = Number(risk.wdCount) > 0 ? Number(risk.wdCount) : null;
-  const out = { cycles: [], strat, list, count, pending };
+  // Etapas del plan (cuentas nuevas: 5). Sin el dato (cuentas viejas), como antes: hasta los retiros de la firma.
+  const stagesN = Number(risk.planStages) > 0 ? Number(risk.planStages) : null;
+  const out = { cycles: [], strat, list, count, pending, stagesN };
   if (!(p.size > 0) || !(risk.drawdown > 0)) return out;
   let i = p.cycle ? p.cycle.index : 0;
-  if (count != null && i >= count) { out.done = true; return out; }
+  if (stagesN != null ? i >= stagesN : (count != null && i >= count)) { out.done = true; return out; }
   const stage = p.stage || {};
   const cands = strat.allowedSl ? (stage.maxSl ? strat.allowedSl.filter(x => x <= stage.maxSl) : strat.allowedSl) : stageAllowedSl(stage);
   const ladderFn = stageLadder(stage).length ? b => ladderSlFor(stage, b) : null;
@@ -8725,10 +8743,12 @@ function buildWithdrawPlan(p) {
     const W = _wdAmountFor(list, i, strat);
     const c = _planCycle({ size: p.size, risk, strat, cands: cands.length ? cands : stageAllowedSl(stage), S, B, F, W, idx: i,
       forcedSl: ladderFn ? ladderFn(B) : null, ladderFn, prior: S + withdrawn - p.size });
+    if (count != null && i >= count) c.extra = true;   // más allá de los retiros de la firma (solo si te dejan seguir)
     out.cycles.push(c);
     if (c.impossible || W == null) break;
     const next = i + 1;
-    if (next >= Math.max(list.length, count || 0) || (count != null && next >= count)) break;
+    if (stagesN != null) { if (next >= stagesN) break; }
+    else if (next >= Math.max(list.length, count || 0) || (count != null && next >= count)) break;
     withdrawn += W;
     S = c.after; B = c.after; F = c.floorNext; i = next;
   }
@@ -8813,7 +8833,8 @@ function suggestStagePlan(size, risk, allowed, maxSl) {
   plan.cycles.forEach(c => {
     if (c.impossible || !(c.retiroAt > prev)) return;
     stages.push({ name: 'Retiro ' + (c.idx + 1), target: c.retiroAt,
-      why: 'SL ' + n(c.pick.sl) + ' · unos ' + c.pick.n + ' TP' + (c.W != null ? ' · retirás ' + n(c.W) : '') + ' y quedan ' + n(c.cushionAfter) + ' de colchón' });
+      why: 'SL ' + n(c.pick.sl) + ' · unos ' + c.pick.n + ' TP' + (c.W != null ? ' · retirás ' + n(c.W) : '') + ' y quedan ' + n(c.cushionAfter) + ' de colchón' +
+        (c.extra ? ' · solo si después de la revisión de riesgo te dejan seguir en sim' : '') });
     prev = c.retiroAt;
   });
   if (!stages.length && r.firmMax > 0) stages.push({ name: 'Retiro 1', target: size + r.firmMax, why: 'tamaño + retiro máximo de la firma (' + n(r.firmMax) + ')' });
@@ -8956,6 +8977,7 @@ function planCardBodyHTML(rs, manualMax, opts) {
   const c0 = plan.cycles[0];
   if (rw && rw.ready) h += '<div class="acct-plan-now">Hoy podés retirar <b>' + n(rw.amount) + '</b> = mín(máximo de la firma ' + n(c0.W) + ', balance ' + n(rs.balance) + ' − piso ' + n(rs.threshold) + ' − colchón ' + n(rw.K) + ').</div>';
   if (c0 && !c0.impossible && rs.slSource === 'rule8') h += planExplainHTML(rs, c0);
+  let dShown = false;
   plan.cycles.forEach((c, k) => {
     const ph = c.idx + 1;
     if (c.impossible) { if (!c.nodata) h += '<div class="acct-plan-line">' + retiroLineHTML({ ...rs, plan: { ...plan, cycles: [c] } }) + '</div>'; return; }
@@ -8982,13 +9004,14 @@ function planCardBodyHTML(rs, manualMax, opts) {
         // (e) SL mínimo una vez que hay colchón
         'Después del primer retiro ya tenés colchón: usás SL ≥ ' + n(st.slMin) + (p.sl >= st.slIdeal ? '' : ' (el ideal, ' + n(st.slIdeal) + ', cuando el colchón llegue a ' + n(st.backup * st.slIdeal) + ')') + '.';
     }
+    if (c.extra) title += ' <span class="acct-plan-extra">(solo si después de la revisión de riesgo te dejan seguir en sim)</span>';
     h += '<div class="acct-plan-phase"><div class="acct-plan-line"><b>' + title + (first && c.idx === 0 ? ' · ahora' : '') + ':</b> usá SL <b>' + n(p.sl) + '</b> (TP ' + n(p.tp) + ', respaldo ' + fmtCount(p.count) + ' SL)' +
       (reached ? '. Ya llegaste al balance para retirar.' : ' hasta que el balance llegue a <b>' + n(c.retiroAt) + '</b> (unos ' + p.n + ' TP, ' + weeksText(p.n, tpw.value) + ').') +
       (day.length ? ' Máximo ' + day.join(' y ') + ' por día.' : '') + '</div>' +
       '<div class="acct-plan-line acct-plan-why"><b>Por qué:</b> ' + why + '</div>';
     // (b) retiro y colchón después
     const lockTxt = r.ddType === 'trailing_lock' && c.floorAfter != null ? ' Con la traba el piso queda fijo en ' + n(c.floorAfter) + ': lo que cambia es el colchón, que queda en <b>' + n(c.cushionAfter) + '</b>.' : ' Te quedan <b>' + n(c.cushionAfter) + '</b> de colchón.';
-    h += '<div class="acct-plan-line"><b>Retiro ' + ph + (plan.count ? ' de ' + plan.count : '') + ':</b> al llegar a <b>' + n(c.retiroAt) + '</b> ' +
+    h += '<div class="acct-plan-line"><b>Retiro ' + ph + (plan.count && !c.extra ? ' de ' + plan.count : '') + ':</b> al llegar a <b>' + n(c.retiroAt) + '</b> ' +
       (c.W != null ? 'retirá <b>' + n(c.W) + '</b>' + (st.wdMax ? ' (el máximo)' : '') + ' → quedan ' + n(c.after) + '.' : 'podés retirar (cargá el máximo de la firma para saber cuánto).') + lockTxt +
       (c.cushionAfter < st.backup * st.slIdeal ? ' <span class="acct-opt">(para SL ' + n(st.slIdeal) + ' necesitás ' + n(st.backup * st.slIdeal) + ')</span>' : '') + '</div>';
     if (c.W != null) {
@@ -8999,17 +9022,24 @@ function planCardBodyHTML(rs, manualMax, opts) {
       h += '<div class="acct-plan-line acct-plan-why"><b>Por qué:</b> ' + wwhy + '</div>';
     }
     h += '</div>';
+    // (d) con etapas de más (5 por defecto): el aviso del último retiro de la firma va antes de las etapas extra
+    if (plan.count && c.idx + 1 === plan.count && k < plan.cycles.length - 1) {
+      dShown = true;
+      h += '<div class="acct-plan-phase"><div class="acct-plan-line"><b>Después del retiro ' + plan.count + ':</b> ' + escapeHtml(r.wdNote || 'la firma no permite más retiros en esta cuenta') + '.</div></div>';
+    }
   });
   // (d) después del último retiro que permite la firma
   const last = plan.cycles[plan.cycles.length - 1];
-  if (plan.count && last && !last.impossible && last.idx + 1 >= plan.count) {
+  if (dShown) { /* ya se mostró entre las etapas */ }
+  else if (plan.count && last && !last.impossible && last.idx + 1 >= plan.count) {
     h += '<div class="acct-plan-phase"><div class="acct-plan-line"><b>Después del retiro ' + plan.count + ':</b> ' + escapeHtml(r.wdNote || 'la firma no permite más retiros en esta cuenta') + '.</div></div>';
   } else if (plan.list.length <= 1 && !plan.count && c0 && !c0.impossible) {
     h += '<div class="acct-plan-line acct-plan-why">Cargá la cantidad de retiros que permite la firma para ver los ciclos siguientes.</div>';
   }
+  if (plan.stagesN) h += planStagesTableHTML(rs);
   if (C) h += '<div class="acct-plan-line">Con ' + fmtNum(rs.consistency.pct) + '% de consistencia necesitás como mínimo <b>' + Math.ceil(1 / C - 1e-9) + '</b> días ganadores antes de cada retiro (la consistencia se revisa al pedir el retiro, no cada día).</div>';
   if (rs.target && !(c0 && !c0.impossible && rs.target === c0.retiroAt)) h += '<div class="acct-plan-line">Objetivo de la etapa: <b>' + n(rs.target) + '</b>' + (rs.tpLeft > 0 ? ' (faltan ' + fmtCount(rs.tpLeft, 2) + ' TP)' : ' (alcanzado)') + '.</div>';
-  h += planQuestionsHTML(rs, opts.target || 'form');
+  if (opts.questions !== false) h += planQuestionsHTML(rs, opts.target || 'form');
   // Avisos (no bloquean)
   if (rs.lowBackup) h += '<div class="acct-risk-warn">Te quedan ' + fmtCount(rs.slBackup) + ' SL de ' + rs.sl.toLocaleString('es-AR') + ': no llegás a ' + st.backup + '.</div>';
   const tw = _planTpWarnText(rs);
@@ -9019,6 +9049,35 @@ function planCardBodyHTML(rs, manualMax, opts) {
   h += strategyLineHTML(rs);
   h += pendingHTML(rs);
   return h;
+}
+/* Tabla compacta de etapas del plan (risk.planStages, 5 en cuentas nuevas): una fila por retiro,
+   con totales. Las etapas más allá de los retiros de la firma van marcadas. */
+function planStagesTableHTML(rs) {
+  const n = v => Number(v).toLocaleString('es-AR');
+  const plan = rs.plan, r = rs.risk || {};
+  const cyc = plan.cycles.filter(c => !c.impossible);
+  if (!cyc.length) return '';
+  const pct = r.payoutPct > 0 ? r.payoutPct : null;
+  const net = w => Math.round(w * pct / 100);
+  const tpw = rs.tpPerWeek || { value: 2, source: 'default' };
+  let tps = 0, gross = 0, got = 0;
+  const rows = cyc.map(c => {
+    const p = c.pick;
+    tps += p.n;
+    if (c.W != null) { gross += c.W; if (pct) got += net(c.W); }
+    return '<tr' + (c.extra ? ' class="extra"' : '') + '><td>' + (c.idx + 1) + (c.extra ? '*' : '') + '</td><td>' + n(c.S) + '</td><td>' + n(p.sl) + ' / ' + n(p.tp) + '</td>' +
+      '<td><b>' + n(c.retiroAt) + '</b></td><td>+' + n(c.retiroAt - c.S) + '</td><td>' + p.n + '</td>' +
+      '<td>' + (c.W != null ? n(c.W) + (pct ? '<br><span class="acct-opt">' + n(net(c.W)) + '</span>' : '') : '—') + '</td>' +
+      '<td>' + n(c.after) + '</td><td>' + n(c.cushionAfter) + '</td></tr>';
+  });
+  const anyExtra = cyc.some(c => c.extra);
+  return '<div class="acct-compare acct-stages-table"><div class="acct-auto-ladder-title">Etapas del plan <span class="acct-opt">(' + cyc.length + ' retiros' + (plan.count ? '; la firma permite ' + plan.count : '') + ')</span></div>' +
+    '<div class="acct-table-scroll"><table><thead><tr><th>Etapa</th><th>Parte de</th><th>SL / TP</th><th>Objetivo</th><th>Ganancia</th><th>TP</th><th>Retiro' + (pct ? '<br><span class="acct-opt">cobrás ' + fmtNum(pct) + '%</span>' : '') + '</th><th>Queda</th><th>Colchón</th></tr></thead>' +
+    '<tbody>' + rows.join('') + '</tbody></table></div>' +
+    '<div class="acct-plan-line">Total: <b>' + tps + ' TP</b> · ' + weeksText(tps, tpw.value) + ' a ' + fmtNum(tpw.value) + ' TP por semana · ' +
+      n(gross) + ' brutos' + (pct ? ' = <b>' + n(got) + '</b> cobrados' : '') + ' <span class="acct-opt">(mínimo teórico, sin contar los SL)</span>.</div>' +
+    (anyExtra ? '<div class="acct-plan-line acct-plan-why">* Solo si después de la revisión de riesgo te dejan seguir en sim' + (r.wdNote ? ' (' + escapeHtml(r.wdNote) + ')' : '') + '.</div>' : '') +
+    '<div class="acct-plan-line acct-plan-why">Cada etapa usa el mayor entre el mínimo de la firma, TP ÷ consistencia (se revisa al pedir el retiro) y piso + colchón + retiro máximo. Desde la etapa 2, SL ≥ ' + n(plan.strat.slMin) + '.</div></div>';
 }
 /* Tabla "Comparativa de SL" del ciclo actual */
 function slCompareHTML(rs) {
@@ -9432,12 +9491,14 @@ const TEMPLATE_BUILTINS = [{
     drawdown: 4000, planCushion: 3600, firmMinProfit: 5000, firmMinCushion: null, firmMin: 250, firmMax: 1500,
     rr: 2, ddType: 'trailing_lock', ddMode: 'eod', dailyLossLimit: 2000, consistency: 15, lockExtra: 100,
     wdCount: 3, firmMinProfitNextPct: 5, dllSoft: true,
+    // Reparto 90% (verificado en la misma página) · plan de 5 etapas (las 4 y 5, solo si te dejan seguir en sim)
+    payoutPct: 90, planStages: 5,
     wdNote: 'después de 3 retiros el equipo de riesgo revisa y puede pasar la cuenta a live',
     notes: 'Operaciones cerradas a las 4:00 pm ET. Corte del día: 5:00 pm ET. El límite diario se reanuda a las 6:00 pm ET. ' +
       'La traba también se activa después del primer retiro. Hasta 10 cuentas del mismo tamaño.',
     strategy: { allowedSl: [250, 300, 375, 450, 500, 600], backup: 8, slMin: 450, slIdeal: 600, wdMax: true },
     firm: 'toponefutures', program: 'ignite',
-    autoKeys: ['ddMode', 'ddType', 'lockExtra', 'drawdown', 'dailyLossLimit', 'consistency', 'firmMinProfit', 'firmMinProfitNextPct', 'wdCount', 'wdList', 'wdNote', 'dllSoft'],
+    autoKeys: ['ddMode', 'ddType', 'lockExtra', 'drawdown', 'dailyLossLimit', 'consistency', 'firmMinProfit', 'firmMinProfitNextPct', 'wdCount', 'wdList', 'wdNote', 'dllSoft', 'payoutPct'],
     checks: ['lock', 'dll', 'consistency'],
   },
 }];
@@ -9803,6 +9864,10 @@ function _startAccountForm(acc, opts) {
     lockExtra: r.lockExtra > 0 ? String(r.lockExtra) : '',
     // Plantilla: límite diario "soft", nota de retiros, notas, respuestas a las preguntas del plan
     dllSoft: !!r.dllSoft, wdNote: r.wdNote || '', notes: r.notes || '', answers: r.answers ? { ...r.answers } : {},
+    // Reparto (lo que cobrás de cada retiro) y etapas del plan. Etapas: 5 por defecto con un preset completo
+    // (_completePresetDefaults); sin el dato, el plan sigue como siempre (hasta los retiros de la firma)
+    payoutPct: r.payoutPct > 0 ? String(r.payoutPct) : '',
+    planStages: r.planStages > 0 ? String(r.planStages) : '',
     pass: { templateId: r.templateId || null, maxSame: r.maxSame || null },
     // Ajustes de estrategia (risk.strategy). Solo se guardan si la cuenta ya los tenía, es nueva o se tocan.
     keepStrategy: !acc || !!opts.asNew || !!r.strategy,
@@ -9850,8 +9915,10 @@ function _startAccountForm(acc, opts) {
   if (Array.isArray(r.checks)) r.checks.forEach(k => { draft.checks[k] = true; });
   // Cuenta o plantilla con firma: lo que no está en "Auto" se escribió a mano y manda (el preset no lo pisa al editar)
   if (acc && draft.firm) {
-    draft.manualKeys = Object.keys(_presetValues(draft) || {}).filter(k => !draft.autoKeys.includes(k));
+    // payoutPct es nuevo: si la cuenta nunca lo tuvo, no cuenta como "escrito a mano" (lo completa el preset)
+    draft.manualKeys = Object.keys(_presetValues(draft) || {}).filter(k => !draft.autoKeys.includes(k) && !(k === 'payoutPct' && r.payoutPct == null));
     if (!draft.autoKeys.includes('category')) draft.manualKeys.push('category');
+    if (_isCompletePreset(draft)) { _completePresetDefaults(draft); applyFirmPreset(draft); }
   }
   // Cuenta con todas sus etapas sugeridas y sin tocar: se siguen recalculando solas (p. ej. al cargar
   // el mínimo de la firma, la etapa "Retiro" sigue al hito de retiro).
@@ -10127,7 +10194,8 @@ const FIRM_PRESETS = {
       // Retiro mínimo 250, máximo 1.500. Colchón exigido: no figura. La página no pone tope de retiros: después de 3,
       // el equipo de riesgo revisa la cuenta y puede pasarla a live (se usa 3 para el plan).
       // Contratos 5 minis / 50 micros (informativo). Operaciones cerradas a las 4:00 pm ET.
-      // La página no usa PA/Directa → no se elige categoría.
+      // Reparto 90% / 10%: cobrás el 90% de cada retiro (verificado en la misma página el 22/12/2026).
+      // Preset COMPLETO (complete: true): el formulario no pregunta las reglas, solo apodo y fecha (pedido de Benja).
       ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 100,
       drawdownBySize:  { 100000: 4000 },
       dailyLossBySize: { 100000: 2000 },
@@ -10148,6 +10216,10 @@ const FIRM_PRESETS = {
       // Límite diario "soft" (pausa el día). Lo ambiguo (¿el 5% es fijo o sobre el balance nuevo? ¿la consistencia se
       // reinicia tras cada retiro?) ya no va en esta lista: lo pregunta la tarjeta del plan (PLAN_QUESTIONS).
       dllSoft: true,
+      complete: true, payoutSplit: 90,
+      // Horarios para la tarjeta de reglas: el cierre a las 4 pm y la reanudación a las 6 pm están en la página;
+      // el corte del día a las 5 pm ET lo dio Benja (no figura en la página) y se muestra como dato suyo.
+      hours: { close: '4:00 pm ET', resume: '6:00 pm ET', userCutoff: '5:00 pm ET' },
       showNotes: ['Top One Ignite: después de 3 retiros el equipo de riesgo revisa y puede pasar la cuenta a live.',
               'Top One Ignite: retiros siguientes = 5% del balance después del último retiro (confirmar con la web de la firma: el monto puede ser fijo).'],
     }],
@@ -10196,7 +10268,7 @@ const FIRM_PRESETS = {
 const PRESET_VERIFIED_ON = '22/12/2026';
 /* Campos que un preset puede completar → id del input */
 const FIRM_FIELD_IDS = { ddMode: 'rkDdMode', ddType: 'rkDdType', lockExtra: 'rkLockExtra', drawdown: 'rkDrawdown', wdNote: 'rkWdNote',
-  dailyLossLimit: 'rkDailyLoss', consistency: 'rkConsistency' };
+  dailyLossLimit: 'rkDailyLoss', consistency: 'rkConsistency', payoutPct: 'rkPayoutPct' };
 // Sin firma ("Otra / no sé"): tipo de drawdown automático = trailing con traba +100 (marcado Auto y en la lista
 // "Revisá en la web de la firma"). Lo demás queda vacío.
 const FIRM_FIELD_DEFAULTS = { ddMode: 'eod', ddType: 'trailing_lock', lockExtra: '100' };
@@ -10207,6 +10279,28 @@ function firmProgram(d) {
   const f = FIRM_PRESETS[d.firm];
   if (!f) return null;
   return f.programs.find(p => p.id === d.program) || (f.programs.length === 1 ? f.programs[0] : null);
+}
+/* Preset COMPLETO (por ahora solo Top One Ignite 100K): el formulario no pregunta las reglas. */
+function _isCompletePreset(d) { const p = firmProgram(d); return !!(p && p.complete); }
+const PLAN_STAGES_DEFAULT = 5;
+/* Con un preset completo: tamaño verificado (si tiene uno solo) y, en una cuenta nueva, las preguntas del plan
+   respondidas con el supuesto conservador (5% del balance después del retiro; consistencia que se reinicia). */
+function _completePresetDefaults(d) {
+  const p = firmProgram(d);
+  if (!p || !p.complete) {   // se cambió a otra firma: las respuestas que había puesto el preset se sacan
+    if (d.presetAnswers) { d.riskRaw.answers = {}; d.presetAnswers = false; }
+    if (d.presetStages) { d.riskRaw.planStages = ''; d.presetStages = false; }
+    return;
+  }
+  const sizes = Object.keys(p.drawdownBySize || {}).map(Number);
+  const size = parseAccountSize(d.sizeRaw);
+  if (sizes.length === 1 && !(size.ok && sizes.includes(size.value))) d.sizeRaw = String(sizes[0]);
+  if (!d.id) {
+    const a = d.riskRaw.answers || {};
+    if (!a.nextProfit || !a.consReset) d.presetAnswers = true;
+    d.riskRaw.answers = { nextProfit: 'pct', consReset: 'cycle', ...a };
+  }
+  if (!String(d.riskRaw.planStages || '').trim() && !d.id) { d.riskRaw.planStages = String(PLAN_STAGES_DEFAULT); d.presetStages = true; }
 }
 /* Valores del preset para este borrador. '' = la firma no tiene dato verificado para ese tamaño.
    wdList es una lista [{minRaw, maxRaw}] (se compara como JSON). */
@@ -10231,6 +10325,7 @@ function _presetValues(d) {
   if (p.payouts) v.wdCount = String(p.payouts);
   if (p.payoutsNote) v.wdNote = p.payoutsNote;
   if (p.dllSoft && v.dailyLossLimit) v.dllSoft = true;
+  if (p.payoutSplit) v.payoutPct = String(p.payoutSplit);
   if (p.payoutBySize) {
     const w = size.ok ? p.payoutBySize[size.value] : null;
     v.wdList = w ? [{ minRaw: String(w.min), maxRaw: String(w.max) }] : '';
@@ -10300,6 +10395,7 @@ function setAcctFirm(firm) {
   const f = FIRM_PRESETS[d.firm];
   const offered = f ? f.programs.filter(p => !p.hidden) : [];
   d.program = f ? ((offered.find(p => p.category === d.category) || offered[0]).id) : '';
+  _completePresetDefaults(d);
   applyFirmPreset(d);
   _applyPresetChecks(d);
   _autoFillDraft(d);
@@ -10310,6 +10406,7 @@ function setAcctProgram(id) {
   const d = _acctView.draft;
   _clearAutoFields(d);
   d.program = id;
+  _completePresetDefaults(d);
   applyFirmPreset(d);
   _applyPresetChecks(d);
   _autoFillDraft(d);
@@ -10371,6 +10468,8 @@ function _strategyPanelHTML(d) {
       '<label class="acct-risk-field"><span>SL ideal</span>' + inp('stSlIdeal', s.slIdealRaw, '600') + '<em>cuando el colchón alcance</em></label>' +
       '<label class="acct-risk-field"><span>TP por semana</span>' + inp('stTpw', s.tpwRaw, fmtNum(tpwAuto.value), 'decimal') +
         '<em>para estimar plazos · vacío = ' + (tpwAuto.source === 'history' ? 'tu frecuencia real (' + fmtNum(tpwAuto.value) + ')' : '2 (sin historial)') + '</em></label>' +
+      // Etapas del plan: con preset completo (5 por defecto) o si la cuenta ya las tiene; la cuenta manual queda como siempre
+      (_isCompletePreset(d) || String(rr.planStages || '').trim() ? _riskField('rkPlanStages', 'Etapas del plan', rr.planStages, 'retiros que calcula el plan · vacío = los que permite la firma') : '') +
       '<label class="acct-chk-field"><input type="checkbox" id="stWdMax"' + (s.wdMax !== false ? ' checked' : '') + ' onchange="onAcctFormInput()"><span>Retirar siempre el máximo que permite la firma</span></label>' +
     '</div></details>';
 }
@@ -10393,54 +10492,51 @@ function _acctFormOriginHTML(d) {
 function _acctFormHTML() {
   const d = _acctView.draft;
   const rr = d.riskRaw;
+  const simple = _isCompletePreset(d);   // preset verificado completo (Top One Ignite): no se preguntan las reglas
   const sub = t => ' <span class="acct-opt" style="text-transform:none;letter-spacing:0">' + t + '</span>';
-  let h = _acctFormOriginHTML(d) +
-    // ── A. De la ficha de compra: lo único que hay que copiar para arrancar
-    '<div class="cfg-section-title">De la ficha de compra</div>' +
-    '<div class="cfg-hint">Copiá estos datos de la ficha de la cuenta que compraste (o vas a comprar). El journal calcula todo lo demás. En gris, el nombre en inglés como aparece en la ficha.</div>' +
-    _firmSelectorHTML(d) +
-    '<div class="cfg-row" style="margin-top:10px"><span class="cfg-label">Tipo de cuenta' + _autoTag('category') + '</span>' +
+  const catRow = '<div class="cfg-row" style="margin-top:10px"><span class="cfg-label">Tipo de cuenta' + _autoTag('category') + '</span>' +
     '<div class="share-perm-toggle">' +
       ['PA', 'Directa'].map(c => '<button type="button" class="share-perm-btn acct-cat-btn' + (d.category === c ? ' active' : '') + '" data-cat="' + c + '" onclick="setAcctCategory(\'' + c + '\')">' + c + '</button>').join('') +
-    '</div></div>' +
-    '<div class="cfg-row"><label class="cfg-label" for="acctSize">Tamaño de la cuenta</label>' +
-      '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide" id="acctSize" type="text" inputmode="numeric" autocomplete="off" placeholder="50000" value="' + escapeHtml(d.sizeRaw) + '" oninput="onAcctFormInput()"><span class="cfg-unit">USD</span></div></div>' +
-    '<div class="cfg-row"><label class="cfg-label" for="acctNick">Apodo <span class="acct-opt">(opcional)</span></label>' +
-      '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide acct-input-text" id="acctNick" type="text" maxlength="40" autocomplete="off" placeholder="Ej: Apex #2" value="' + escapeHtml(d.nickname) + '" oninput="onAcctFormInput()"><span class="cfg-unit" style="visibility:hidden">USD</span></div></div>' +
-    '<div class="cfg-row"><label class="cfg-label" for="acctStart">Fecha de inicio</label>' +
-      '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide acct-input-text" id="acctStart" type="date" value="' + escapeHtml(d.startDate) + '" oninput="onAcctFormInput()"><span class="cfg-unit" style="visibility:hidden">USD</span></div></div>' +
-    '<div class="cfg-rr" id="acctPreview"></div>' +
-    '<div class="acct-risk-grid" style="margin-top:10px">' +
+    '</div></div>';
+  const sizeRow = '<div class="cfg-row"><label class="cfg-label" for="acctSize">Tamaño de la cuenta</label>' +
+      '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide" id="acctSize" type="text" inputmode="numeric" autocomplete="off" placeholder="50000" value="' + escapeHtml(d.sizeRaw) + '" oninput="onAcctFormInput()"><span class="cfg-unit">USD</span></div></div>';
+  const nickRow = '<div class="cfg-row"><label class="cfg-label" for="acctNick">Apodo <span class="acct-opt">(opcional)</span></label>' +
+      '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide acct-input-text" id="acctNick" type="text" maxlength="40" autocomplete="off" placeholder="Ej: Apex #2" value="' + escapeHtml(d.nickname) + '" oninput="onAcctFormInput()"><span class="cfg-unit" style="visibility:hidden">USD</span></div></div>';
+  const startRow = '<div class="cfg-row"><label class="cfg-label" for="acctStart">Fecha de inicio</label>' +
+      '<div class="cfg-input-wrap"><input class="cfg-input acct-input-wide acct-input-text" id="acctStart" type="date" value="' + escapeHtml(d.startDate) + '" oninput="onAcctFormInput()"><span class="cfg-unit" style="visibility:hidden">USD</span></div></div>';
+  const fichaGrid = '<div class="acct-risk-grid" style="margin-top:10px">' +
       _firmField('rkDailyLoss', 'Límite de pérdida diaria', 'Daily Loss Limit', rr.dailyLossLimit, 'USD · vacío = sin límite') +
       _firmField('rkDrawdown', 'Drawdown máximo', 'Max drawdown', rr.drawdown, 'USD · obligatorio') +
       '<label class="acct-risk-field"><span>Modo del drawdown <i class="acct-en">Drawdown mode</i>' + _ddGuideBtn() + _autoTag('ddMode') + '</span><select class="cfg-input" id="rkDdMode" onchange="onAcctFormInput()">' +
         Object.keys(DD_MODE_NAMES).map(k => '<option value="' + k + '"' + (rr.ddMode === k ? ' selected' : '') + '>' + ddModeName(k) + '</option>').join('') +
       '</select></label>' +
       _firmField('rkConsistency', 'Consistencia', 'Consistency', rr.consistency, '% · vacío = sin regla') +
+      // Reparto: solo con preset completo (las cuentas manuales quedan como siempre)
+      (simple ? _firmField('rkPayoutPct', 'Parte que cobrás de cada retiro', 'Profit split', rr.payoutPct, '% · vacío = no se muestra lo cobrado') : '') +
       '<label class="acct-chk-field" id="rkDllSoftWrap"' + (String(rr.dailyLossLimit || '').trim() ? '' : ' style="display:none"') + '><input type="checkbox" id="rkDllSoft"' + (rr.dllSoft ? ' checked' : '') + ' onchange="onAcctFormInput()">' +
         '<span>El límite diario es <b>"soft"</b>: si lo tocás solo pausa el día (no perdés la cuenta)' + _autoTag('dllSoft') + '</span></label>' +
       '<div class="dd-guide' + (d.guideOpen ? ' open' : '') + '" id="ddGuide">' + (d.guideOpen ? _ddGuideHTML(d) : '') + '</div>' +
-    '</div>' +
-
-    // ── B. De la página de retiros de la firma: cada pregunta con "Todavía no lo sé"
+    '</div>';
+  const wdSection =
     '<div class="cfg-section-title" style="margin-top:16px">De la página de retiros de la firma' + sub('(podés dejarlo para cuando compres la cuenta)') + '</div>' +
     '<div class="cfg-hint">Está en la página de retiros (Payouts) de la firma, no en la ficha de precios. Lo que no sepas queda "Pendiente" y el plan se arma con lo que haya.</div>' +
-    '<div id="acctWdBox">' + _wdBlockHTML(d) + '</div>' +
-    '<label class="acct-risk-field acct-notes-field"><span>Notas de la cuenta <span class="acct-opt">(horarios, límites de cuentas, lo que quieras recordar)</span>' + _autoTag('notes') + '</span>' +
-      '<textarea class="cfg-input" id="rkNotes" rows="3" maxlength="1000" oninput="onAcctFormInput()">' + escapeHtml(rr.notes || '') + '</textarea></label>' +
-    _strategyPanelHTML(d) +
-    '<div class="acct-rules-preview" id="acctRulesPreview"></div>' +
-
-    // ── Avanzado (opcional): todo lo automático. Cerrado por defecto.
+    '<div id="acctWdBox">' + _wdBlockHTML(d) + '</div>';
+  const notesField = '<label class="acct-risk-field acct-notes-field"><span>Notas de la cuenta <span class="acct-opt">(horarios, límites de cuentas, lo que quieras recordar)</span>' + _autoTag('notes') + '</span>' +
+      '<textarea class="cfg-input" id="rkNotes" rows="3" maxlength="1000" oninput="onAcctFormInput()">' + escapeHtml(rr.notes || '') + '</textarea></label>';
+  // Avanzado (cuenta manual) / "Editar etapas" (preset completo, dentro de "Editar reglas"). Cerrado por defecto.
+  const adv =
     '<details class="acct-adv" id="acctAdv"' + (d.advOpen ? ' open' : '') + ' ontoggle="if (_acctView.draft) _acctView.draft.advOpen = this.open">' +
-    '<summary>Avanzado <span class="acct-opt">(opcional)</span><em>Tipo de drawdown y traba, ganancia máxima por día manual, colchón al retirar, etapas y escalera. Si no lo tocás, se usan los valores automáticos.</em></summary>' +
+    (simple
+      ? '<summary>Editar etapas <span class="acct-opt">(opcional)</span><em>Tipo de drawdown, ganancia máxima por día manual, colchón al retirar, etapas, SL permitidos y escalera. Si no lo tocás, se usan los valores del plan.</em></summary>'
+      : '<summary>Avanzado <span class="acct-opt">(opcional)</span><em>Tipo de drawdown y traba, ganancia máxima por día manual, colchón al retirar, etapas y escalera. Si no lo tocás, se usan los valores automáticos.</em></summary>') +
     '<div class="acct-risk-grid" style="margin-top:10px">' +
       '<label class="acct-risk-field"><span>Tipo de drawdown <i class="acct-en">Drawdown type</i>' + _ddGuideBtn() + _autoTag('ddType') + '</span><select class="cfg-input" id="rkDdType" onchange="onAcctFormInput()">' +
         Object.keys(DD_TYPE_NAMES).map(k => '<option value="' + k + '"' + (rr.ddType === k ? ' selected' : '') + '>' + ddTypeName(k) + '</option>').join('') +
       '</select></label>' +
-      '<label class="acct-risk-field" id="rkLockWrap"' + (rr.ddType === 'trailing_lock' ? '' : ' style="display:none"') + '><span>Traba: balance inicial + <i class="acct-en">Lock (+ extra)</i>' + _autoTag('lockExtra') + '</span>' +
+      // Traba extra: con preset completo no se muestra (ya viene de la firma)
+      '<label class="acct-risk-field" id="rkLockWrap"' + (rr.ddType === 'trailing_lock' && !simple ? '' : ' style="display:none"') + '><span>Traba: balance inicial + <i class="acct-en">Lock (+ extra)</i>' + _autoTag('lockExtra') + '</span>' +
         '<input class="cfg-input" id="rkLockExtra" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + escapeHtml(rr.lockExtra || '') + '" oninput="onAcctFormInput()">' +
-        '<em>USD · 0 = se traba en el balance inicial</em></label>' +
+        '<em>Cuánto por encima del balance inicial queda fijo el piso cuando se traba. Top One: 100. 0 = se traba exactamente en el balance inicial</em></label>' +
       '<div class="dd-dep-note" id="rkDdNote"></div>' +
       '<label class="acct-risk-field"><span>Ganancia máxima por día <i class="acct-en">manual</i></span>' +
         '<input class="cfg-input" id="acctMaxDaily" type="text" inputmode="numeric" autocomplete="off" placeholder="' + (String(rr.consistency || '').trim() ? 'Por consistencia' : 'Sin límite') + '" value="' + escapeHtml(d.maxRaw || '') + '" oninput="onAcctFormInput()">' +
@@ -10451,11 +10547,72 @@ function _acctFormHTML() {
     '<div class="cfg-hint">El objetivo y los escalones se cargan en <b>balance de cuenta</b> (tamaño + ganancia). Si la escalera está vacía, el SL lo elige el plan entre los SL permitidos; el TP es RR × SL. ' +
       'Se marca en amarillo si un escalón deja menos de ' + MIN_SL_BACKUP + ' SL de respaldo en el colchón.</div>' +
     '<div id="acctStagesBox">' + _acctStagesHTML(d) + '</div>' +
-    '</details>' +
-    '<div class="cfg-error" id="acctError"></div>' +
+    '</details>';
+  const tail = '<div class="cfg-error" id="acctError"></div>' +
     '<div class="cfg-btns"><button class="cfg-btn" onclick="setAccountsView(\'main\')">Cancelar</button>' +
     '<button class="cfg-btn primary" onclick="submitAccountForm(this)">' + (d.id ? 'Guardar cambios' : 'Crear cuenta') + '</button></div>';
-  return h;
+
+  if (simple) {
+    // Preset completo: solo firma/programa, apodo y fecha; las reglas en una tarjeta de solo lectura y,
+    // plegado, "Editar reglas" con los campos de siempre (cambia solo esta cuenta, no el preset).
+    return _acctFormOriginHTML(d) +
+      _firmSelectorHTML(d) + nickRow + startRow +
+      '<div class="acct-rules-card" id="acctRulesCard">' + _presetRulesCardHTML(d) + '</div>' +
+      '<details class="acct-adv acct-edit-rules" id="acctEditRules"' + (d.rulesOpen ? ' open' : '') + ' ontoggle="if (_acctView.draft) _acctView.draft.rulesOpen = this.open">' +
+        '<summary>Editar reglas <em>Cambia solo esta cuenta, no el preset de la firma.</em></summary>' +
+        catRow + sizeRow + '<div class="cfg-rr" id="acctPreview"></div>' + fichaGrid + wdSection + notesField +
+        '<div id="acctFormQuestions"></div>' +
+        _strategyPanelHTML(d) + adv +
+      '</details>' +
+      '<div class="acct-rules-preview" id="acctRulesPreview"></div>' + tail;
+  }
+  return _acctFormOriginHTML(d) +
+    // ── A. De la ficha de compra: lo único que hay que copiar para arrancar
+    '<div class="cfg-section-title">De la ficha de compra</div>' +
+    '<div class="cfg-hint">Copiá estos datos de la ficha de la cuenta que compraste (o vas a comprar). El journal calcula todo lo demás. En gris, el nombre en inglés como aparece en la ficha.</div>' +
+    _firmSelectorHTML(d) + catRow + sizeRow + nickRow + startRow +
+    '<div class="cfg-rr" id="acctPreview"></div>' + fichaGrid +
+    // ── B. De la página de retiros de la firma: cada pregunta con "Todavía no lo sé"
+    wdSection + notesField +
+    _strategyPanelHTML(d) +
+    '<div class="acct-rules-preview" id="acctRulesPreview"></div>' +
+    adv + tail;
+}
+/* Tarjeta "Reglas de esta cuenta" (solo lectura) para un preset completo: se arma con los valores del borrador,
+   así refleja lo que se cambie en "Editar reglas". */
+function _presetRulesCardHTML(d) {
+  const n = v => Number(v).toLocaleString('es-AR');
+  const p = firmProgram(d), f = FIRM_PRESETS[d.firm];
+  const size = parseAccountSize(d.sizeRaw);
+  const rp = _parseRiskRaw(d.riskRaw);
+  const title = '<div class="acct-rules-card-title">Reglas de esta cuenta <span class="acct-opt">(' + escapeHtml((f ? f.name.replace(/ Futures$/, '') : '') + ' ' + (p ? p.name.replace(/ Instant Funding$/, '') : '')) + (size.ok ? ' ' + n(size.value / 1000) + 'K' : '') + ')</span></div>';
+  if (!size.ok || !rp.ok || !(rp.value.drawdown > 0)) return title + '<div class="acct-stage-sub">Revisá: ' + escapeHtml(!size.ok ? size.msg : !rp.ok ? rp.msg : 'falta el drawdown') + '</div>';
+  const r = rp.value, S = size.value, items = [];
+  const ex = lockExtraOf(r);
+  let dd = 'Drawdown <b>' + n(r.drawdown) + '</b> ' + (r.ddMode === 'intraday' ? 'intradía' : 'EOD');
+  if (r.ddType === 'trailing_lock') dd += ' con traba +' + n(ex) + ' (piso ' + n(S - r.drawdown) + ' → se traba en ' + n(S + r.drawdown + ex) + ', piso ' + n(S + ex) + ')';
+  else dd += ' · ' + ddTypeName(r.ddType).toLowerCase();
+  items.push(dd);
+  if (r.dailyLossLimit > 0) items.push('Límite diario <b>' + n(r.dailyLossLimit) + '</b>' + (r.dllSoft ? ' soft (pausa el día)' : ''));
+  if (r.consistency > 0) items.push('Consistencia <b>' + fmtNum(r.consistency) + '%</b> (' + (planAnswer(r, 'consReset') === 'total' ? 'sobre toda la ganancia de la cuenta' : 'se cuenta desde el último retiro') + ')' +
+    '<div class="acct-rules-assume">Supuesto conservador: el artículo oficial no lo aclara.</div>');
+  if (_wdKnown(r.firmMinProfit)) items.push('Objetivo de ganancia <b>' + (r.firmMinProfitNextPct > 0 ? fmtNum(r.firmMinProfitNextPct) + '%' : n(r.firmMinProfit)) + '</b> (' + n(r.firmMinProfit) + ' el primer ciclo' +
+    (r.firmMinProfitNextPct > 0 ? ', luego ' + (planAnswer(r, 'nextProfit') === 'fixed' ? n(r.firmMinProfit) + ' fijos' : fmtNum(r.firmMinProfitNextPct) + '% del balance posterior al último retiro') : '') + ')');
+  const wl = firmWithdrawList(r);
+  if (wl.length && (wl[0].min != null || wl[0].max != null)) items.push('Retiro mín <b>' + (wl[0].min != null ? n(wl[0].min) : '?') + '</b> / máx <b>' + (wl[0].max != null ? n(wl[0].max) : '?') + '</b>' + (r.payoutPct > 0 ? ' (cobrás el ' + fmtNum(r.payoutPct) + '%)' : ''));
+  if (Number(r.wdCount) > 0) items.push('<b>' + n(r.wdCount) + '</b> retiros' + (r.wdNote ? ' y luego ' + escapeHtml(r.wdNote.replace(/^después de \d+ retiros /, '')) : ''));
+  const hr = p && p.hours;
+  if (hr) items.push('Horarios: cierre ' + hr.close + ', corte del día ' + hr.userCutoff + ' <span class="acct-opt">(dato tuyo: la página no lo dice)</span>, reanuda ' + hr.resume);
+  items.push(_wdKnown(r.firmMinCushion) && r.firmMinCushion > 0 ? 'Colchón exigido por la firma: <b>' + n(r.firmMinCushion) + '</b>' : 'Sin colchón de la firma');
+  return title + '<ul class="acct-rules-list">' + items.map(x => '<li>' + x + '</li>').join('') + '</ul>' +
+    '<div class="acct-rules-src">Reglas verificadas en la <a href="' + escapeHtml(p.source) + '" target="_blank" rel="noopener">ayuda oficial</a> el ' + PRESET_VERIFIED_ON + '. ' +
+    '<button type="button" class="acct-link-btn" onclick="openEditRules()">Editar reglas</button></div>';
+}
+function openEditRules() {
+  const el = document.getElementById('acctEditRules');
+  if (!el) return;
+  el.open = true;
+  el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
 /* Etapas del formulario (en Avanzado). Se re-dibuja sola cuando cambian las sugeridas. */
@@ -10477,8 +10634,10 @@ function _acctStagesHTML(d) {
         '<label><span>Balance objetivo</span><input class="cfg-input acct-stage-target-in" data-i="' + i + '" type="text" inputmode="numeric" placeholder="55100" value="' + escapeHtml(s.targetRaw || '') + '"' + (locked ? ' disabled' : '') + ' oninput="onAcctFormInput()"><em class="acct-target-profit" data-i="' + i + '"></em></label>' +
         '<label><span style="color:var(--red)">SL máximo</span><input class="cfg-input acct-stage-maxsl-in" data-i="' + i + '" type="text" inputmode="numeric" placeholder="Sin tope" value="' + escapeHtml(s.maxSlRaw || '') + '" oninput="onAcctFormInput()"></label>' +
         '<label class="acct-allowed-label"><span>SL permitidos</span><input class="cfg-input acct-input-text acct-stage-allowed-in" data-i="' + i + '" type="text" placeholder="250, 300, 450, 500, 600" value="' + escapeHtml(s.allowedRaw || '') + '" oninput="onAcctFormInput()"><em>Si la escalera queda vacía, el SL sale de la regla de ' + MIN_SL_BACKUP + ' SL con estos valores</em></label>' +
-      '</div>' +
-      '<div class="acct-ladder-title">Escalera de SL <span class="acct-opt" style="text-transform:none;letter-spacing:0">(opcional)</span></div>';
+      '</div>';
+    // Preset completo: la escalera vacía no se muestra (el SL lo elige el plan)
+    if (_isCompletePreset(d) && !(s.ladderRaw || []).some(st => String(st.fromRaw || '').trim() || String(st.slRaw || '').trim())) { h += '</div>'; return; }
+    h += '<div class="acct-ladder-title">Escalera de SL <span class="acct-opt" style="text-transform:none;letter-spacing:0">(opcional)</span></div>';
     s.ladderRaw.forEach((st, j) => {
       h += '<div class="acct-ladder-row">' +
         '<span>desde balance</span><input class="cfg-input acct-ladder-from-in" data-i="' + i + '" data-j="' + j + '" type="text" inputmode="numeric" placeholder="50000" value="' + escapeHtml(st.fromRaw) + '" oninput="onAcctFormInput()">' +
@@ -10508,7 +10667,7 @@ function _syncAcctFormFromDOM() {
   const rk = { rkDrawdown:'drawdown', rkDdType:'ddType', rkRR:'rr', rkPlanCushion:'planCushion',
                rkFirmMinProfit:'firmMinProfit', rkFirmMinCushion:'firmMinCushion', rkWdCount:'wdCount',
                rkDdMode:'ddMode', rkDailyLoss:'dailyLossLimit', rkConsistency:'consistency', rkLockExtra:'lockExtra',
-               rkWdNote:'wdNote', rkNotes:'notes' };
+               rkWdNote:'wdNote', rkNotes:'notes', rkPayoutPct:'payoutPct', rkPlanStages:'planStages' };
   // Límite diario "soft" (casilla): si el preset lo había puesto y se cambia, pasa a mano
   if (g('rkDllSoft') && g('rkDllSoft').checked !== !!d.riskRaw.dllSoft) {
     d.riskRaw.dllSoft = g('rkDllSoft').checked;
@@ -10578,8 +10737,11 @@ function _updateAcctPreview() {
   const d = _acctView.draft, el = document.getElementById('acctPreview');
   if (!d || !el) return;
   // Campo de la traba: solo con "Trailing con traba"; la guía usa los números del formulario
+  const simple = _isCompletePreset(d);
   const lw = document.getElementById('rkLockWrap');
-  if (lw) lw.style.display = d.riskRaw.ddType === 'trailing_lock' ? '' : 'none';
+  if (lw) lw.style.display = d.riskRaw.ddType === 'trailing_lock' && !simple ? '' : 'none';
+  const rc = document.getElementById('acctRulesCard');
+  if (rc) rc.innerHTML = _presetRulesCardHTML(d);
   const sw = document.getElementById('rkDllSoftWrap');
   if (sw) sw.style.display = String(d.riskRaw.dailyLossLimit || '').trim() ? '' : 'none';
   const ss = document.getElementById('acctStratSum');
@@ -10589,13 +10751,14 @@ function _updateAcctPreview() {
   const md = document.getElementById('acctMaxDaily');
   if (md) md.placeholder = String(d.riskRaw.consistency || '').trim() ? 'Por consistencia' : 'Sin límite';
   // Etiquetas "Auto · confirmá con tu ficha" (solo en lo que completó la firma y no se editó)
+  // Con preset completo no se muestran: lo que viene del preset ya está verificado.
   const auto = new Set(d.autoKeys || []);
   document.querySelectorAll('.auto-tag').forEach(t => {
     const k = t.dataset.auto;
-    t.style.display = auto.has(k) ? '' : 'none';
+    t.style.display = auto.has(k) && !simple ? '' : 'none';
   });
   const fs = document.getElementById('acctFirmSrc');
-  if (fs) fs.innerHTML = _firmSourceHTML(d);
+  if (fs) fs.innerHTML = simple ? '' : _firmSourceHTML(d);   // preset completo: la fuente va en la tarjeta de reglas
   const dn = document.getElementById('rkDdNote');
   if (dn) { dn.innerHTML = _ddDepNoteHTML(d); dn.style.display = dn.innerHTML ? '' : 'none'; }
   const size = parseAccountSize(d.sizeRaw);
@@ -10606,6 +10769,9 @@ function _updateAcctPreview() {
   }
   const rp = document.getElementById('acctRulesPreview');
   if (rp) rp.innerHTML = _rulesPreviewHTML(d);
+  // Preset completo: las preguntas del plan van respondidas dentro de "Editar reglas"
+  const fq = document.getElementById('acctFormQuestions');
+  if (fq) fq.innerHTML = _lastPreviewRs ? planQuestionsHTML(_lastPreviewRs, 'form') : '';
   // Ganancia de cada objetivo y chequeo de 8 SL por escalón
   const pv = _draftRiskPreview(d);
   document.querySelectorAll('.acct-target-profit').forEach(em => {
@@ -10681,11 +10847,16 @@ function toggleFirmCheck(k, on) {
   if (el) el.closest('.firm-check-item').classList.toggle('done', !!on);
 }
 function _rulesPreviewHTML(d) {
+  // Preset completo: solo el plan y la tabla de etapas (las reglas ya están en su tarjeta, verificadas)
+  if (_isCompletePreset(d)) return _rulesPreviewBody(d, { simple: true });
   return _rulesPreviewBody(d) + _firmChecklistHTML(d);
 }
+let _lastPreviewRs = null;   // último cálculo de la vista previa (para las preguntas dentro de "Editar reglas")
 /* Vista previa en vivo: la misma tarjeta "Plan de esta cuenta" que en Gestionar cuenta,
    con el balance de hoy (cuenta existente) o el tamaño (cuenta nueva). */
-function _rulesPreviewBody(d) {
+function _rulesPreviewBody(d, opts) {
+  opts = opts || {};
+  _lastPreviewRs = null;
   const n = v => Number(v).toLocaleString('es-AR');
   const title = '<div class="acct-rules-preview-title">Plan de esta cuenta <span class="acct-opt">(vista previa)</span></div>';
   const size = parseAccountSize(d.sizeRaw);
@@ -10714,7 +10885,9 @@ function _rulesPreviewBody(d) {
   const manualMax = parseConfigAmount(d.maxRaw);
   let h = title;
   if (same) h += '<div class="acct-stage-sub">Con tu balance de hoy: ' + n(ser.balance) + '.</div>';
-  h += planCardBodyHTML(rs, manualMax.ok ? manualMax.value : null);
+  _lastPreviewRs = rs;
+  h += planCardBodyHTML(rs, manualMax.ok ? manualMax.value : null, opts.simple ? { questions: false } : undefined);
+  if (opts.simple) return h;
   h += '<div class="acct-plan-line acct-plan-why" style="margin-top:6px">Drawdown: <b>' + ddTypeName(risk.ddType) + '</b> · <b>' + ddModeName(risk.ddMode) + '</b> · piso hoy <b>' + n(rs.threshold) + '</b>' +
     (risk.ddType === 'trailing_lock'
       ? ' · se traba cuando el balance de cierre llega a <b>' + n(size.value + risk.drawdown + lockExtraOf(risk)) + '</b> (piso trabado <b>' + n(size.value + lockExtraOf(risk)) + '</b>' + (rs.locked ? ', ya trabado' : '') + ')'
@@ -10882,6 +11055,17 @@ function _parseRiskRaw(rr) {
   if (String(rr.wdNote || '').trim()) out.wdNote = String(rr.wdNote).trim().slice(0, 200);
   if (String(rr.notes || '').trim()) out.notes = String(rr.notes).trim().slice(0, 1000);
   if (rr.answers && Object.keys(rr.answers).length) out.answers = { ...rr.answers };
+  // Reparto (% que cobrás de cada retiro) y etapas del plan: solo si se cargaron
+  if (String(rr.payoutPct == null ? '' : rr.payoutPct).trim() !== '') {
+    const v = Number(String(rr.payoutPct).trim().replace(',', '.'));
+    if (!(v > 0 && v <= 100)) return { ok:false, msg:'La parte que cobrás de cada retiro tiene que ser un % entre 1 y 100.' };
+    out.payoutPct = v;
+  }
+  if (String(rr.planStages == null ? '' : rr.planStages).trim() !== '') {
+    const v = Number(String(rr.planStages).trim());
+    if (!(Number.isInteger(v) && v >= 1 && v <= 10)) return { ok:false, msg:'Las etapas del plan tienen que ser un número entero entre 1 y 10.' };
+    out.planStages = v;
+  }
   if (rr.keepStrategy) {
     const sp = _parseStrategyRaw(rr.strategyRaw);
     if (!sp.ok) return sp;

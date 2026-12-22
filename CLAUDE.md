@@ -170,6 +170,9 @@ Todas opcionales: vacías = comportamiento de siempre.
     (`checksOn`), marca el límite diario "soft" (`dllSoft`) y pone la nota de retiros (`wdNote`). Lo ambiguo (5% fijo o
     sobre el balance nuevo; si la consistencia se reinicia) ya no va en la lista: lo preguntan las "Preguntas del plan".
     Plan con la lista 250/300/375/450/500/600: SL 375, retiro 1 en 105.200 (ver "Plan por SL").
+    Reparto 90/10 (`payoutSplit` → `risk.payoutPct` 90) y cierre de operaciones 4 pm ET: verificados en la misma página.
+    Es un **preset completo** (`complete: true`, ver abajo). La consistencia con reinicio tras cada retiro es un
+    **supuesto conservador, no confirmado oficialmente** (el artículo no lo aclara).
   - **Topstep · XFA** (PA): EOD trailing que se traba en el balance inicial (extra 0). 50K 2.000 · 100K 3.000 · 150K 4.500.
     Máx. 5 cuentas. Límite diario opcional (al comprar) y consistencia según el camino de retiro → no se completan.
   - **Tradeify** (Growth, Select Flex, Select Daily = PA; Lightning sin PA/Directa): EOD trailing con traba +100;
@@ -183,6 +186,33 @@ Todas opcionales: vacías = comportamiento de siempre.
   que dispara la traba y piso trabado; Intradía → aviso de ganancias abiertas que el journal no ve.
 - Lista **"Revisá en la web de la firma"** al final de la vista previa, con "confirmado": tipo de drawdown (si lo puso el journal, sin preset) o traba, límite diario
   (si hay), consistencia (si hay), hora de corte (si es EOD) y, siempre, requisitos de retiro en la página de retiros.
+
+### Preset verificado completo = formulario sin preguntas (`_isCompletePreset`)
+- Un programa con `complete: true` (por ahora solo Top One · Ignite 100K) **no pregunta las reglas**. El formulario
+  muestra solo: Firma y Programa, Apodo, Fecha de inicio, la tarjeta de solo lectura **"Reglas de esta cuenta"**
+  (`_presetRulesCardHTML`, armada con los valores del borrador), el plan con la tabla de etapas y "Crear cuenta".
+- Todo lo demás (tipo de cuenta, tamaño, ficha, página de retiros con "Todavía no lo sé", notas, las preguntas del plan,
+  "Ajustes de estrategia" y "Editar etapas" con máximo por día, colchón, SL permitidos y escalera) va plegado en
+  **"Editar reglas"**: cambia solo esa cuenta, nunca el preset.
+- Sin los cartelitos "Auto · confirmá con tu ficha", sin la lista "Revisá en la web de la firma" y sin el campo
+  "Traba extra" (viene del preset). La escalera vacía no se muestra.
+- Al elegirlo (`_completePresetDefaults`): tamaño = el único verificado (100.000), preguntas del plan respondidas
+  (5% del balance después del retiro; consistencia que se reinicia) y `planStages` 5. Si se cambia a otra firma, se sacan.
+- Cuenta manual o firma sin preset completo: **todo como antes** (formulario completo, preguntas, "Revisá en la web").
+  El texto de la traba extra es: "Cuánto por encima del balance inicial queda fijo el piso cuando se traba. Top One: 100.
+  0 = se traba exactamente en el balance inicial".
+
+### Etapas del plan: 5 retiros (`risk.planStages`)
+- Con `planStages` el plan calcula esa cantidad de ciclos aunque la firma permita menos (5 por defecto con preset
+  completo y en la plantilla Ignite; editable en "Ajustes de estrategia"). Los ciclos de más llevan `extra: true` y la
+  marca "solo si después de la revisión de riesgo te dejan seguir en sim". **Sin el dato (cuentas viejas, Apex,
+  cuentas manuales) el plan sigue como antes** (hasta los retiros de la firma).
+- Tabla **"Etapas del plan"** (`planStagesTableHTML`): etapa, parte de, SL/TP, objetivo, ganancia, TP, retiro (y lo que
+  cobrás con `payoutPct`), queda y colchón; totales de TP, semanas y cobrado ("mínimo teórico, sin contar los SL").
+- Las etapas sugeridas son 5 y se recalculan solas hasta que se edite alguna.
+- Ignite 100K verificado: 1) 375/750 → 105.200 (+5.200, 7 TP) queda 103.700 · 2) 450/900 → 109.700 queda 108.200
+  (colchón 8.100) · 3) 114.200 → 112.700 · 4) 118.700 → 117.200 · 5) 123.200 → 121.700. Total 35 TP, ≈ 17,5 semanas a
+  2 TP por semana, 7.500 brutos = 6.750 cobrados. Desde la etapa 2 manda la consistencia (900 ÷ 15% = 6.000).
 
 ### Estrategia de retiro y cuenta en borrador
 - **Mi estrategia de retiro** (Configurar Journal, global, localStorage `trading_withdraw_strategy`; sin columna en
@@ -213,7 +243,8 @@ Plan de Benja: dejar `planCushion` de colchón al retirar.
 - Editar una cuenta cambia solo esa cuenta. Si quedó distinta de su plantilla, aparece "Actualizar la plantilla con
   estos cambios" (con confirmación; las cuentas ya creadas no cambian).
 - Campos nuevos en `risk` (solo si se usan): `templateId`, `maxSame`, `dllSoft` (límite diario "soft"), `wdNote`
-  (nota de la cantidad de retiros), `notes`, `answers` (respuestas a las preguntas del plan), `strategy`.
+  (nota de la cantidad de retiros), `notes`, `answers` (respuestas a las preguntas del plan), `strategy`,
+  `payoutPct` (% que cobrás de cada retiro) y `planStages` (etapas del plan).
 
 ### Ajustes de estrategia por cuenta (`risk.strategy`, `accountStrategy`)
 - `{ allowedSl, backup, slMin, slIdeal, wdMax, tpPerWeek? }`; lo que falta sale de "Mi estrategia de retiro" global.

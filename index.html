@@ -2263,6 +2263,7 @@ body::before{
 .acct-wd-ns{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--t2);cursor:pointer;margin-left:auto}
 .acct-wd-ns input{accent-color:var(--yellow)}
 .acct-wd-where{font-size:11.5px;color:var(--t3);line-height:1.4;margin:-2px 0 5px}
+.acct-wd-firmnote{color:var(--t2);margin:5px 0 0}
 .acct-wd-list{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
 .acct-wdl-name{font-size:12px;font-weight:700;color:var(--t2);min-width:58px}
 @media (max-width:520px){.acct-wdl-row .cfg-input{width:78px}.acct-wdl-name{min-width:0}}
@@ -8587,7 +8588,10 @@ function _planCycle(o) {
     hb = floorAfter + K + W0;
   }
   hb = Math.max(hb, o.S + W0);
-  if (_wdKnown(risk.firmMinProfit)) hb = Math.max(hb, size + Number(risk.firmMinProfit));
+  // Ganancia mínima de la firma: en el 1.er retiro sobre el tamaño; en los siguientes, si la firma la pide en % del
+  // balance después del último retiro (firmMinProfitNextPct), sobre ese balance. Si no, como siempre (tamaño + mínimo).
+  if (o.idx > 0 && risk.firmMinProfitNextPct > 0) hb = Math.max(hb, o.S + Math.ceil(o.S * risk.firmMinProfitNextPct / 100 - 1e-9));
+  else if (_wdKnown(risk.firmMinProfit)) hb = Math.max(hb, size + Number(risk.firmMinProfit));
   const H = Math.max(0, hb - o.S);
   const cushionNow = o.B - o.F;
   const evalSl = sl => {
@@ -9161,7 +9165,8 @@ function _acctFirmRulesHTML(acc) {
   if (r.consistency > 0) items.push('Consistencia ' + fmtNum(r.consistency) + '%');
   const pend = '<span class="acct-pending-tag">Pendiente</span>';
   const list = firmWithdrawList(r);
-  const minReq = [_wdKnown(r.firmMinProfit) ? 'ganancia mínima ' + n(r.firmMinProfit) : '', _wdKnown(r.firmMinCushion) ? 'colchón mínimo ' + n(r.firmMinCushion) : ''].filter(Boolean);
+  const minReq = [_wdKnown(r.firmMinProfit) ? 'ganancia mínima ' + n(r.firmMinProfit) + (r.firmMinProfitNextPct > 0 ? ' (siguientes: ' + fmtNum(r.firmMinProfitNextPct) + '% del balance después del último retiro, a confirmar)' : '') : '',
+    _wdKnown(r.firmMinCushion) ? 'colchón mínimo ' + n(r.firmMinCushion) : ''].filter(Boolean);
   const wd = 'Para retirar: ' + (minReq.length ? minReq.join(' · ') : 'ganancia o colchón mínimo ' + pend) +
     ' · retiros ' + (Number(r.wdCount) > 0 ? n(r.wdCount) : pend) +
     ' · ' + (list.some(w => w.max != null)
@@ -9287,6 +9292,7 @@ function _startAccountForm(acc) {
     firmMinDays: _wdKnown(r.firmMinDays) ? String(r.firmMinDays) : '', firmMax: _wdKnown(r.firmMax) ? String(r.firmMax) : '',
     firmMinCushion: _wdKnown(r.firmMinCushion) ? String(r.firmMinCushion) : '', planCushion: String(r.planCushion),
     wdCount: Number(r.wdCount) > 0 ? String(r.wdCount) : '',
+    firmMinProfitNextPct: r.firmMinProfitNextPct > 0 ? String(r.firmMinProfitNextPct) : '',
     wdList: (firmWithdrawList(r).length ? firmWithdrawList(r) : [{ min: null, max: null }]).map(w => ({ minRaw: w.min != null ? String(w.min) : '', maxRaw: w.max != null ? String(w.max) : '' })),
     ddMode: r.ddMode === 'intraday' ? 'intraday' : 'eod',
     dailyLossLimit: r.dailyLossLimit > 0 ? String(r.dailyLossLimit) : '',
@@ -9385,15 +9391,21 @@ function _wdBlockHTML(d) {
   const u1 = _wdUnknown(d, 'minreq'), u2 = _wdUnknown(d, 'count'), u3 = _wdUnknown(d, 'list');
   const list = r.wdList && r.wdList.length ? r.wdList : [{ minRaw: '', maxRaw: '' }];
   const where = t => '<div class="acct-wd-where">' + t + '</div>';
+  const auto = new Set(d.autoKeys || []), p = firmProgram(d);
+  const tag = k => (auto.has(k) ? _autoTag(k) : '');
+  const note = t => '<div class="acct-wd-where acct-wd-firmnote">' + t + '</div>';
+  const pct = String(r.firmMinProfitNextPct || '').trim();
   return '<div class="acct-wd-q">' +
-    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Qué ganancia o colchón mínimo piden para poder retirar?</div>' +
+    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Qué ganancia o colchón mínimo piden para poder retirar?' + tag('firmMinProfit') + '</div>' +
       where('Buscalo como "minimum balance", "buffer" o "profit requirement". Cargá el que figure (o los dos).') +
       '<div class="acct-wd-qinputs"><span class="acct-wd-unit">Colchón que tiene que quedar</span>' + _wdInput('rkFirmMinCushion', r.firmMinCushion, 'minreq', 'USD', u1) +
-      '<span class="acct-wd-unit">o ganancia mínima</span>' + _wdInput('rkFirmMinProfit', r.firmMinProfit, 'minreq', 'USD', u1) + _wdNs('minreq', u1) + '</div></div>' +
-    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Cuántos retiros permite la firma?</div>' +
+      '<span class="acct-wd-unit">o ganancia mínima</span>' + _wdInput('rkFirmMinProfit', r.firmMinProfit, 'minreq', 'USD', u1) + _wdNs('minreq', u1) + '</div>' +
+      (pct && auto.has('firmMinProfitNextPct') ? note('<span id="wdNextPctNote">Retiros siguientes: ' + escapeHtml(pct) + '% del balance después del último retiro. <b>Confirmá con la web de la firma</b>: el monto puede ser fijo.</span>') : '') + '</div>' +
+    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Cuántos retiros permite la firma?' + tag('wdCount') + '</div>' +
       where('Buscalo como "number of payouts" o "payout limit".') +
-      '<div class="acct-wd-qinputs">' + _wdInput('rkWdCount', r.wdCount, 'count', 'cantidad', u2) + '<span class="acct-wd-unit">retiros</span>' + _wdNs('count', u2) + '</div></div>' +
-    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Cuánto podés retirar cada vez? (mínimo y máximo)</div>' +
+      '<div class="acct-wd-qinputs">' + _wdInput('rkWdCount', r.wdCount, 'count', 'cantidad', u2) + '<span class="acct-wd-unit">retiros</span>' + _wdNs('count', u2) + '</div>' +
+      (auto.has('wdCount') && p && p.payoutsNote ? note('Según la firma: ' + escapeHtml(p.payoutsNote) + '.') : '') + '</div>' +
+    '<div class="acct-wd-qrow"><div class="acct-wd-qlabel">¿Cuánto podés retirar cada vez? (mínimo y máximo)' + tag('wdList') + '</div>' +
       where('Buscalo como "min / max payout". Si cambia en cada retiro (escalonado), agregá uno por fila. El plan apunta a retirar el máximo.') +
       '<div class="acct-wd-list" id="acctWdList">' + list.map((w, i) =>
         '<div class="acct-wd-qinputs acct-wdl-row"><span class="acct-wdl-name">Retiro ' + (i + 1) + '</span>' +
@@ -9404,12 +9416,22 @@ function _wdBlockHTML(d) {
     '</div>';
 }
 function _refreshWdBlock(d) { const box = document.getElementById('acctWdBox'); if (box) box.innerHTML = _wdBlockHTML(d); }
+/* Dato de retiro que había puesto la firma y se cambió a mano: deja de ser "Auto" */
+function _wdMarkManual(d, keys) {
+  keys.forEach(k => {
+    if (!(d.autoKeys || []).includes(k)) return;
+    d.autoKeys = d.autoKeys.filter(x => x !== k && !(k === 'firmMinProfit' && x === 'firmMinProfitNextPct'));
+    if (k === 'firmMinProfit') { d.riskRaw.firmMinProfitNextPct = ''; const nt = document.getElementById('wdNextPctNote'); if (nt) nt.parentElement.remove(); }
+    if (!(d.manualKeys || []).includes(k)) (d.manualKeys = d.manualKeys || []).push(k);
+  });
+}
 function toggleWdUnknown(q, on) {
   _syncAcctFormFromDOM();
   const d = _acctView.draft; if (!d) return;
   d.wdOpen = d.wdOpen || {};
   if (on) {
     d.wdOpen[q] = false;
+    _wdMarkManual(d, q === 'minreq' ? ['firmMinProfit'] : q === 'count' ? ['wdCount'] : ['wdList']);
     if (q === 'minreq') { d.riskRaw.firmMinProfit = ''; d.riskRaw.firmMinCushion = ''; }
     else if (q === 'count') d.riskRaw.wdCount = '';
     else d.riskRaw.wdList = [{ minRaw: '', maxRaw: '' }];
@@ -9427,6 +9449,7 @@ function onWdQuestionInput(q) {
 function addWdRow() {
   _syncAcctFormFromDOM();
   const d = _acctView.draft; if (!d) return;
+  _wdMarkManual(d, ['wdList']);
   d.riskRaw.wdList = (d.riskRaw.wdList || []).concat([{ minRaw: '', maxRaw: '' }]);
   (d.wdOpen = d.wdOpen || {}).list = true;
   _refreshWdBlock(d);
@@ -9437,6 +9460,7 @@ function addWdRow() {
 function removeWdRow(i) {
   _syncAcctFormFromDOM();
   const d = _acctView.draft; if (!d || (d.riskRaw.wdList || []).length < 2) return;
+  _wdMarkManual(d, ['wdList']);
   d.riskRaw.wdList.splice(i, 1);
   _refreshWdBlock(d);
   onAcctFormInput();
@@ -9532,6 +9556,41 @@ const FIRM_PRESETS = {
       source: 'https://help.toponefutures.com/en/articles/10908119-trailing-drawdown-on-instant-sim-funded-accounts-how-it-works',
       notes: ['Top One: la traba también se activa después del primer retiro.',
               'Top One: los montos son de cuentas compradas desde el 27/7/2026; las anteriores (legacy) tienen otro drawdown en 100K y 150K.'],
+    }, {
+      id: 'ignite', name: 'Ignite Instant Funding',
+      // Fuente (verificado 2026-12-22; página fechada 9 Nov 2026):
+      //   https://intercom.help/top-one-futures/en/articles/12671168-ignite-accounts-overview
+      // Solo 100K (los otros tamaños no se cargaron). Drawdown EOD trailing 4.000; se traba en inicial + $100 cuando la
+      // ganancia llega a drawdown + $100 (104.100 → piso 100.100) y también después del primer retiro.
+      // Límite diario 2.000 "soft breach": pausa el día y se reanuda a las 6:00 pm ET. Consistencia 15% de la ganancia total.
+      // Retiros: ganancia mínima 5% (100K = 5.000); los siguientes, 5% sobre el balance después del último retiro.
+      // Retiro mínimo 250, máximo 1.500. Colchón exigido: no figura. La página no pone tope de retiros: después de 3,
+      // el equipo de riesgo revisa la cuenta y puede pasarla a live (se usa 3 para el plan).
+      // Contratos 5 minis / 50 micros (informativo). Operaciones cerradas a las 4:00 pm ET.
+      // La página no usa PA/Directa → no se elige categoría.
+      ddMode: 'eod', ddType: 'trailing_lock', lockExtra: 100,
+      drawdownBySize:  { 100000: 4000 },
+      dailyLossBySize: { 100000: 2000 },
+      consistency: 15,
+      minProfitBySize: { 100000: 5000 }, minProfitNextPct: 5,
+      payoutBySize: { 100000: { min: 250, max: 1500 } },
+      payouts: 3, payoutsNote: 'después de 3 retiros el equipo de riesgo revisa y puede pasar la cuenta a live',
+      contracts: '5 minis / 50 micros (100K)',
+      cutoff: 'operaciones cerradas a las 4:00 pm ET; el límite diario se reanuda a las 6:00 pm ET. El corte del día a las 5:00 pm ET no figura en esta página',
+      source: 'https://intercom.help/top-one-futures/en/articles/12671168-ignite-accounts-overview',
+      // Ya confirmado en la página (se tilda solo al elegir el preset) y textos propios de esta cuenta
+      checksOn: ['lock', 'dll', 'consistency'],
+      checkTexts: {
+        lock: 'Traba +100: se traba cuando el balance de cierre llega a tamaño + drawdown + 100 (100K: 104.100, piso 100.100) y también después del primer retiro.',
+        dll: 'Límite diario "soft": si lo tocás, pausa el día (no cierra la cuenta) y se reanuda a las 6:00 pm ET.',
+        consistency: 'Consistencia 15% sobre la ganancia total: ningún día puede ser más del 15% de la ganancia.',
+      },
+      extraChecks: [
+        ['consreset', 'Confirmá si la consistencia se reinicia después de cada retiro (la página no lo dice).'],
+        ['nextprofit', 'Confirmá si el 5% de los retiros siguientes es un monto fijo (5.000) o el 5% del balance nuevo después del último retiro.'],
+      ],
+      showNotes: ['Top One Ignite: después de 3 retiros el equipo de riesgo revisa y puede pasar la cuenta a live.',
+              'Top One Ignite: retiros siguientes = 5% del balance después del último retiro (confirmar con la web de la firma: el monto puede ser fijo).'],
     }],
   },
   topstep: {
@@ -9590,7 +9649,9 @@ function firmProgram(d) {
   if (!f) return null;
   return f.programs.find(p => p.id === d.program) || (f.programs.length === 1 ? f.programs[0] : null);
 }
-/* Valores del preset para este borrador. '' = la firma no tiene dato verificado para ese tamaño. */
+/* Valores del preset para este borrador. '' = la firma no tiene dato verificado para ese tamaño.
+   wdList es una lista [{minRaw, maxRaw}] (se compara como JSON). */
+const WD_EMPTY_LIST = () => [{ minRaw: '', maxRaw: '' }];
 function _presetValues(d) {
   const p = firmProgram(d);
   if (!p) return null;
@@ -9603,42 +9664,69 @@ function _presetValues(d) {
   if (p.drawdownBySize) v.drawdown = bySize(p.drawdownBySize);
   if (p.dailyLossBySize) v.dailyLossLimit = bySize(p.dailyLossBySize);
   if (p.consistency) v.consistency = String(p.consistency);
+  // Página de retiros de la firma (solo si el preset los tiene verificados)
+  if (p.minProfitBySize) {
+    v.firmMinProfit = bySize(p.minProfitBySize);
+    v.firmMinProfitNextPct = v.firmMinProfit && p.minProfitNextPct ? String(p.minProfitNextPct) : '';
+  }
+  if (p.payouts) v.wdCount = String(p.payouts);
+  if (p.payoutBySize) {
+    const w = size.ok ? p.payoutBySize[size.value] : null;
+    v.wdList = w ? [{ minRaw: String(w.min), maxRaw: String(w.max) }] : '';
+  }
   return v;
 }
+const _sameRaw = (a, b) => JSON.stringify(a == null ? '' : a) === JSON.stringify(b == null ? '' : b);
+const _emptyRaw = k => (k === 'wdList' ? WD_EMPTY_LIST() : '');
 /* Completa lo que dice el preset, salvo lo que el usuario editó a mano (manda lo suyo). */
 function applyFirmPreset(d) {
   const v = _presetValues(d);
   if (!v) return false;
   const p = firmProgram(d);
   const auto = new Set(d.autoKeys || []), manual = new Set(d.manualKeys || []);
-  let changed = false;
+  let changed = false, wdChanged = false;
+  const isWd = k => ['firmMinProfit', 'firmMinProfitNextPct', 'wdCount', 'wdList'].includes(k);
   Object.keys(v).forEach(k => {
-    if (manual.has(k)) return;
+    if (manual.has(k) || (k === 'firmMinProfitNextPct' && manual.has('firmMinProfit'))) return;
     if (v[k] === '') {                       // sin dato para este tamaño: se saca lo que había puesto el preset
-      if (auto.has(k)) { d.riskRaw[k] = ''; auto.delete(k); changed = true; }
+      if (auto.has(k)) { d.riskRaw[k] = _emptyRaw(k); auto.delete(k); changed = true; if (isWd(k)) wdChanged = true; }
       return;
     }
-    if (d.riskRaw[k] !== v[k]) { d.riskRaw[k] = v[k]; changed = true; }
+    if (!_sameRaw(d.riskRaw[k], v[k])) { d.riskRaw[k] = k === 'wdList' ? v[k].map(w => ({ ...w })) : v[k]; changed = true; if (isWd(k)) wdChanged = true; }
     auto.add(k);
   });
   if (p.category && !manual.has('category')) {
-    if (d.category !== p.category) { d.category = p.category; changed = true; }
+    if (d.category !== p.category) { if (!auto.has('category')) d.catBeforeAuto = d.category; d.category = p.category; changed = true; }
     auto.add('category');
   }
   d.autoKeys = [...auto];
-  if (changed) _writeFirmFieldsToDOM(d);
+  if (changed) _writeFirmFieldsToDOM(d, wdChanged);
   return changed;
 }
-function _writeFirmFieldsToDOM(d) {
+function _writeFirmFieldsToDOM(d, wd) {
   Object.keys(FIRM_FIELD_IDS).forEach(k => { const el = document.getElementById(FIRM_FIELD_IDS[k]); if (el && el.value !== _rawOf(d, k)) el.value = _rawOf(d, k); });
   document.querySelectorAll('.acct-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === d.category));
+  if (wd) _refreshWdBlock(d);
 }
 /* Vuelve lo automático a los valores por defecto (sin firma: tipo de drawdown trailing con traba +100, Auto) */
 function _clearAutoFields(d) {
-  (d.autoKeys || []).forEach(k => { if (k !== 'category') d.riskRaw[k] = FIRM_FIELD_DEFAULTS[k] || ''; });
+  // PA/Directa que había puesto la firma anterior: vuelve a lo que estaba elegido antes
+  if ((d.autoKeys || []).includes('category') && d.catBeforeAuto) d.category = d.catBeforeAuto;
+  d.catBeforeAuto = null;
+  (d.autoKeys || []).forEach(k => { if (k !== 'category') d.riskRaw[k] = k in FIRM_FIELD_DEFAULTS ? FIRM_FIELD_DEFAULTS[k] : _emptyRaw(k); });
   const manual = new Set(d.manualKeys || []);
   d.autoKeys = DEFAULT_AUTO_KEYS.filter(k => !manual.has(k));
   d.autoKeys.forEach(k => { d.riskRaw[k] = FIRM_FIELD_DEFAULTS[k]; });
+  // Los "confirmado" que tilda solo el programa anterior se destildan
+  const old = firmProgram(d);
+  ((old && old.checksOn) || []).forEach(k => { if (d.checks) delete d.checks[k]; });
+}
+/* Lo que la página de la firma ya confirma: se tilda solo en "Revisá en la web de la firma" */
+function _applyPresetChecks(d) {
+  const p = firmProgram(d);
+  if (!p || !p.checksOn) return;
+  d.checks = d.checks || {};
+  p.checksOn.forEach(k => { d.checks[k] = true; });
 }
 /* Elegir firma / programa */
 function setAcctFirm(firm) {
@@ -9650,6 +9738,7 @@ function setAcctFirm(firm) {
   const f = FIRM_PRESETS[d.firm];
   d.program = f ? ((f.programs.find(p => p.category === d.category) || f.programs[0]).id) : '';
   applyFirmPreset(d);
+  _applyPresetChecks(d);
   _autoFillDraft(d);
   renderAccountsModal();
 }
@@ -9659,6 +9748,7 @@ function setAcctProgram(id) {
   _clearAutoFields(d);
   d.program = id;
   applyFirmPreset(d);
+  _applyPresetChecks(d);
   _autoFillDraft(d);
   renderAccountsModal();
 }
@@ -9688,6 +9778,10 @@ function _firmSourceHTML(d) {
     h += ' <b>Sin dato verificado para ' + size.value.toLocaleString('es-AR') + ':</b> tamaños con dato: ' + Object.keys(p.drawdownBySize).map(s => Number(s).toLocaleString('es-AR')).join(', ') + '.';
   }
   if (p.category && d.category !== p.category) h += ' <b style="color:var(--yellow)">Este programa es ' + p.category + '; elegiste ' + escapeHtml(d.category) + '.</b>';
+  // Datos informativos de la ficha (no entran en el formulario ni en los cálculos)
+  if (p.contracts) h += '<br>Contratos máximos: ' + escapeHtml(p.contracts) + ' <span class="acct-opt">(informativo)</span>.';
+  if (p.cutoff && p.showNotes) h += '<br>Horarios: ' + escapeHtml(p.cutoff) + '.';
+  (p.showNotes || []).forEach(t => { h += '<br>' + escapeHtml(t); });
   return h;
 }
 
@@ -9821,12 +9915,17 @@ function _syncAcctFormFromDOM() {
     d.autoKeys = (d.autoKeys || []).filter(x => x !== k);
     if (!(d.manualKeys || []).includes(k)) (d.manualKeys = d.manualKeys || []).push(k);
   });
+  // Dato de retiro completado por la firma y editado a mano: pierde "Auto" y manda lo escrito
+  const markManual = k => _wdMarkManual(d, [k]);
+  if (g('rkFirmMinProfit') && g('rkFirmMinProfit').value !== _rawOf(d, 'firmMinProfit')) markManual('firmMinProfit');
+  if (g('rkWdCount') && g('rkWdCount').value !== _rawOf(d, 'wdCount')) markManual('wdCount');
   Object.keys(rk).forEach(id => { if (g(id)) d.riskRaw[rk[id]] = g(id).value; });
   // Retiros de la firma (lista "Retiro 1, Retiro 2…"); el primero también va a firmMin / firmMax
   const wdl = document.querySelectorAll('#acctWdList [data-wdl]');
   if (wdl.length) {
     const list = [];
     wdl.forEach(el => { const i = +el.dataset.wdl; list[i] = list[i] || { minRaw: '', maxRaw: '' }; list[i][el.dataset.f] = el.value; });
+    if (!_sameRaw(list.filter(Boolean), d.riskRaw.wdList)) markManual('wdList');
     d.riskRaw.wdList = list.filter(Boolean);
   }
   const w0 = (d.riskRaw.wdList || [])[0] || {};
@@ -9934,7 +10033,11 @@ function _firmChecklistItems(d) {
   if (String(rr.dailyLossLimit || '').trim()) items.push(['dll', 'Confirmá si cerrar el día en el límite solo pausa hasta mañana o cierra la cuenta.']);
   if (String(rr.consistency || '').trim()) items.push(['consistency', 'Confirmá si el % se calcula sobre la ganancia total o desde el último retiro, y si aplica en cada retiro.']);
   if (rr.ddMode !== 'intraday') items.push(['eod', 'Confirmá la hora de corte del día de la firma.' + (p && p.cutoff ? ' <span class="acct-opt">(según su ayuda: ' + escapeHtml(p.cutoff) + ')</span>' : '')]);
+  // Puntos propios del programa elegido (por ejemplo Top One Ignite)
+  if (p && p.extraChecks) p.extraChecks.forEach(x => items.push(x.slice()));
   items.push(['payouts', 'Los requisitos de retiro (ganancia o colchón mínimo, cantidad de retiros, mínimo y máximo de cada uno) están en la página de retiros de la firma.']);
+  // Textos del programa para lo que su página ya aclara (se tildan solos al elegirlo)
+  if (p && p.checkTexts) items.forEach(it => { if (p.checkTexts[it[0]]) it[1] = escapeHtml(p.checkTexts[it[0]]); });
   return items;
 }
 function _firmChecklistHTML(d) {
@@ -10068,6 +10171,8 @@ function _parseNonNegInt(raw) {
   return parseConfigAmount(s);
 }
 function _parseRiskRaw(rr) {
+  // El retiro 1 de la lista "Retiro 1, 2…" es el mínimo / máximo de la firma (firmMin / firmMax)
+  if (Array.isArray(rr.wdList) && rr.wdList.length) rr = { ...rr, firmMin: rr.wdList[0].minRaw || '', firmMax: rr.wdList[0].maxRaw || '' };
   const out = {};
   // nullable: vacío = "Todavía no lo sé" → null (pendiente; el plan usa solo la regla de colchón)
   const ints = [['drawdown', 'El drawdown', false], ['planCushion', 'El colchón a dejar al retirar', true], ['firmMinProfit', 'La ganancia mínima para retirar', true, true],
@@ -10116,6 +10221,11 @@ function _parseRiskRaw(rr) {
     const p = parseConfigAmount(rr.wdCount);
     if (!p.ok) return { ok:false, msg:'La cantidad de retiros ' + p.msg + '.' };
     out.wdCount = p.value;
+  }
+  // Ganancia mínima de los retiros siguientes, en % del balance después del último retiro (solo si la carga un preset)
+  if (out.firmMinProfit != null && String(rr.firmMinProfitNextPct == null ? '' : rr.firmMinProfitNextPct).trim() !== '') {
+    const x = parseFloat(String(rr.firmMinProfitNextPct).replace(',', '.'));
+    if (x > 0 && x <= 100) out.firmMinProfitNextPct = x;
   }
   // Retiros escalonados (Retiro 2, 3…): la lista se guarda solo si hay más de un retiro cargado
   const rows = [];

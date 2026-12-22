@@ -158,6 +158,16 @@ Todas opcionales: vacías = comportamiento de siempre.
   - **Top One Futures · Instant Sim Funded** (Directa): EOD (corte 5 pm Nueva York), trailing con traba +100.
     Drawdown 25K 1.000 · 50K 2.000 · 100K 4.000 · 150K 5.250 (montos "2.0", tabla oficial; 150K no es 4%).
     Límite diario 625 / 1.250 / 2.500 / 3.000 · consistencia 20%. Contratos y cuentas máximas: sin dato.
+  - **Top One Futures · Ignite Instant Funding** (sin PA/Directa: la página no lo dice), **solo 100K**
+    (fuente: intercom.help/top-one-futures … 12671168-ignite-accounts-overview, página del 9 Nov 2026):
+    drawdown 4.000 EOD trailing con traba +100 (104.100 → piso 100.100; también se traba tras el 1.er retiro),
+    límite diario 2.000 "soft" (pausa el día, vuelve 6 pm ET), consistencia 15% de la ganancia total,
+    ganancia mínima 5.000 y en los siguientes 5% del balance después del último retiro (`risk.firmMinProfitNextPct`,
+    a confirmar), retiro 250–1.500, 3 retiros (la página no pone tope: a los 3 el equipo de riesgo revisa y puede
+    pasar a live). Colchón exigido y corte del día 5 pm ET: no figuran. Contratos 5 minis / 50 micros: solo texto.
+    Al elegirlo completa también las preguntas de retiro (Auto) y tilda traba, límite diario y consistencia
+    (`checksOn`); agrega sin tildar "la consistencia se reinicia tras cada retiro" y "5% fijo o sobre el balance nuevo".
+    Plan con SL 450 / RR 2: retiro 1 en 106.000 (ganancia 6.000 por consistencia = 900 ÷ 15%), unos 7 TP.
   - **Topstep · XFA** (PA): EOD trailing que se traba en el balance inicial (extra 0). 50K 2.000 · 100K 3.000 · 150K 4.500.
     Máx. 5 cuentas. Límite diario opcional (al comprar) y consistencia según el camino de retiro → no se completan.
   - **Tradeify** (Growth, Select Flex, Select Daily = PA; Lightning sin PA/Directa): EOD trailing con traba +100;

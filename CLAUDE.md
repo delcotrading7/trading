@@ -107,7 +107,7 @@ Para cada SL permitido s (sin pasar `maxSl`), en el ciclo actual (S = tamaño, o
   empezando desde el balance después del retiro anterior. Si no, solo el primero.
 - Con escalera manual (Apex) el SL lo pone la escalera (n simulado escalón por escalón) y la comparativa se muestra
   como referencia ("no se usa").
-- Consistencia: **Máx. por día = C × max(G del SL elegido, balance − S)**.
+- Consistencia: **Máx. por día = C × G** del ciclo (se evalúa al pedir el retiro; ver "Plan por SL" más abajo).
 
 ### Reglas de la firma (bloque "De la ficha de compra", dentro de `risk`)
 Todas opcionales: vacías = comportamiento de siempre.
@@ -166,8 +166,9 @@ Todas opcionales: vacías = comportamiento de siempre.
     a confirmar), retiro 250–1.500, 3 retiros (la página no pone tope: a los 3 el equipo de riesgo revisa y puede
     pasar a live). Colchón exigido y corte del día 5 pm ET: no figuran. Contratos 5 minis / 50 micros: solo texto.
     Al elegirlo completa también las preguntas de retiro (Auto) y tilda traba, límite diario y consistencia
-    (`checksOn`); agrega sin tildar "la consistencia se reinicia tras cada retiro" y "5% fijo o sobre el balance nuevo".
-    Plan con SL 450 / RR 2: retiro 1 en 106.000 (ganancia 6.000 por consistencia = 900 ÷ 15%), unos 7 TP.
+    (`checksOn`), marca el límite diario "soft" (`dllSoft`) y pone la nota de retiros (`wdNote`). Lo ambiguo (5% fijo o
+    sobre el balance nuevo; si la consistencia se reinicia) ya no va en la lista: lo preguntan las "Preguntas del plan".
+    Plan con la lista 250/300/375/450/500/600: SL 375, retiro 1 en 105.200 (ver "Plan por SL").
   - **Topstep · XFA** (PA): EOD trailing que se traba en el balance inicial (extra 0). 50K 2.000 · 100K 3.000 · 150K 4.500.
     Máx. 5 cuentas. Límite diario opcional (al comprar) y consistencia según el camino de retiro → no se completan.
   - **Tradeify** (Growth, Select Flex, Select Daily = PA; Lightning sin PA/Directa): EOD trailing con traba +100;
@@ -195,6 +196,46 @@ Todas opcionales: vacías = comportamiento de siempre.
 ### Retiros (no cambiar sin pedido)
 La firma habilita retiros desde `firmMinProfit`, entre `firmMin` y `firmMax`, dejando `firmMinCushion`.
 Plan de Benja: dejar `planCushion` de colchón al retirar.
+
+### Plantillas de cuenta
+- Plantilla = datos de la firma + "Ajustes de estrategia" (+ etapas propias si no son sugeridas). Se guardan en
+  **Supabase** `user_settings.account_templates` = `{ v: 1, items: [...] }` (script **013_account_templates.sql**;
+  si falta la columna, la precargada anda igual y guardar avisa "Falta correr el script 013"). Nada en localStorage.
+- Precargada en el código (`TEMPLATE_BUILTINS`): **Top One · Ignite Instant Funding 100K** (`tpl_topone_ignite_100k`,
+  apodo base "Ignite 100K", Directa, `maxSame` 10), con la fuente en un comentario. Si se actualiza, se guarda en la
+  nube con el mismo id y manda la editada ("Volver a la original" la borra).
+- "+ Nueva cuenta" abre la vista `newpick`: plantillas ("Usar") o "Cuenta manual" (vista `manual` = formulario de siempre).
+- En cada cuenta (activa o cerrada): **"Guardar como plantilla"** (vista `savetpl`, con nombre) y **"Crear otra cuenta igual"**
+  (copia la configuración, nunca historial, retiros ni balance). Numeración "Ignite 100K #1, #2…" por familia
+  (`risk.templateId` o mismo apodo base); aviso al llegar a `maxSame`. **El journal sigue con una sola cuenta activa**:
+  para guardar la copia hay que cerrar la actual.
+- Editar una cuenta cambia solo esa cuenta. Si quedó distinta de su plantilla, aparece "Actualizar la plantilla con
+  estos cambios" (con confirmación; las cuentas ya creadas no cambian).
+- Campos nuevos en `risk` (solo si se usan): `templateId`, `maxSame`, `dllSoft` (límite diario "soft"), `wdNote`
+  (nota de la cantidad de retiros), `notes`, `answers` (respuestas a las preguntas del plan), `strategy`.
+
+### Ajustes de estrategia por cuenta (`risk.strategy`, `accountStrategy`)
+- `{ allowedSl, backup, slMin, slIdeal, wdMax, tpPerWeek? }`; lo que falta sale de "Mi estrategia de retiro" global.
+  RR sigue en `risk.rr`. Panel "Ajustes de estrategia" en el formulario (cambiar algo recalcula la vista previa).
+- Se guarda en cuentas nuevas, copias y plantillas; en una cuenta vieja (Apex) **solo si se toca el panel** (así queda igual).
+- SL permitidos por defecto: **250/300/375/450/500/600** (`STRATEGY_SL_DEFAULT`).
+- TP por semana (`tpPerWeekFor`): el cargado; si no, la frecuencia real de TP de la cuenta; sin historial, 2.
+  Plazo = n TP ÷ TP por semana ("mínimo teórico, sin contar los SL").
+
+### Plan por SL (reglas de la tarea 8)
+- La consistencia se evalúa **al pedir el retiro**: máximo por día = C × G (G = ganancia objetivo del retiro).
+  No se descarta un SL porque su TP pase C × ganancia mínima: G sube a TP / C.
+- G(s) = max(ganancia mínima de la firma, piso + K + retiro máximo − inicio, TP / C); n = ceil(G / TP); menor n → menor G → menor s.
+- **Retiro recomendado** = min(máximo de la firma, balance − piso − K) (`rs.recWithdraw`; en cada ciclo `recAtFirm`).
+  Ignite: con 105.000 → 1.300; con 105.250 → 1.500 (quedan 103.750, colchón 3.650).
+- Fases con "Por qué": (a) armar la ganancia del retiro 1; (b) retirar (con traba el piso queda fijo, cambia el colchón);
+  (c) ciclos siguientes con la regla del % (`firmMinProfitNextPct`); (d) "Después del retiro N: `wdNote`";
+  (e) después del primer retiro se prefieren SL ≥ `slMin`.
+- **Preguntas del plan** (`PLAN_QUESTIONS`, respuesta en `risk.answers`): `nextProfit` (pct / fixed) y `consReset`
+  (cycle / total). Sin responder, se usa la opción por defecto y se avisa. Nada de "preguntale a Claude Code".
+- Avisos (no bloqueos): n > máximo de TP, respaldo < 8, TP que rompería la consistencia con la G objetivo.
+- Ignite 100K verificado: SL 375 → TP 750, G 5.200, n 7 (gana por menor G); 450 → 6.000, 7; 500 → 6.667, 7;
+  300 → 9; 250 → 11; 600 afuera (respaldo 6,7). Retiro 1 en 105.200; ciclo 2: 5% de 103.700 = 5.185 → SL 450, 109.700.
 
 ## Cuenta real actual
 Apex **PA 50k** desde el 20 Nov 2026: drawdown 2.000 trailing con traba, RR 2, escalera manual

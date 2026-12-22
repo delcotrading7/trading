@@ -155,10 +155,11 @@ Todas opcionales: vacías = comportamiento de siempre.
 - Selector **"Firma" (opcional)** arriba de "De la ficha de compra"; `FIRM_PRESETS` en `index.html`. **Solo reglas verificadas en la
   ayuda oficial de la firma**, con la URL y la fecha en un comentario. Lo no verificado no se autocompleta (queda vacío).
   Verificado el 22/12/2026:
-  - **Top One Futures · Instant Sim Funded** (Directa): EOD (corte 5 pm Nueva York), trailing con traba +100.
+  - **Top One: por ahora solo se usan cuentas Directas (Ignite).** Ignite es el único programa que se ofrece para cuentas nuevas y viene elegido por defecto con Tipo de cuenta = Directa. Las cuentas de fondeo (PA) de Top One se agregarán más adelante si hace falta. Instant Sim Funded quedó oculto (`hidden: true`; no se borró por si una cuenta guardada lo usa: esa cuenta lo sigue viendo al editarla).
+  - **Top One Futures · Instant Sim Funded** (Directa, oculto para cuentas nuevas): EOD (corte 5 pm Nueva York), trailing con traba +100.
     Drawdown 25K 1.000 · 50K 2.000 · 100K 4.000 · 150K 5.250 (montos "2.0", tabla oficial; 150K no es 4%).
     Límite diario 625 / 1.250 / 2.500 / 3.000 · consistencia 20%. Contratos y cuentas máximas: sin dato.
-  - **Top One Futures · Ignite Instant Funding** (sin PA/Directa: la página no lo dice), **solo 100K**
+  - **Top One Futures · Ignite Instant Funding** (Directa por decisión de Benja; la página no dice PA ni Directa), **solo 100K**
     (fuente: intercom.help/top-one-futures … 12671168-ignite-accounts-overview, página del 9 Nov 2026):
     drawdown 4.000 EOD trailing con traba +100 (104.100 → piso 100.100; también se traba tras el 1.er retiro),
     límite diario 2.000 "soft" (pausa el día, vuelve 6 pm ET), consistencia 15% de la ganancia total,

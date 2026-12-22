@@ -10096,6 +10096,9 @@ const FIRM_PRESETS = {
     name: 'Top One Futures',
     programs: [{
       id: 'isf', name: 'Instant Sim Funded', category: 'Directa',
+      // Oculto (pedido de Benja, 22/12/2026): ya no se ofrece para cuentas nuevas. Se conserva por si una cuenta
+      // guardada lo usa (el journal no puede revisar las cuentas reales); esa cuenta lo sigue viendo al editarla.
+      hidden: true,
       // Fuentes (verificado 2026-12-22; páginas fechadas 27 Oct 2026):
       //   https://help.toponefutures.com/en/articles/10908119-trailing-drawdown-on-instant-sim-funded-accounts-how-it-works
       //   https://help.toponefutures.com/en/articles/11020805-overview-of-the-instant-sim-funded-program
@@ -10113,6 +10116,8 @@ const FIRM_PRESETS = {
               'Top One: los montos son de cuentas compradas desde el 27/7/2026; las anteriores (legacy) tienen otro drawdown en 100K y 150K.'],
     }, {
       id: 'ignite', name: 'Ignite Instant Funding',
+      // Tipo de cuenta Directa: decisión de Benja (22/12/2026); la página de la firma no dice PA ni Directa.
+      category: 'Directa',
       // Fuente (verificado 2026-12-22; página fechada 9 Nov 2026):
       //   https://intercom.help/top-one-futures/en/articles/12671168-ignite-accounts-overview
       // Solo 100K (los otros tamaños no se cargaron). Drawdown EOD trailing 4.000; se traba en inicial + $100 cuando la
@@ -10293,7 +10298,8 @@ function setAcctFirm(firm) {
   _clearAutoFields(d);
   d.firm = FIRM_PRESETS[firm] ? firm : '';
   const f = FIRM_PRESETS[d.firm];
-  d.program = f ? ((f.programs.find(p => p.category === d.category) || f.programs[0]).id) : '';
+  const offered = f ? f.programs.filter(p => !p.hidden) : [];
+  d.program = f ? ((offered.find(p => p.category === d.category) || offered[0]).id) : '';
   applyFirmPreset(d);
   _applyPresetChecks(d);
   _autoFillDraft(d);
@@ -10319,7 +10325,7 @@ function _firmSelectorHTML(d) {
     '</select></label>';
   if (f && f.programs.length > 1) {
     h += '<label class="acct-risk-field"><span>Programa</span><select class="cfg-input" id="acctProgram" onchange="setAcctProgram(this.value)">' +
-      f.programs.map(p => '<option value="' + p.id + '"' + (d.program === p.id ? ' selected' : '') + '>' + escapeHtml(p.name) + (p.category ? ' · ' + p.category : '') + '</option>').join('') +
+      f.programs.filter(p => !p.hidden || p.id === d.program).map(p => '<option value="' + p.id + '"' + (d.program === p.id ? ' selected' : '') + '>' + escapeHtml(p.name) + (p.category ? ' · ' + p.category : '') + '</option>').join('') +
       '</select></label>';
   }
   h += '</div><div class="acct-firm-src" id="acctFirmSrc"></div>';
